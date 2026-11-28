@@ -15,7 +15,8 @@ import subprocess
 import sys
 
 SITE_REMOTE = re.compile(r"JoeKarlsson/joekarlsson\.com(\.git)?$")
-PUSH = re.compile(r"(^|[\s;&|(])git(\s+(-C\s+\S+|-c\s+\S+|-\S+))*\s+push(\s|$)")
+# -C/-c take a value that can't start with "-", so a token can't parse two ways (ReDoS, py/redos).
+PUSH = re.compile(r"(^|[\s;&|(])git(\s+(-[Cc]\s+[^\s-]\S*|-\S+))*\s+push(\s|$)")
 
 
 def pushed_dir(command: str, cwd: str) -> str:

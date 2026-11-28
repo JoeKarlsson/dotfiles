@@ -17,3 +17,6 @@ for cwd, command, want in cases:
 	bad += got != want
 	print('ok ' if got == want else 'BAD', want, '|', command)
 assert not bad
+# ReDoS guard (code scanning py/redos, 2026-11-28): a run of `-C` flags must not backtrack for seconds.
+subprocess.run(['python3', '/Users/joekarlsson/.claude/site-deploy-reminder.py'], input=json.dumps({'cwd': O, 'tool_name': 'Bash', 'tool_input': {'command': 'git' + ' -C' * 40 + ' x'}}), capture_output=True, text=True, check=True, timeout=2)
+print('ok  no backtracking on repeated -C')
