@@ -1,29 +1,32 @@
 #!/bin/zsh
-# Open OpenCode on Qwen 3.8 27B running on this Mac. Starts llama-server on
-# :8099 if it isn't up and stops it when OpenCode exits, so the ~18 GB of
-# model memory is only held while you're using it. If the server is already
-# running, it's left alone.
+# Open OpenCode on Inkling 2 Mini running on this Mac. Starts llama-server on
+# :8099 if it isn't up and leaves it running: it keeps the prompt cache between
+# OpenCode sessions, so only the first request reads the ~7K-token system
+# prompt (~25 s). After 30 idle minutes it sleeps and frees its GPU memory;
+# the next request wakes it in ~4 s but pays the cold prompt read again.
+# Stop it for good with: pkill -f 'llama-server.*8099'
 set -euo pipefail
 
-model_file="$HOME/models/qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_M.gguf"
+model_file="$HOME/models/inkling-2-mini/Inkling-2-Mini-UD-Q4_K_XL.gguf"
 health_url="http://127.0.0.1:8099/health"
 log_file="$HOME/Library/Logs/llama-server-8099.log"
 
 if [[ ! -f "$model_file" ]]; then
   echo "oc-local: model not found at $model_file" >&2
-  echo "oc-local: hf download unsloth/Qwen3.8-27B-GGUF Qwen3.8-27B-UD-Q4_K_M.gguf --local-dir ${model_file:h}" >&2
+  echo "oc-local: hf download unsloth/Inkling-2-Mini-GGUF Inkling-2-Mini-UD-Q4_K_XL.gguf --local-dir ${model_file:h}" >&2
   exit 1
 fi
 
-started_server_pid=""
 if ! curl -sf "$health_url" >/dev/null; then
-  echo "oc-local: loading Qwen 3.8 27B (about 10 s)..."
-  llama-server -m "$model_file" --jinja -ngl 99 -c 65536 -np 1 \
-    -ctk q8_0 -ctv q8_0 -fa on --host 127.0.0.1 --port 8099 >"$log_file" 2>&1 &
-  started_server_pid=$!
-  trap '[[ -n "$started_server_pid" ]] && kill "$started_server_pid" 2>/dev/null' EXIT
+  echo "oc-local: loading Inkling 2 Mini (about 10 s)..."
+  # Sampling is Unsloth's recommendation. No DSpark drafter: on this M5 Max it
+  # cut decode from ~30 to 3-10 tok/s (2026-11-28).
+  nohup llama-server -m "$model_file" --jinja -ngl 99 -c 65536 -np 1 -fa on \
+    --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --sleep-idle-seconds 1800 \
+    --host 127.0.0.1 --port 8099 >"$log_file" 2>&1 &
+  server_pid=$!
   until curl -sf "$health_url" >/dev/null; do
-    if ! kill -0 "$started_server_pid" 2>/dev/null; then
+    if ! kill -0 "$server_pid" 2>/dev/null; then
       echo "oc-local: llama-server exited during load; see $log_file" >&2
       tail -5 "$log_file" >&2
       exit 1
@@ -32,11 +35,26 @@ if ! curl -sf "$health_url" >/dev/null; then
   done
 fi
 
+# Lean profile: every prompt token costs ~3 ms to read locally. Dropping the
+# Claude skill catalog, MCP, Code Mode and the image/video/automation tools cuts
+# the system prompt from ~19K to ~7K tokens. CLAUDE.md rules and the file and
+# shell tools stay.
+export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1
 # OpenCode 2.4 dropped the TUI's -m flag, so the model comes from inline config.
 # --standalone gives OpenCode a private server that reads it; the shared
 # background service would keep its own default model.
+export OPENCODE_CONFIG_CONTENT='{
+  "model": "mac-local/inkling-2-mini",
+  "policies": [{"action": "mcp.use", "resource": "*", "effect": "deny"}],
+  "permissions": [
+    {"action": "execute", "resource": "*", "effect": "deny"},
+    {"action": "generate_*", "resource": "*", "effect": "deny"},
+    {"action": "automation_*", "resource": "*", "effect": "deny"},
+    {"action": "opencode_*", "resource": "*", "effect": "deny"},
+    {"action": "skill", "resource": "*", "effect": "deny"}
+  ]
+}'
 # `oc-local run "prompt"` runs one non-interactive task; plain `oc-local` opens the TUI.
-export OPENCODE_CONFIG_CONTENT='{"model":"mac-local/qwen3.8-27b"}'
 if [[ "${1:-}" == "run" ]]; then
   shift
   opencode run --standalone "$@"
