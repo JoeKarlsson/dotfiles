@@ -2,12 +2,16 @@
 # Open OpenCode on Inkling 2 Mini running on this Mac. Starts llama-server on
 # :8099 if it isn't up and leaves it running: it keeps the prompt cache between
 # OpenCode sessions, so only the first request reads the ~7K-token system
-# prompt (~25 s). After 30 idle minutes it sleeps and frees its GPU memory;
+# prompt (~17 s). After 30 idle minutes it sleeps and frees its GPU memory;
 # the next request wakes it in ~4 s but pays the cold prompt read again.
 # Stop it for good with: pkill -f 'llama-server.*8099'
 set -euo pipefail
 
 model_file="$HOME/models/inkling-2-mini/Inkling-2-Mini-UD-Q4_K_XL.gguf"
+# Unsloth's llama.cpp build reads prompts ~27% faster than Homebrew's on
+# Inkling (423 vs 332 tok/s, 2026-11-28). It's a manual download: update it
+# from github.com/unslothai/llama.cpp/releases (the *-bin-macos-arm64 tarball).
+server_bin="$HOME/.local/opt/llama.cpp-unsloth/llama-server"
 health_url="http://127.0.0.1:8099/health"
 log_file="$HOME/Library/Logs/llama-server-8099.log"
 
@@ -17,11 +21,17 @@ if [[ ! -f "$model_file" ]]; then
   exit 1
 fi
 
+if [[ ! -x "$server_bin" ]]; then
+  echo "oc-local: llama-server not found at $server_bin" >&2
+  echo "oc-local: unpack the latest macos-arm64 build from github.com/unslothai/llama.cpp/releases there" >&2
+  exit 1
+fi
+
 if ! curl -sf "$health_url" >/dev/null; then
   echo "oc-local: loading Inkling 2 Mini (about 10 s)..."
   # Sampling is Unsloth's recommendation. No DSpark drafter: on this M5 Max it
   # cut decode from ~30 to 3-10 tok/s (2026-11-28).
-  nohup llama-server -m "$model_file" --jinja -ngl 99 -c 65536 -np 1 -fa on \
+  nohup "$server_bin" -m "$model_file" --jinja -ngl 99 -c 65536 -np 1 -fa on \
     --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --sleep-idle-seconds 1800 \
     --host 127.0.0.1 --port 8099 >"$log_file" 2>&1 &
   server_pid=$!
