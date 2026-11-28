@@ -2,7 +2,7 @@
 # Open OpenCode on Inkling 2 Mini running on this Mac. Starts llama-server on
 # :8099 if it isn't up and leaves it running: it keeps the prompt cache between
 # OpenCode sessions, so only the first request reads the ~7K-token system
-# prompt (~17 s). After 30 idle minutes it sleeps and frees its GPU memory;
+# prompt (9 s idle, ~17 s under load). After 30 idle minutes it sleeps and frees its GPU memory;
 # the next request wakes it in ~4 s but pays the cold prompt read again.
 # Stop it for good with: pkill -f 'llama-server.*8099'
 set -euo pipefail
