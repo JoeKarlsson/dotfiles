@@ -97,6 +97,11 @@ if [[ -z $CLAUDECODE ]]; then
   cd() { builtin cd "$@"; [[ -o interactive ]] && ll; }
   alias c='clear'
   alias h="history"
+else
+  # Claude writes its commands for bash: `ssh $OPTS host` must split OPTS into
+  # words. zsh passed it as one argument, which broke an ssh repro (2026-11-28)
+  # and made `kill $PIDS` miss a load test that then ran for 33h (2026-09-13).
+  setopt sh_word_split
 fi
 
 alias v=vim
