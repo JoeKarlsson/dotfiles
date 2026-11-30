@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
+import { registerAgentWaiting } from './agent-waiting'
 import { BLOG_COMMAND, registerBlogCheck } from './blog-check'
 import { registerCdataMarkdown } from './cdata-markdown'
 import { registerChromeErrors } from './chrome-errors'
@@ -51,6 +52,7 @@ export const register: Register = on => {
   registerDecisions(on)
   registerVerification(on)
   registerFinishCheck(on)
+  registerAgentWaiting(on)
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)
