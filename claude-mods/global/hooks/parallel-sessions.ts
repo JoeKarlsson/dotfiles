@@ -6,20 +6,22 @@ import type { Checkout } from './git'
 // ~/.claude/knowledge/worktree-workflow.md: sessions in one
 // checkout share its index and working tree, so their edits collide and a plain
 // `git commit` sweeps in each other's staged files. While another live session
-// sits in a repo's main checkout, edits there and commits without `-- <paths>`
-// are refused. Every check fails open: a bug here must never block every edit.
+// sits in a repo's main checkout, edits and commits there are refused: work and
+// commit from a worktree. Commits with `-- <paths>` used to pass, but they still
+// waited on the other session's index.lock and its half-staged files (Joe,
+// 2026-11-30: about ten minutes lost in one session). Every check fails open: a
+// bug here must never block every edit.
 
 type Peer = { name: string; cwd: string; pid: number }
 
 // The directory a `git commit` runs in: the last `cd <dir>` before it, joined with
 // its `-C <dir>`, else null for the session's cwd. Returns undefined when the
-// command makes no path-less commit, or when that directory hides behind a `$var`
-// or backtick and can't be read from the text (fail open).
-export function pathlessCommit(command: string): string | null | undefined {
+// command makes no commit, or when that directory hides behind a `$var` or
+// backtick and can't be read from the text (fail open).
+export function commitDirectory(command: string): string | null | undefined {
   // separators inside quotes (a commit message's "a; b") don't end the command; same length keeps indices valid
   const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => q.replace(/[;&|\n]/g, ' '))
-  for (const m of unquoted.matchAll(/\bgit\b((?:\s+-C\s+\S+|\s+-c\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+commit\b([^;&|\n]*)/g)) {
-    if (/(^|\s)--(\s|$)/.test(m[2] ?? '')) continue
+  for (const m of unquoted.matchAll(/\bgit\b((?:\s+-C\s+\S+|\s+-c\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+commit\b/g)) {
     const cd = [...command.slice(0, m.index).matchAll(/(?:^|[;&|(]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]
     const c = /-C\s+(\S+)/.exec(m[1] ?? '')?.[1]
     const parts = [cd, c].filter((p): p is string => !!p).map(p => p.replace(/^['"]|['"]$/g, ''))
@@ -66,7 +68,7 @@ async function editDenial($: EngineInterface, path: string): Promise<string | nu
 }
 
 async function commitDenial($: EngineInterface, command: string): Promise<string | null> {
-  const dir = pathlessCommit(command)
+  const dir = commitDirectory(command)
   if (dir === undefined) return null
   const cwd = await $.session.cwd()
   const abs = dir === null ? cwd : dir.replace(/^~(?=\/|$)/, (await $.env.get('HOME')) ?? '~')
@@ -76,8 +78,9 @@ async function commitDenial($: EngineInterface, command: string): Promise<string
   const peers = await peersIn($, co)
   if (peers.length === 0) return null
   return (
-    `${names(peers)} also in ${co.main}, so a plain git commit can sweep in their staged files. ` +
-    `Commit with explicit paths: git commit -m "..." -- <paths>.`
+    `${names(peers)} also in ${co.main}, so a commit here waits on their index.lock and can sweep in their ` +
+    `staged files, even with -- <paths>. Call EnterWorktree, redo the change there, and commit and push ` +
+    `from it (~/.claude/knowledge/worktree-workflow.md).`
   )
 }
 
