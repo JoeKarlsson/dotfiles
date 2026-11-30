@@ -46,3 +46,6 @@ Documents/AutoHotkey
 # VS Code's Windows settings path (the Mac one is under Library)
 AppData
 {{- end }}
+# Dev-only files that live next to the hooks they test; never deployed.
+.claude/site-deploy-reminder.test.py
+.claude/__pycache__

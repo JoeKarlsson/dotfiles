@@ -220,6 +220,17 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/claude-skills/scripts/social/reader_review_gate.py record",
+            "timeout": 15
+          }
+        ]
+      }
     ]
 {{- end }}
   },
