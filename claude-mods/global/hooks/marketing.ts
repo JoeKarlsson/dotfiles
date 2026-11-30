@@ -1,5 +1,6 @@
 import type { On } from 'claude-code'
 
+import { CORRECTION, correctionNote } from './correction'
 import { decisionsForPrompt } from './decisions'
 import { takeFollowUpContext } from './open-outputs'
 import { videoNote, videoTopicsFor } from './video'
@@ -96,6 +97,7 @@ export function registerMarketing(on: On) {
       sent.add('repurpose')
     }
     if (HANDOFF.test(e.text)) notes.push(handoffNote)
+    if (CORRECTION.test(e.text)) notes.push(correctionNote)
     if (!sent.has('grill') && GRILL.test(e.text)) {
       notes.push(grillNote)
       sent.add('grill')
