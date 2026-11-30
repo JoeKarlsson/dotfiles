@@ -1,6 +1,7 @@
 """python3 ~/.claude/social-review-gate.test.py"""
 import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -37,6 +38,19 @@ class Gate(unittest.TestCase):
     def test_listing_drafts_by_glob_in_a_command_that_writes_elsewhere_is_not_a_draft_write(self):
         # Context audit 2026-11-27: write_text on a test file plus `ls drafts/social/*.md` blocked the stop
         self.assertFalse(gate.unreviewed([call('Bash', command="python3 - <<'EOF'\np.write_text(s)\nEOF\nls drafts/social/*.md | head -1")]))
+
+    def test_a_draft_matching_its_approved_copy_passes_and_any_later_change_blocks(self):
+        # 2026-11-30: Joe's own edit to an approved, scheduled post set off another review
+        with tempfile.TemporaryDirectory() as root:
+            gate.DRAFTS_ROOT = Path(root)
+            draft = Path(root, 'drafts/social/2026-12-14-x.md')
+            draft.parent.mkdir(parents=True)
+            draft.write_text('approved text')
+            Path(f'{draft}.approved').write_text('approved text')
+            edit = [call('Edit', file_path=DRAFT)]
+            self.assertFalse(gate.unreviewed(edit))
+            draft.write_text('changed after approval')
+            self.assertTrue(gate.unreviewed(edit))
 
     def test_other_files_and_other_agents_are_ignored(self):
         self.assertFalse(gate.unreviewed([call('Write', file_path='/Users/joekarlsson/notes.md'),
