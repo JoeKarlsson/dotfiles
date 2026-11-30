@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: "Mockups: HTML pages, opened in Joe's browser"
-description: "Read before showing Joe any mockup, design option, redesign or visual comparison (sites, pages, emails, dashboards, TV or launcher themes, MagicMirror, anything visual): build it as a local HTML page, never only PNGs; options side by side labeled A/B/C next to the current version, with a recommendation; `open` it in his default browser every round before asking for a verdict"
+description: "Read before showing Joe any mockup, design option, redesign or visual comparison (sites, pages, emails, dashboards, TV or launcher themes, MagicMirror, anything visual): build it as a local HTML page, never only PNGs; options side by side labeled A/B/C next to the current version, with a recommendation; open it in Firefox (`open -a Firefox <page>`) every round before asking for a verdict"
 tags: [design, mockups, visual-work]
 sources: [{resource: "~/.claude/CLAUDE.md"}]
 generated: {by: claude-code, at: "2026-11-13T10:00:00-06:00"}
@@ -28,6 +28,6 @@ Joe, 2026-11-13: "I want you to make HTML pages showing mock-ups, not just PNGs.
 
 ## Show it
 
-- **`open` the page** as the last step of every round, before asking for a verdict. That opens his default browser. Not a published Artifact, not only a screenshot in the chat, not the Chrome automation tab.
+- **Open the page in Firefox** (`open -a Firefox <page>`) as the last step of every round, before asking for a verdict. Plain `open` uses the Mac's default browser, which isn't Firefox on every Mac (Joe, 2026-11-30: "you need to open up all mock-ups in Firefox for me to review"). Not a published Artifact, not only a screenshot in the chat, not the Chrome automation tab.
 - Screenshot it yourself first and fix what's off; Joe is not the QA step.
 - Ask for the verdict by label ("A, B or C?"). Record each verdict in the repo's `DECISIONS.md` the moment he gives it.
