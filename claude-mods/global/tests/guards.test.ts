@@ -44,6 +44,20 @@ test('Word guard: the docx skill wrapper runs its checks on an open document', a
   expect(writesDoc('$SKILL/scripts/py $SKILL/scripts/pack.py out/ "Q3 Plan.docx"', name)).toBe(true)
 })
 
+test('Word guard: a path held in a shell variable is read through the variable, not blocked at the assignment', async () => {
+  // 2026-11-30: `F=".../Plan.docx"; md5 -q "$F"` was denied at the bare assignment, which blocked md5, close and watch.
+  const name = 'Q3 Plan.docx'
+  const set = 'S=/s; F="/OneDrive/Q3 Plan.docx"'
+  expect(writesDoc(`${set}; md5 -q "$F"`, name)).toBe(false)
+  expect(writesDoc(`${set}; $S/scripts/py $S/scripts/word_guard.py close "$F"`, name)).toBe(false)
+  expect(writesDoc(`${set}; $S/scripts/py $S/scripts/word_guard.py watch "$F" /tmp/written.docx`, name)).toBe(false)
+  expect(writesDoc(`${set}; fileproviderctl evaluate "$F" | grep isUploaded`, name)).toBe(false)
+  // Writes through the variable are still caught.
+  expect(writesDoc(`${set}; cp out.docx "$F"`, name)).toBe(true)
+  expect(writesDoc(`${set} && cp out.docx "\${F}"`, name)).toBe(true)
+  expect(writesDoc(`${set}; echo x > "$F"`, name)).toBe(true)
+})
+
 test('Word guard: Compatibility Mode windows count as open documents', async () => {
   // Word can't name a Compatibility Mode document; only its window title shows it.
   const names = openNames('Q3 Plan.docx\nQ3 Plan\nBrief_V1  -  Compatibility Mode\n')

@@ -7,7 +7,7 @@ import { segments, words } from './shell'
 // copy and AutoSave over it (2026-09-25: edits that passed every check vanished).
 
 const DOC = /\.(docx|docm|doc|dotx)$/i
-const READERS = new Set(['ls', 'stat', 'cat', 'file', 'md5', 'shasum', 'mdls', 'open', 'osascript', 'unzip', 'qlmanage', 'du', 'head', 'tail', 'grep', 'strings', 'xxd', 'xattr', 'echo', 'test', 'find'])
+const READERS = new Set(['ls', 'stat', 'cat', 'file', 'md5', 'shasum', 'mdls', 'open', 'osascript', 'unzip', 'qlmanage', 'du', 'head', 'tail', 'grep', 'strings', 'xxd', 'xattr', 'echo', 'test', 'find', 'fileproviderctl', 'diff', 'cmp', 'wc'])
 // `py` is the docx skill's venv wrapper (scripts/py).
 const RUNNERS = /^(python3?(\.\d+)?|py|node|bash|sh|zsh|uv|uvx|ruby|bun|npx)$/
 // word_guard.py closes a document through Word itself, so it never writes the file on disk.
@@ -20,12 +20,28 @@ export function mentions(segment: string, name: string): boolean {
   return segment.includes(name) || segment.includes(name.replace(/ /g, '\\ '))
 }
 
+const ASSIGNMENT = /^(\w+)=(.*)$/s
+
+// `$F` and `${F}` replaced by values assigned earlier in the same command.
+const expandVars = (seg: string, vars: Map<string, string>) =>
+  seg.replace(/\$\{(\w+)\}|\$(\w+)/g, (m, a, b) => vars.get(a ?? b) ?? m)
+
 // Whether the command could write the document `name` (the file name Word shows).
 export function writesDoc(command: string, name: string): boolean {
-  for (const seg of segments(command)) {
+  const vars = new Map<string, string>()
+  for (const raw of segments(command)) {
+    const seg = expandVars(raw, vars)
+    let w = words(seg)
+    // A bare `F="/path/Plan.docx"` only sets a variable: remember it, so a later `cp x "$F"` is still caught.
+    if (w.length && w.every(x => ASSIGNMENT.test(x))) {
+      for (const x of w) {
+        const [, key, value] = x.match(ASSIGNMENT) ?? []
+        if (key) vars.set(key, value ?? '')
+      }
+      continue
+    }
     if (!mentions(seg, name)) continue
     if (new RegExp(`>\\s*['"]?[^\\s|;&]*${escape(name)}`).test(seg)) return true
-    let w = words(seg)
     while (w.length && (/^\w+=/.test(w[0] ?? '') || w[0] === 'sudo' || w[0] === 'env')) w = w.slice(1)
     const tool = w[0]?.split('/').pop() ?? ''
     if (READERS.has(tool)) continue
