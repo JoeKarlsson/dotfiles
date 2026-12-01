@@ -88,9 +88,9 @@ export async function aiTellsScript($: EngineInterface): Promise<string | null> 
   return null
 }
 
-async function aiTells($: EngineInterface, path: string): Promise<string[] | null> {
+async function aiTells($: EngineInterface, path: string): Promise<string[]> {
   const script = await aiTellsScript($)
-  if (!script) return null
+  if (!script) throw new Error(`not found at ~/claude/${AI_TELLS} or /root/claude-skills-joekarlsson/${AI_TELLS}`)
   const out = await $.process.run(['python3', '-I', script, path, '--json'], { timeoutMs: 30000 })
   if (out.exitCode !== 0) throw ranBadly(out)
   const r = Object.values(JSON.parse(out.stdout) as Record<string, Tells>)[0]

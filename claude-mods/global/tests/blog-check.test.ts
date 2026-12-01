@@ -43,6 +43,14 @@ test('vale exit 1 is findings, not a failure', async ($, on) => {
       ? { value: { exitCode: 1, stdout: JSON.stringify(alerts), stderr: '' } }
       : { value: { exitCode: 1, stdout: '', stderr: '' } }) as never)
   const text = await notes($)
-  expect(text).not.toContain("didn't run")
+  expect(text).not.toMatch(/\n {2}Vale: /)
   expect(text).toContain('L1 warning Joe.Hedge: cut it')
+})
+
+test('a missing ai_tells.py is reported, not skipped', async ($, on) => {
+  writePost(on)
+  on('process.run', async () => ({ value: { exitCode: 0, stdout: '{}', stderr: '' } }) as never)
+  const text = await notes($)
+  expect(text).toContain("Checks that didn't run")
+  expect(text).toMatch(/\n {2}ai_tells\.py: not found at /)
 })
