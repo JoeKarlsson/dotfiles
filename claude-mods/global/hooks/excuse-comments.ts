@@ -11,7 +11,8 @@ import { isCodeFile } from './ponytail'
 
 // Built from a string so CodeQL doesn't take this one-line comment detector for an
 // HTML sanitizer (js/bad-tag-filter wants it to match comments spanning lines).
-const COMMENT = new RegExp(String.raw`(?:^|\s)(?:#|//|/\*|\*|<!--)\s?(.*)$`)
+// `{#` is a Jinja comment (HA custom_templates, Ansible .j2), which can follow code on the same line.
+const COMMENT = new RegExp(String.raw`(?:(?:^|\s)(?:#|//|/\*|\*|<!--)|\{#-?)\s?(.*)$`)
 const EXCUSE =
   /\b(?:for now\b(?!-)|hacky?\b|kludge|stopgap|band-?aid|quick (?:fix|hack)|good enough|not (?:yet )?implemented|temporar(?:y|ily) (?:fix|workaround|hack|solution|measure|patch|disabl|skip|bypass|hard-?cod)|(?:will|we'll|to) (?:fix|enhance|implement|handle|clean up|improve)(?: (?:this|it|that))? later)/i
 // Case-sensitive: "the todo list" is prose, "TODO" is a marker. A bare triple X is usually
@@ -25,7 +26,7 @@ const TRACKED = /#(?:\d+|N)\b|https?:\/\//
 // A phrase in quotes is being talked about (the rule's own docs), not used.
 const QUOTED = /"[^"]*"|“[^”]*”|`[^`]*`/g
 
-const WEB_OR_CONFIG = /\.(ya?ml|html|css|scss)$/i
+const WEB_OR_CONFIG = /\.(ya?ml|html|css|scss|jinja|j2)$/i
 // The rule's own patterns, tests and per-repo copies have to name the phrases they ban.
 const RULE_FILE = /(^|\/)(check-comments\.sh|excuse[-_]comments[^/]*|test_excuse_[^/]*)$/
 export const checksFile = (path: string) =>

@@ -27,6 +27,13 @@ test('decision records, prose and data are not excuses', async () => {
   expect(excuses('# open an issue and write TODO(#N) next to it')).toEqual([])
 })
 
+test('Jinja {# #} comments are read like any other comment', async () => {
+  expect(excuses('{# TODO: handle the guest room #}')).toEqual(['{# TODO: handle the guest room #}'])
+  expect(excuses('{{ x }} {#- for now, skip the patio -#}')).toHaveLength(1)
+  expect(excuses('{# TODO(#12): handle the guest room #}')).toEqual([])
+  expect(excuses('{{ states | count }}')).toEqual([])
+})
+
 test('a quote wrapped across comment lines stays quoted', async () => {
   expect(excuses('// a comment like "For now, just report\n// what we found" lets it pass')).toEqual([])
   expect(excuses('// like "report\n// it" and then, for now, skip')).toEqual(['// it" and then, for now, skip'])
@@ -45,6 +52,8 @@ test('code, config and web files are checked; docs and vendored code are not', a
   expect(checksFile('/r/opentofu/services/x/provision.sh.tpl')).toBe(true)
   expect(checksFile('/r/.github/workflows/ci.yml')).toBe(true)
   expect(checksFile('/r/index.html')).toBe(true)
+  expect(checksFile('/r/custom_templates/rooms.jinja')).toBe(true)
+  expect(checksFile('/r/templates/motd.j2')).toBe(true)
   expect(checksFile('/r/README.md')).toBe(false)
   expect(checksFile('/r/node_modules/x/index.js')).toBe(false)
   expect(checksFile('/r/site/scripts/check-comments.sh')).toBe(false)
