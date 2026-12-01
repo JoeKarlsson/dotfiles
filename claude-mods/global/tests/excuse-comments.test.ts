@@ -24,6 +24,12 @@ test('decision records, prose and data are not excuses', async () => {
   expect(excuses('# NVIDIA driver versions are XXX.YY.ZZ')).toEqual([])
   expect(excuses('# Placeholder .env (real one pushed by push_config)')).toEqual([])
   expect(excuses('# Fails on excuse comments ("for now", "placeholder")')).toEqual([])
+  expect(excuses('# open an issue and write TODO(#N) next to it')).toEqual([])
+})
+
+test('a quote wrapped across comment lines stays quoted', async () => {
+  expect(excuses('// a comment like "For now, just report\n// what we found" lets it pass')).toEqual([])
+  expect(excuses('// like "report\n// it" and then, for now, skip')).toEqual(['// it" and then, for now, skip'])
 })
 
 test('only newly added excuse lines count', async () => {
@@ -40,6 +46,8 @@ test('code, config and web files are checked; docs and vendored code are not', a
   expect(checksFile('/r/index.html')).toBe(true)
   expect(checksFile('/r/README.md')).toBe(false)
   expect(checksFile('/r/node_modules/x/index.js')).toBe(false)
+  expect(checksFile('/r/site/scripts/check-comments.sh')).toBe(false)
+  expect(checksFile('/r/tests/excuse-comments.test.ts')).toBe(false)
 })
 
 test('an Edit that adds an excuse comment is denied before it runs', async ($, on) => {

@@ -18,19 +18,32 @@ const MARKER = /\b(?:TODO|FIXME)\b|\bXXX:/
 // "Placeholder .env, real one pushed by tofu" is a decision record; "Placeholder: need to implement" isn't.
 const PLACEHOLDER = /\bplaceholder (?:implementation|logic|code|until)\b|^placeholder\b.*\b(?:need to|implement|later)\b/i
 // A tracking issue or upstream link on the same line makes it a decision record.
-const TRACKED = /#\d+|https?:\/\//
+// `TODO(#N)` is the rule's own notation for "an issue number goes here".
+const TRACKED = /#(?:\d+|N)\b|https?:\/\//
 // A phrase in quotes is being talked about (the rule's own docs), not used.
 const QUOTED = /"[^"]*"|“[^”]*”|`[^`]*`/g
 
 const WEB_OR_CONFIG = /\.(ya?ml|html|css|scss)$/i
-export const checksFile = (path: string) => isCodeFile(path) || (WEB_OR_CONFIG.test(path) && !/\/node_modules\//.test(path))
+// The rule's own patterns, tests and per-repo copies have to name the phrases they ban.
+const RULE_FILE = /(^|\/)(check-comments\.sh|excuse[-_]comments[^/]*|test_excuse_[^/]*)$/
+export const checksFile = (path: string) =>
+  !RULE_FILE.test(path) && (isCodeFile(path) || (WEB_OR_CONFIG.test(path) && !/\/node_modules\//.test(path)))
 
+// A quote opened on one comment line and closed on the next is still a quote, so a
+// phrase wrapped across lines stays quoted.
 export function excuses(text: string): string[] {
   const found: string[] = []
+  let quoteOpen = false
   for (const line of text.split('\n')) {
     const raw = line.match(COMMENT)?.[1]
-    if (!raw || TRACKED.test(raw)) continue
-    const comment = raw.replace(QUOTED, '')
+    if (raw === undefined) {
+      quoteOpen = false
+      continue
+    }
+    const carried: string = (quoteOpen ? '"' : '') + raw
+    quoteOpen = (carried.match(/"/g)?.length ?? 0) % 2 === 1
+    if (TRACKED.test(carried)) continue
+    const comment = (carried + (quoteOpen ? '"' : '')).replace(QUOTED, '')
     if (EXCUSE.test(comment) || MARKER.test(comment) || PLACEHOLDER.test(comment)) found.push(line.trim())
   }
   return found
