@@ -66,7 +66,7 @@ tokens:
   - the data suggests
   - the research suggests
 
-  # Candidate not yet implemented: the inverted attribution, where the claim
+  # Left out on purpose: the inverted attribution, where the claim
   # rests on unnamed people failing to act rather than on unnamed people
   # asserting something. The pattern is a noun trailed by a dismissive relative
   # clause, as in a warning nobody reads, a version pin nobody maintains,

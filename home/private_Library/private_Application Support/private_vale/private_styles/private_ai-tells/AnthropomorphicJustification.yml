@@ -10,7 +10,7 @@ tokens:
   # Go and Python standard libraries.
   - (?:a|an|the|this|that|these|those|its|their|both|all|every|each)\s+\w+\s+hands?\s+(?:the|a|it|them)\b
 
-  # Candidate not yet implemented: the occupational metaphor with no
+  # Left out on purpose: the occupational metaphor with no
   # possessive anchor. Every idiom in the paying family gates itself on
   # "its" or "itself" ("pays its rent", "pays for itself"), which is what
   # keeps a person out of the subject slot; FigurativeEarns gave up that

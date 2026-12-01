@@ -1,4 +1,4 @@
-// Quote-aware shell splitting, good enough for the one-line commands an agent runs.
+// Quote-aware shell splitting, sized for the one-line commands an agent runs.
 
 export function segments(command: string): string[] {
   const out: string[] = []

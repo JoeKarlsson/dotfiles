@@ -46,7 +46,7 @@ ignorecase: true
 # it alone. "Net worth" and "self-worth" measure zero in the corpora and
 # belong to finance and psychology prose, which the lookbehinds spare.
 # "Worthwhile," "worthy," and "noteworthy" are separate words the word
-# boundary never reaches; they stay unmeasured for now. The literal
+# boundary never reaches, so this rule doesn't cover them. The literal
 # appraisal ("what is the car worth") fires; disable the rule for finance
 # or commerce writing, where things have a price. The comma appositive
 # that closes with the figure (", a detail worth noting") also belongs to
