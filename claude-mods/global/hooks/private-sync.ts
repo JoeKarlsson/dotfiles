@@ -1,5 +1,7 @@
 import type { EngineInterface } from 'claude-code'
 
+import { errorText, notifyFailure } from './failure'
+
 // ~/.claude/skills and Joe's memory folders are symlinks into the private
 // claude-private repo (chezmoi external). Sessions write memory there, so each
 // session end commits and pushes it: the repo is the off-Mac backup.
@@ -42,9 +44,16 @@ export async function toastLastSyncFailure($: EngineInterface) {
 
 // Called from register.ts's one session.end hook.
 export async function startPrivateSync($: EngineInterface) {
-  const dir = await repoDir($).catch(() => null)
+  const dir = await repoDir($).catch(notifyFailure($, 'claude-private sync (finding the repo)'))
   if (!dir) return
   await $.process
     .run(['sh', '-c', `nohup sh -c '${SYNC_SCRIPT.replace(/'/g, `'\\''`)}' sync "$0" >/dev/null 2>&1 &`, dir], { timeoutMs: 1000 })
-    .catch(() => undefined)
+    // Written in the script's own status format, so the next session start toasts it.
+    .catch(err => $.fs.write(`${dir}/${STATUS}`, `${statusTime()} failed: could not start the sync: ${errorText(err)}\n`))
+}
+
+// Local time as the script's `date '+%Y-%m-%d %H:%M:%S'` writes it.
+export function statusTime(now = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`
 }

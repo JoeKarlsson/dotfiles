@@ -1,5 +1,6 @@
 import type { EngineInterface, On } from 'claude-code'
 
+import { toastFailure } from './failure'
 import { git } from './git'
 
 // Ponytail (~/.claude/skills/ponytail) is meant for every coding task, but its
@@ -57,7 +58,8 @@ const reviewNote = (lines: number, files: number, sha: string) =>
   'Before you report this done, run the ponytail-review skill on it, then fix what it finds in a follow-up commit.'
 
 async function head($: EngineInterface, dir: string): Promise<string | null> {
-  const out = await git($, dir, 'rev-parse', '--short', 'HEAD').catch(() => null)
+  // A non-zero exit (not a repo, no commits yet) means no HEAD; a rejection means git itself failed.
+  const out = await git($, dir, 'rev-parse', '--short', 'HEAD').catch(toastFailure($, `ponytail: git rev-parse HEAD in ${dir}`))
   return out?.exitCode === 0 ? out.stdout.trim() : null
 }
 
@@ -86,7 +88,7 @@ export function registerPonytail(on: On) {
     const after = await head($, dir)
     const l = loop(e.agentId)
     if (ran.deny !== undefined || ran.isError || !after || after === before || l.reviewPending) return ran
-    const stat = await git($, dir, 'show', '--numstat', '--format=', 'HEAD').catch(() => null)
+    const stat = await git($, dir, 'show', '--numstat', '--format=', 'HEAD').catch(toastFailure($, `ponytail: git show HEAD in ${dir}`))
     if (!stat || stat.exitCode !== 0) return ran
     const { lines, files } = codeLines(stat.stdout)
     if (lines < REVIEW_MIN_LINES) return ran

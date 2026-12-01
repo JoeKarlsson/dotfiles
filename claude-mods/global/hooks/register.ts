@@ -8,6 +8,7 @@ import { registerCommitFormat } from './commit-format'
 import { registerDecisions, resendDecisions } from './decisions'
 import { registerDesignCheck } from './design-check'
 import { registerExcuseComments } from './excuse-comments'
+import { toastFailure } from './failure'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { registerHomeClutter } from './home-clutter'
 import { registerLintConfig } from './lint-config'
@@ -60,7 +61,7 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register(BLOG_COMMAND)
     void updateStatus($)
-    void toastLastSyncFailure($).catch(() => undefined)
+    void toastLastSyncFailure($).catch(toastFailure($, 'Reading the last claude-private sync status'))
     $.clock.every(30_000, () => void updateStatus($))
     return started
   })

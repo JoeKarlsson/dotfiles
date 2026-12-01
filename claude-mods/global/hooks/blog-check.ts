@@ -1,5 +1,7 @@
 import type { EngineInterface, On } from 'claude-code'
 
+import { errorText } from './failure'
+
 // Joe's writing: joekarlsson.com posts and newsletter issues, CData drafts
 // (worktrees included), and the /social and newsletter skill drafts in
 // ~/claude-skills/drafts/social and ~/claude-skills/drafts/newsletter (added 2026-11-10: those were linted
@@ -58,10 +60,14 @@ export function phraseFindings(text: string): string[] {
 
 type ValeAlert = { Line: number; Severity: string; Check: string; Message: string }
 
-async function vale($: EngineInterface, path: string): Promise<string[] | null> {
+// A linter that exited with an error: its exit code and first line of output.
+const ranBadly = (out: { exitCode: number; stdout: string; stderr: string }) =>
+  new Error(`exit ${out.exitCode}: ${(out.stderr || out.stdout).trim().split('\n')[0] ?? ''}`)
+
+async function vale($: EngineInterface, path: string): Promise<string[]> {
   const dir = path.replace(/\/[^/]*$/, '')
-  const out = await $.process.run(['vale', '--output=JSON', path], { cwd: dir, timeoutMs: 30000 }).catch(() => null)
-  if (!out || out.exitCode > 1) return null
+  const out = await $.process.run(['vale', '--output=JSON', path], { cwd: dir, timeoutMs: 30000 })
+  if (out.exitCode > 1) throw ranBadly(out) // 1 means alerts; above that Vale itself failed (bad config, missing styles)
   const alerts = (Object.values(JSON.parse(out.stdout || '{}'))[0] ?? []) as ValeAlert[]
   return alerts
     .filter(a => a.Severity !== 'suggestion')
@@ -85,8 +91,8 @@ export async function aiTellsScript($: EngineInterface): Promise<string | null> 
 async function aiTells($: EngineInterface, path: string): Promise<string[] | null> {
   const script = await aiTellsScript($)
   if (!script) return null
-  const out = await $.process.run(['python3', '-I', script, path, '--json'], { timeoutMs: 30000 }).catch(() => null)
-  if (!out || out.exitCode !== 0) return null
+  const out = await $.process.run(['python3', '-I', script, path, '--json'], { timeoutMs: 30000 })
+  if (out.exitCode !== 0) throw ranBadly(out)
   const r = Object.values(JSON.parse(out.stdout) as Record<string, Tells>)[0]
   if (!r?.total) return []
   return [
@@ -109,13 +115,21 @@ async function repoRunsVale($: EngineInterface, top: string | null): Promise<boo
 export type Report = { sections: string[]; count: number }
 
 export async function checkPost($: EngineInterface, path: string, opts: { vale: boolean; cap?: number }): Promise<Report> {
+  const failed: string[] = []
+  const didNotRun = (check: string) => (err: unknown) => {
+    failed.push(`${check}: ${errorText(err)}`)
+    return null
+  }
   const [lint, tells, text] = await Promise.all([
-    opts.vale ? vale($, path) : Promise.resolve(null),
-    aiTells($, path),
+    opts.vale ? vale($, path).catch(didNotRun('Vale')) : Promise.resolve(null),
+    aiTells($, path).catch(didNotRun('ai_tells.py')),
     $.fs.read(path),
   ])
   const phrases = phraseFindings(text)
   const sections: string[] = []
+  if (failed.length) {
+    sections.push(["Checks that didn't run (say so when you report; the post isn't clean on them):", ...failed.map(l => `  ${l}`)].join('\n'))
+  }
   const openers = SOCIAL.test(path) ? firstLines(text) : []
   if (openers.length) {
     sections.push(

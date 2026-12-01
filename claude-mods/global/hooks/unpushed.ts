@@ -1,5 +1,6 @@
 import type { EngineInterface, TurnCompleteResult } from 'claude-code'
 
+import { notifyFailure } from './failure'
 import { checkout, git, inMain } from './git'
 
 // Global CLAUDE.md, Git: commit and push, always keep the remote up to
@@ -52,6 +53,6 @@ export async function unpushedUnderAnswer($: EngineInterface, answer: TurnComple
 
 // Called from register.ts's one session.end hook.
 export async function notifyUnpushedAtEnd($: EngineInterface) {
-  const s = await repoState($, await $.session.cwd()).catch(() => null)
+  const s = await repoState($, await $.session.cwd()).catch(notifyFailure($, 'Checking for unpushed commits'))
   if (s?.ahead) void $.ui.notify(`${unpushedText(s)}`, { title: 'Claude session ended' })
 }
