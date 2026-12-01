@@ -20,6 +20,7 @@ test('decision records, prose and data are not excuses', async () => {
   expect(excuses('<input placeholder="Search">')).toEqual([])
   expect(excuses('// render a placeholder image while the poster loads')).toEqual([])
   expect(excuses('const label = "for now"')).toEqual([])
+  expect(excuses('# (Pre-fix failures for now-valid certs are not actionable)')).toEqual([])
 })
 
 test('only newly added excuse lines count', async () => {

@@ -11,7 +11,7 @@ import { isCodeFile } from './ponytail'
 
 const COMMENT = /(?:^|\s)(?:#|\/\/|\/\*|\*|<!--)\s?(.*)$/
 const EXCUSE =
-  /\b(?:for now\b|hacky?\b|kludge|stopgap|band-?aid|quick (?:fix|hack)|good enough|not (?:yet )?implemented|temporar(?:y|ily) (?:fix|workaround|hack|solution|measure|patch|disabl|skip|bypass|hard-?cod)|(?:will|we'll|to) (?:fix|enhance|implement|handle|clean up|improve)(?: (?:this|it|that))? later)/i
+  /\b(?:for now\b(?!-)|hacky?\b|kludge|stopgap|band-?aid|quick (?:fix|hack)|good enough|not (?:yet )?implemented|temporar(?:y|ily) (?:fix|workaround|hack|solution|measure|patch|disabl|skip|bypass|hard-?cod)|(?:will|we'll|to) (?:fix|enhance|implement|handle|clean up|improve)(?: (?:this|it|that))? later)/i
 // Case-sensitive: "the todo list" is prose, "TODO" is a marker.
 const MARKER = /\b(?:TODO|FIXME|XXX)\b/
 // "Placeholder" as the whole point of the comment, not a placeholder image or attribute.
