@@ -30,6 +30,7 @@ test('decision records, prose and data are not excuses', async () => {
 test('a quote wrapped across comment lines stays quoted', async () => {
   expect(excuses('// a comment like "For now, just report\n// what we found" lets it pass')).toEqual([])
   expect(excuses('// like "report\n// it" and then, for now, skip')).toEqual(['// it" and then, for now, skip'])
+  expect(excuses('# fits a 27" monitor\n# for now, skip it')).toEqual(['# for now, skip it'])
 })
 
 test('only newly added excuse lines count', async () => {

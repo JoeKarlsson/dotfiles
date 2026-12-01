@@ -41,7 +41,8 @@ export function excuses(text: string): string[] {
       continue
     }
     const carried: string = (quoteOpen ? '"' : '') + raw
-    quoteOpen = (carried.match(/"/g)?.length ?? 0) % 2 === 1
+    // A last `"` right after a letter or digit (27" monitor) is an inch mark or a closing quote.
+    quoteOpen = (carried.match(/"/g)?.length ?? 0) % 2 === 1 && !/\w"[^"]*$/.test(carried)
     if (TRACKED.test(carried)) continue
     const comment = (carried + (quoteOpen ? '"' : '')).replace(QUOTED, '')
     if (EXCUSE.test(comment) || MARKER.test(comment) || PLACEHOLDER.test(comment)) found.push(line.trim())
