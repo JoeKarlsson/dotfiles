@@ -43,7 +43,7 @@ Look for these in the same pass. The `silent-failure-hunter` agent covers them i
 
 Use the linter the repo already runs. Don't add a linter just for this.
 
-- **ESLint (JS/TS):** core rule `no-warning-comments` with `terms` set to the phrases above and `location: "anywhere"`, at `error`. Ratchet existing hits with ESLint bulk suppressions (`eslint --suppress-rule no-warning-comments`, which writes `eslint-suppressions.json`; `--prune-suppressions` shrinks it as hits are fixed).
+- **ESLint (JS/TS):** core rule `no-warning-comments` with `terms` set to the phrases above and `location: "anywhere"`, at `error`. Ratchet existing hits with ESLint bulk suppressions (`eslint --suppress-rule no-warning-comments`, which writes `eslint-suppressions.json`; `--prune-suppressions` shrinks it as hits are fixed). The rule has no allow pattern, so it flags `TODO(#42)` too: in an ESLint repo, link the issue without a trigger word (`// Left for #42: ...`). Phrase rules like `will ... later` aren't expressible as terms.
 - **Ruff (Python):** enable `FIX` (FIX001 to FIX004: FIXME, TODO, XXX, HACK). Ruff has no phrase rule, so a repo with a pre-commit or CI shell step also greps for the phrases.
 - **SwiftLint:** `custom_rules` with a regex for the phrases, matching comments only, severity error.
 - **No linter (shell, HTML, small repos):** clean every hit and rely on the global hook. Add a grep step only if the repo already has CI or pre-commit.
