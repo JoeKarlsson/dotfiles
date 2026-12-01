@@ -72,12 +72,12 @@ export function takeFollowUpContext(e: PromptSubmitInput): string[] {
 }
 
 // Called from register.ts's one turn.complete hook, for each main-loop turn's end.
-export async function followUpAtTurnEnd($: EngineInterface, reason: string) {
+export async function followUpAtTurnEnd($: EngineInterface, reason: string, answer: string) {
   const wasFollowUp = followingUp
   followingUp = false
   // The follow-up's own turn ends without another one, as stop_hook_active did.
   if (wasFollowUp || reason !== 'answer') return
-  const notes = [pending.length ? openNote(pending) : undefined, takeSubagentNote(), takeFinishNote()].filter((n): n is string => !!n)
+  const notes = [pending.length ? openNote(pending) : undefined, takeSubagentNote(), takeFinishNote(answer)].filter((n): n is string => !!n)
   pending = []
   if (!notes.length) return
   followingUp = true

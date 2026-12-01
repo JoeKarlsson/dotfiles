@@ -33,9 +33,9 @@ let followUps: string[] = []
 // What the chat shows of each follow-up: its text alone, without the context.
 let visible: string[] = []
 // Ends a main-loop turn the way the engine does; returns the follow-up it caused, if any.
-const endTurn = async ($: { turn: { complete: (e: never) => Promise<unknown> } }) => {
+const endTurn = async ($: { turn: { complete: (e: never) => Promise<unknown> } }, answer = 'done') => {
   const before = followUps.length
-  await $.turn.complete({ answer: 'done', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never)
+  await $.turn.complete({ answer, durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never)
   return followUps.length > before ? followUps.at(-1) : undefined
 }
 
@@ -131,6 +131,21 @@ test('finish check: a turn that committed gets one cleanup follow-up, a read-onl
   expect(visible.at(-1)).toBe(followUpLabel) // the checklist stays out of the chat
   expect(await endTurn($)).toBe(undefined) // the follow-up's own turn
   expect(await endTurn($)).toBe(undefined)
+})
+
+test('finish check: an answer that already ends on "Anything else:" or a question gets no follow-up', async ($, on) => {
+  sessionBase(on)
+  on('ui.status', async () => ({ value: undefined }) as never)
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: '' }) as never)
+  await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Header lines up with the grid"' })
+  expect(await endTurn($, 'Pushed as abc123.\n\nAnything else:\n- Watch the next deploy.')).toBe(undefined)
+  await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Footer too"' })
+  expect(await endTurn($, 'Done.\n\n**Anything else:** nothing from me.')).toBe(undefined)
+  await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Nav too"' })
+  expect(await endTurn($, 'Found two stale branches. Delete both?')).toBe(undefined)
+  // Mentioning the section mid-answer is not ending on it.
+  await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Logo too"' })
+  expect(await endTurn($, 'The "Anything else:" rule applies here.\n\nPushed.')).toContain('Anything else:')
 })
 
 test('/blog-check shows its findings once, sends the steps hidden, and starts the review', async ($, on) => {

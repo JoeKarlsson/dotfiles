@@ -86,7 +86,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const answer = await next(e)
     if (e.agentId !== undefined) return answer
-    await followUpAtTurnEnd($, e.reason)
+    await followUpAtTurnEnd($, e.reason, e.answer)
     return e.reason === 'answer' ? unpushedUnderAnswer($, answer) : answer
   })
 

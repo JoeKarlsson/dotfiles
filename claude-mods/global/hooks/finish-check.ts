@@ -27,11 +27,20 @@ export const finishNote =
 let changed = false
 export const resetFinishCheck = () => { changed = false }
 
+// The answer already ends on step 3: an "Anything else:" section (only its bullets after it) or
+// a question for Joe. Then the follow-up would only repeat it, an extra turn each time (2026-12-01).
+export function endsOnStep3(answer: string): boolean {
+  const lines = answer.trimEnd().split('\n')
+  const at = lines.findLastIndex(l => /^\s*(\*\*)?Anything else\b/i.test(l))
+  if (at >= 0 && lines.slice(at + 1).every(l => /^(\s|[-*]\s|\d+\.\s|$)/.test(l))) return true
+  return answer.trimEnd().endsWith('?')
+}
+
 // The one turn.complete hook lives in open-outputs.ts; it asks this.
-export function takeFinishNote(): string | undefined {
+export function takeFinishNote(answer: string): string | undefined {
   if (!changed) return undefined
   changed = false
-  return finishNote
+  return endsOnStep3(answer) ? undefined : finishNote
 }
 
 export function registerFinishCheck(on: On) {
