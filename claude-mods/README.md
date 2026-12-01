@@ -9,6 +9,7 @@ of mod folders in settings never changes.
 | Feature | File | What it does |
 |---------|------|--------------|
 | Parallel sessions | `parallel-sessions.ts` | While another live session is in a repo's main checkout: refuses edits there (gitignored files exempt) and `git commit` without `-- <paths>` |
+| Pytest workers | `pytest-workers.ts` | While another live session runs on the machine, refuses a pytest run that would start more than 6 xdist workers, from `-n` or the repo's `addopts` (one memory-hungry test on all 18 cores filled swap and froze every session, 2026-12-01) |
 | Commit format | `commit-format.ts` | Refuses `git commit -m` unless the subject is `feat:`/`fix:`/`chore:` plus an uppercase summary (git's own Merge/Revert subjects pass) |
 | Unpushed work | `unpushed.ts` | Status line and a line under each answer when commits aren't pushed; "remove it" for a worktree whose work is all on the remote; a macOS notification if a session ends with commits unpushed |
 | Keystroke guard | `keystroke-guard.ts` | Refuses commands that send System Events `keystroke`/`key code` (they type into whatever app is frontmost); AX actions and menu clicks pass |

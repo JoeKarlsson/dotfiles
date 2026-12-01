@@ -83,18 +83,21 @@ export function buildDirectory(command: string): string | null | undefined {
   return cd ?? null
 }
 
-export async function peersIn($: EngineInterface, co: Checkout): Promise<Peer[]> {
+/** Other live interactive sessions on this machine, optionally only those whose record passes keep. */
+export async function liveSessions(
+  $: EngineInterface,
+  keep: (s: { sessionId: string; cwd: string }, home: string) => Promise<boolean> | boolean = () => true,
+): Promise<Peer[]> {
   const home = (await $.env.get('HOME')) ?? ''
   const dir = `${home}/.claude/sessions`
   const me = await $.session.id()
-  const now = Date.now()
   const peers: Peer[] = []
   for (const { name } of await $.fs.list(dir)) {
     if (!name.endsWith('.json')) continue
     try {
       const s = JSON.parse(await $.fs.read(`${dir}/${name}`))
       if (s.sessionId === me || s.kind !== 'interactive') continue
-      if (!inMain(s.cwd, co) && !(co.main in freshTouches(await readTouches($, home, s.sessionId), now))) continue
+      if (!(await keep(s, home))) continue
       peers.push({ name: s.name ?? String(s.pid), cwd: s.cwd, pid: s.pid })
     } catch {
       // a file being rewritten; skip it this time
@@ -104,6 +107,11 @@ export async function peersIn($: EngineInterface, co: Checkout): Promise<Peer[]>
   const alive = await $.process.run(['/bin/ps', '-o', 'pid=', '-p', peers.map(p => p.pid).join(',')])
   const pids = new Set(alive.stdout.split(/\s+/).filter(Boolean).map(Number))
   return peers.filter(p => pids.has(p.pid))
+}
+
+export async function peersIn($: EngineInterface, co: Checkout): Promise<Peer[]> {
+  const now = Date.now()
+  return liveSessions($, async (s, home) => inMain(s.cwd, co) || co.main in freshTouches(await readTouches($, home, s.sessionId), now))
 }
 
 const names = (peers: Peer[]) => `${peers.map(p => p.name).join(', ')} ${peers.length === 1 ? 'is' : 'are'}`

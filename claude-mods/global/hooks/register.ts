@@ -18,6 +18,7 @@ import { followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open
 import { registerOutboundText, resetOutboundText } from './outbound-text'
 import { forgetTouches, registerParallelSessions, sharedLabel } from './parallel-sessions'
 import { registerPonytail } from './ponytail'
+import { registerPytestWorkers } from './pytest-workers'
 import { startPrivateSync, toastLastSyncFailure } from './private-sync'
 import { registerSensitiveShell } from './sensitive-shell'
 import { notifyUnpushedAtEnd, unpushedLabel, unpushedUnderAnswer } from './unpushed'
@@ -39,6 +40,7 @@ export const register: Register = on => {
   registerParallelSessions(on)
   registerCommitFormat(on)
   registerZshPath(on)
+  registerPytestWorkers(on)
   registerKeystrokeGuard(on)
   registerWordGuard(on)
   registerSensitiveShell(on)
