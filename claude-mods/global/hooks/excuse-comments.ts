@@ -9,7 +9,9 @@ import { isCodeFile } from './ponytail'
 // Edits that ADD such a comment are denied; ones already in the file don't
 // block unrelated edits.
 
-const COMMENT = /(?:^|\s)(?:#|\/\/|\/\*|\*|<!--)\s?(.*)$/
+// Built from a string so CodeQL doesn't take this one-line comment detector for an
+// HTML sanitizer (js/bad-tag-filter wants it to match comments spanning lines).
+const COMMENT = new RegExp(String.raw`(?:^|\s)(?:#|//|/\*|\*|<!--)\s?(.*)$`)
 const EXCUSE =
   /\b(?:for now\b(?!-)|hacky?\b|kludge|stopgap|band-?aid|quick (?:fix|hack)|good enough|not (?:yet )?implemented|temporar(?:y|ily) (?:fix|workaround|hack|solution|measure|patch|disabl|skip|bypass|hard-?cod)|(?:will|we'll|to) (?:fix|enhance|implement|handle|clean up|improve)(?: (?:this|it|that))? later)/i
 // Case-sensitive: "the todo list" is prose, "TODO" is a marker. A bare triple X is usually

@@ -17,7 +17,7 @@ const WRITE_SCRIPT = /(?<!un)pack|save|write|edit|apply|fix|update|insert|replac
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 export function mentions(segment: string, name: string): boolean {
-  return segment.includes(name) || segment.includes(name.replace(/ /g, '\\ '))
+  return segment.includes(name) || segment.includes(name.split(' ').join('\\ '))
 }
 
 const ASSIGNMENT = /^(\w+)=(.*)$/s
