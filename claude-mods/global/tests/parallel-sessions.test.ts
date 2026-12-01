@@ -44,6 +44,7 @@ test('git failing to start lets the edit through and says the session check was 
   on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
   on('env.get', async () => ({ value: '/Users/j' }) as never)
   on('fs.exists', async () => ({ value: true }) as never)
+  on('fs.stat', async (_$, e) => ({ value: { kind: (e as { path: string }).path.endsWith('.ts') ? 'file' : 'dir' } }) as never)
   on('fs.read', async () => ({ value: '' }) as never)
   on('fs.list', async () => ({ value: [] }) as never)
   on('process.run', async (_$, e) => {
@@ -53,7 +54,7 @@ test('git failing to start lets the edit through and says the session check was 
   on('tool.call', { tool: 'Write' }, async () => ({ result: 'ok' }) as never)
   const ran = (await $.tool.call({ tool: 'Write', file_path: '/Users/j/repo/a.ts', content: 'x' } as never)) as { deny?: string }
   expect(ran.deny).toBe(undefined)
-  expect(toasts.join('\n')).toContain('git worktree list in /Users/j/repo/a.ts failed: ')
+  expect(toasts.join('\n')).toContain('git worktree list in /Users/j/repo failed: ')
 })
 
 test('a session that edited this repo from another cwd in the last 30 minutes still blocks edits here', async ($, on) => {
@@ -66,6 +67,7 @@ test('a session that edited this repo from another cwd in the last 30 minutes st
   on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
   on('env.get', async () => ({ value: '/Users/j' }) as never)
   on('fs.exists', async () => ({ value: true }) as never)
+  on('fs.stat', async (_$, e) => ({ value: { kind: (e as { path: string }).path.endsWith('.ts') ? 'file' : 'dir' } }) as never)
   on('fs.read', async (_$, e) => {
     const text = files[(e as { path: string }).path]
     if (text === undefined) throw new Error('ENOENT')
@@ -75,7 +77,8 @@ test('a session that edited this repo from another cwd in the last 30 minutes st
   on('fs.list', async () => ({ value: [{ name: '1.json' }] }) as never)
   on('process.run', async (_$, e) => {
     const argv = (e as { argv: string[] }).argv
-    if (argv.includes('worktree')) return { value: { exitCode: 0, stdout: 'worktree /Users/j/repo\nHEAD a\nbranch refs/heads/main\n', stderr: '' } } as never
+    // like real git, -C on a file fails: the guard must run git in the file's directory
+    if (argv.includes('worktree')) return { value: argv[2] === '/Users/j/repo' ? { exitCode: 0, stdout: 'worktree /Users/j/repo\nHEAD a\nbranch refs/heads/main\n', stderr: '' } : { exitCode: 128, stdout: '', stderr: 'Not a directory' } } as never
     if (argv[0] === '/bin/ps') return { value: { exitCode: 0, stdout: '42\n', stderr: '' } } as never
     return { value: { exitCode: 1, stdout: '', stderr: '' } } as never
   })

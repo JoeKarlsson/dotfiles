@@ -23,6 +23,9 @@ export function git($: EngineInterface, dir: string, ...args: string[]) {
 export async function checkout($: EngineInterface, path: string): Promise<Checkout | null> {
   let dir = path
   while (dir.length > 1 && !(await $.fs.exists(dir))) dir = dir.replace(/\/[^/]*$/, '') || '/'
+  // git -C needs a directory: on an existing file it exits 128, which hid every edit of one from the guard
+  const stat = dir.length > 1 ? await $.fs.stat(dir).catch(toastFailure($, `checking whether ${dir} is a folder`)) : null
+  if (stat && stat.kind !== 'dir') dir = dir.replace(/\/[^/]*$/, '') || '/'
   const out = await git($, dir, 'worktree', 'list', '--porcelain').catch(toastFailure($, `git worktree list in ${dir}`))
   return out?.exitCode === 0 ? parseWorktrees(out.stdout) : null
 }
