@@ -12,7 +12,9 @@ import { isCodeFile } from './ponytail'
 // Built from a string so CodeQL doesn't take this one-line comment detector for an
 // HTML sanitizer (js/bad-tag-filter wants it to match comments spanning lines).
 // `{#` is a Jinja comment (HA custom_templates, Ansible .j2), which can follow code on the same line.
-const COMMENT = new RegExp(String.raw`(?:(?:^|\s)(?:#|//|/\*|\*|<!--)|\{#-?)\s?(.*)$`)
+const COMMENT = new RegExp(String.raw`(?:(?:^|\s)(?:#|//|/\*|\*|<!--)|(?<!\$)\{#-?)\s?(.*)$`)
+// A `{#` with no `#}` after it opens a Jinja comment that runs to the next `#}`. Bash's `${#var}` is a length, not a comment.
+const JINJA_OPEN = /(?<!\$)\{#(?!.*#\})/
 const EXCUSE =
   /\b(?:for now\b(?!-)|hacky?\b|kludge|stopgap|band-?aid|quick (?:fix|hack)|good enough|not (?:yet )?implemented|temporar(?:y|ily) (?:fix|workaround|hack|solution|measure|patch|disabl|skip|bypass|hard-?cod)|(?:will|we'll|to) (?:fix|enhance|implement|handle|clean up|improve)(?: (?:this|it|that))? later)/i
 // Case-sensitive: "the todo list" is prose, "TODO" is a marker. A bare triple X is usually
@@ -32,16 +34,25 @@ const RULE_FILE = /(^|\/)(check-comments\.sh|excuse[-_]comments[^/]*|test_excuse
 export const checksFile = (path: string) =>
   !RULE_FILE.test(path) && (isCodeFile(path) || (WEB_OR_CONFIG.test(path) && !/\/node_modules\//.test(path)))
 
-// A quote opened on one comment line and closed on the next is still a quote, so a
-// phrase wrapped across lines stays quoted.
+// Every line of a multi-line Jinja comment counts. A quote opened on one comment line and
+// closed on the next is still a quote, so a phrase wrapped across lines stays quoted.
 export function excuses(text: string): string[] {
   const found: string[] = []
   let quoteOpen = false
+  let inJinja = false
   for (const line of text.split('\n')) {
-    const raw = line.match(COMMENT)?.[1]
-    if (raw === undefined) {
-      quoteOpen = false
-      continue
+    let raw: string
+    if (inJinja) {
+      raw = line.split('#}', 1)[0]!.trim()
+      inJinja = !line.includes('#}')
+    } else {
+      const match = line.match(COMMENT)?.[1]
+      if (match === undefined) {
+        quoteOpen = false
+        continue
+      }
+      raw = match
+      inJinja = JINJA_OPEN.test(line)
     }
     const carried: string = (quoteOpen ? '"' : '') + raw
     // A last `"` right after a letter or digit (27" monitor) is an inch mark or a closing quote.

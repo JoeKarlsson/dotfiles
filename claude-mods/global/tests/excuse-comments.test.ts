@@ -34,6 +34,12 @@ test('Jinja {# #} comments are read like any other comment', async () => {
   expect(excuses('{{ states | count }}')).toEqual([])
 })
 
+test('every line inside a multi-line Jinja comment is a comment, and none after it', async () => {
+  expect(excuses('{#\n  Room lookup.\n  TODO: handle the guest room\n#}')).toEqual(['TODO: handle the guest room'])
+  expect(excuses('{# Room lookup.\n   Returns a list. #}\n{% set hacky = 1 %}')).toEqual([])
+  expect(excuses('n=${#arr[@]}  # count them\necho hacky >&2')).toEqual([])
+})
+
 test('a quote wrapped across comment lines stays quoted', async () => {
   expect(excuses('// a comment like "For now, just report\n// what we found" lets it pass')).toEqual([])
   expect(excuses('// like "report\n// it" and then, for now, skip')).toEqual(['// it" and then, for now, skip'])
