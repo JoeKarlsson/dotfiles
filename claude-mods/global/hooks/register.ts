@@ -7,6 +7,7 @@ import { registerChromeErrors } from './chrome-errors'
 import { registerCommitFormat } from './commit-format'
 import { registerDecisions, resendDecisions } from './decisions'
 import { registerDesignCheck } from './design-check'
+import { registerExcuseComments } from './excuse-comments'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { registerHomeClutter } from './home-clutter'
 import { registerLintConfig } from './lint-config'
@@ -41,6 +42,7 @@ export const register: Register = on => {
   registerBlogCheck(on)
   registerDesignCheck(on)
   registerPonytail(on)
+  registerExcuseComments(on)
   registerMarketing(on)
   registerLintConfig(on)
   registerHomeClutter(on)

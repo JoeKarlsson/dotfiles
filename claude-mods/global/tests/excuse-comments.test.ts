@@ -1,0 +1,46 @@
+import { expect, test } from 'claude-code/testing'
+
+import { added, checksFile, excuses } from '../hooks/excuse-comments'
+
+test('real excuse comments from the 2026-11-30 audit are caught', async () => {
+  expect(excuses('    # For now, just ensure the service is healthy')).toHaveLength(1)
+  expect(excuses('        # Placeholder: We need to implement proper API querying')).toHaveLength(1)
+  expect(excuses('  // TODO: support other db')).toHaveLength(1)
+  expect(excuses('x = 1  # quick hack until upstream ships')).toHaveLength(1)
+  expect(excuses('/* will fix this later */')).toHaveLength(1)
+  expect(excuses('# temporarily disabled, flaky')).toHaveLength(1)
+})
+
+test('decision records, prose and data are not excuses', async () => {
+  expect(excuses('# TODO(#42): drop once the fleet is on trixie')).toEqual([])
+  expect(excuses('// workaround for https://github.com/org/repo/issues/9')).toEqual([])
+  expect(excuses('# written only when the todo list is fully drained')).toEqual([])
+  expect(excuses('# Penalize hacks, betas, protos, translations')).toEqual([])
+  expect(excuses('# write to a temporary file, then rename over the target')).toEqual([])
+  expect(excuses('<input placeholder="Search">')).toEqual([])
+  expect(excuses('// render a placeholder image while the poster loads')).toEqual([])
+  expect(excuses('const label = "for now"')).toEqual([])
+})
+
+test('only newly added excuse lines count', async () => {
+  const before = 'a()\n# For now, skip it\n'
+  expect(added(before, before + 'b()\n')).toEqual([])
+  expect(added(before, before + '# TODO: later\n')).toEqual(['# TODO: later'])
+  expect(added('', '# good enough\n')).toEqual(['# good enough'])
+})
+
+test('code, config and web files are checked; docs and vendored code are not', async () => {
+  expect(checksFile('/r/scripts/a.py')).toBe(true)
+  expect(checksFile('/r/opentofu/services/x/provision.sh.tpl')).toBe(true)
+  expect(checksFile('/r/.github/workflows/ci.yml')).toBe(true)
+  expect(checksFile('/r/index.html')).toBe(true)
+  expect(checksFile('/r/README.md')).toBe(false)
+  expect(checksFile('/r/node_modules/x/index.js')).toBe(false)
+})
+
+test('an Edit that adds an excuse comment is denied before it runs', async ($, on) => {
+  on('fs.exists', async () => ({ value: false }) as never)
+  on('process.run', async () => ({ value: { exitCode: 1, stdout: '', stderr: '' } }) as never)
+  const result = (await $.tool.call({ tool: 'Edit', file_path: '/r/app.py', old_string: 'return []', new_string: '# For now, skip\nreturn []' } as never)) as { deny?: string }
+  expect(result.deny).toContain('excuse-comments.md')
+})

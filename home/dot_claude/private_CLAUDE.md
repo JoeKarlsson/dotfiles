@@ -35,6 +35,7 @@
 - Bug fix: find every caller of the function you touch, then fix the root cause once in the shared code.
 - Two failed fixes for the same problem: stop and write down what you tried, why each failed, and the one assumption both shared. Test that assumption directly before a third fix. If the third would be a guess, ask me.
 - Don't hide failures: no swallowed errors or silent fallbacks.
+- No excuse comments (`for now`, `placeholder`, `temporary`, a `TODO` with no issue): finish the code, or open an issue and write `TODO(#N)`. Comments only carry the why the code can't show ([excuse-comments](~/.claude/knowledge/excuse-comments.md)). **Scope:** code comments in any repo; not docs, prose or data.
 - Extract a helper at the third copy, not before.
 - Delete what your change made dead, in the same change.
 - Descriptive names (`waitUntilObjectIsSaved`, not `wait`).
