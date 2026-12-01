@@ -1,5 +1,7 @@
 import type { EngineInterface } from 'claude-code'
 
+import { toastFailure } from './failure'
+
 export type Checkout = { main: string; worktrees: string[] }
 
 export const within = (path: string, dir: string) => path === dir || path.startsWith(`${dir.replace(/\/$/, '')}/`)
@@ -16,10 +18,11 @@ export function git($: EngineInterface, dir: string, ...args: string[]) {
   return $.process.run(['git', '-C', dir, ...args])
 }
 
-// The checkout holding `path` (a file that may not exist yet), or null outside git.
+// The checkout holding `path` (a file that may not exist yet), or null outside git. When
+// git itself can't run, it toasts and answers null too, so the guards fail open but visibly.
 export async function checkout($: EngineInterface, path: string): Promise<Checkout | null> {
   let dir = path
   while (dir.length > 1 && !(await $.fs.exists(dir))) dir = dir.replace(/\/[^/]*$/, '') || '/'
-  const out = await git($, dir, 'worktree', 'list', '--porcelain')
-  return out.exitCode === 0 ? parseWorktrees(out.stdout) : null
+  const out = await git($, dir, 'worktree', 'list', '--porcelain').catch(toastFailure($, `git worktree list in ${dir}`))
+  return out?.exitCode === 0 ? parseWorktrees(out.stdout) : null
 }

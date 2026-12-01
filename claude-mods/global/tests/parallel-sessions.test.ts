@@ -34,3 +34,24 @@ test('worktrees under the main checkout are not the main checkout', async () => 
   expect(inMain('/r/.claude/worktrees/a/src/x.ts', co!)).toBe(false)
   expect(inMain('/rx/y', co!)).toBe(false)
 })
+
+test('git failing to start lets the edit through and says the session check was skipped', async ($, on) => {
+  const toasts: string[] = []
+  on('ui.toast', async (_$, e) => {
+    toasts.push(e.text)
+    return { value: undefined } as never
+  })
+  on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
+  on('env.get', async () => ({ value: '/Users/j' }) as never)
+  on('fs.exists', async () => ({ value: true }) as never)
+  on('fs.read', async () => ({ value: '' }) as never)
+  on('fs.list', async () => ({ value: [] }) as never)
+  on('process.run', async (_$, e) => {
+    if ((e as { argv: string[] }).argv.includes('worktree')) throw new Error('git: command not found')
+    return { value: { exitCode: 1, stdout: '', stderr: '' } } as never
+  })
+  on('tool.call', { tool: 'Write' }, async () => ({ result: 'ok' }) as never)
+  const ran = (await $.tool.call({ tool: 'Write', file_path: '/Users/j/repo/a.ts', content: 'x' } as never)) as { deny?: string }
+  expect(ran.deny).toBe(undefined)
+  expect(toasts.join('\n')).toContain('git worktree list in /Users/j/repo/a.ts failed: ')
+})
