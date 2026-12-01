@@ -23,11 +23,11 @@ Section banners (`#####` / `# Docker` blocks in long shell scripts) are tautolog
 
 Caught in comments by the global `excuse-comments` hook and by each repo's linter:
 
-`for now`, `hack` / `hacky`, `kludge`, `stopgap`, `band-aid`, `quick fix`, `quick hack`, `good enough`, `not (yet) implemented`, `temporary` / `temporarily` + fix, workaround, hack, solution, measure, patch, disable, skip, bypass or hard-code, `placeholder` as the comment's subject (`Placeholder: …`, `placeholder implementation/logic/code/until`), `will/to (fix|enhance|implement|handle|clean up|improve) (this) later`, and the case-sensitive markers `TODO`, `FIXME`, `XXX`.
+`for now`, `hack` / `hacky`, `kludge`, `stopgap`, `band-aid`, `quick fix`, `quick hack`, `good enough`, `not (yet) implemented`, `temporary` / `temporarily` + fix, workaround, hack, solution, measure, patch, disable, skip, bypass or hard-code, `placeholder implementation/logic/code/until`, a comment that opens with `Placeholder` and says it needs work (`need to`, `implement`, `later`), `will/to (fix|enhance|implement|handle|clean up|improve) (this) later`, and the case-sensitive markers `TODO`, `FIXME` and `XXX:` (with the colon; a bare triple X is usually digits like `vm-NNN-disk`).
 
-Allowed when the same line links the tracking issue or upstream bug: `TODO(#42)`, `TODO: https://github.com/...`. Prose and data are not excuses: "the todo list", "Penalize hacks", "write to a temporary file", "a placeholder image", a `placeholder=` attribute. A bare "workaround" isn't banned (it often names a platform limit, which is a decision record), but link the upstream bug when there is one.
+Allowed when the same line links the tracking issue or upstream bug: `TODO(#42)`, `TODO: https://github.com/...`. Prose and data are not excuses: "the todo list", "Penalize hacks", "write to a temporary file", "a placeholder image", a `placeholder=` attribute, "Placeholder .env, the real one is pushed by tofu", and a phrase in double quotes or backticks (a comment talking about the rule). A bare "workaround" isn't banned (it often names a platform limit, which is a decision record), but link the upstream bug when there is one.
 
-The hook is `~/dotfiles/claude-mods/global/hooks/excuse-comments.ts`. It checks code, YAML, HTML and CSS files and denies an Edit or Write that adds a new excuse line. Lines already in the file don't block other edits.
+The hook is `~/dotfiles/claude-mods/global/hooks/excuse-comments.ts`; claude-skills' pre-commit (`.githooks/excuse-comments.py`) uses the same patterns, so change both together. It checks code, YAML, HTML and CSS files and denies an Edit or Write that adds a new excuse line. Lines already in the file don't block other edits.
 
 ## Shortcuts with no comment
 
@@ -52,3 +52,5 @@ Use the linter the repo already runs. Don't add a linter just for this.
 ## Repeat the audit
 
 `/delete-comment [path]` runs this audit on a repo or folder: categorize, act, then report the counts and any issues filed.
+
+`/health-check` runs `scripts/context-audit/excuse-audit.py` (claude-skills) weekly. It scans claude-skills and every public, non-archived JoeKarlsson repo for excuse comments and swallowed errors (`except: pass`, empty JS catches with no reason on the line). It writes `excuse-audit-<date>.md/.json` to the health-check reports and numbers only what's NEW since last week. Picked numbers get `/delete-comment`.

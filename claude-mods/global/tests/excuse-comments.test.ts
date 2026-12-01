@@ -21,6 +21,9 @@ test('decision records, prose and data are not excuses', async () => {
   expect(excuses('// render a placeholder image while the poster loads')).toEqual([])
   expect(excuses('const label = "for now"')).toEqual([])
   expect(excuses('# (Pre-fix failures for now-valid certs are not actionable)')).toEqual([])
+  expect(excuses('# NVIDIA driver versions are XXX.YY.ZZ')).toEqual([])
+  expect(excuses('# Placeholder .env (real one pushed by push_config)')).toEqual([])
+  expect(excuses('# Fails on excuse comments ("for now", "placeholder")')).toEqual([])
 })
 
 test('only newly added excuse lines count', async () => {

@@ -12,12 +12,15 @@ import { isCodeFile } from './ponytail'
 const COMMENT = /(?:^|\s)(?:#|\/\/|\/\*|\*|<!--)\s?(.*)$/
 const EXCUSE =
   /\b(?:for now\b(?!-)|hacky?\b|kludge|stopgap|band-?aid|quick (?:fix|hack)|good enough|not (?:yet )?implemented|temporar(?:y|ily) (?:fix|workaround|hack|solution|measure|patch|disabl|skip|bypass|hard-?cod)|(?:will|we'll|to) (?:fix|enhance|implement|handle|clean up|improve)(?: (?:this|it|that))? later)/i
-// Case-sensitive: "the todo list" is prose, "TODO" is a marker.
-const MARKER = /\b(?:TODO|FIXME|XXX)\b/
-// "Placeholder" as the whole point of the comment, not a placeholder image or attribute.
-const PLACEHOLDER = /^placeholder\b|\bplaceholder (?:implementation|logic|code|until)\b/i
+// Case-sensitive: "the todo list" is prose, "TODO" is a marker. A bare triple X is usually
+// digits (vm-NNN-disk), so it only counts with a colon.
+const MARKER = /\b(?:TODO|FIXME)\b|\bXXX:/
+// "Placeholder .env, real one pushed by tofu" is a decision record; "Placeholder: need to implement" isn't.
+const PLACEHOLDER = /\bplaceholder (?:implementation|logic|code|until)\b|^placeholder\b.*\b(?:need to|implement|later)\b/i
 // A tracking issue or upstream link on the same line makes it a decision record.
 const TRACKED = /#\d+|https?:\/\//
+// A phrase in quotes is being talked about (the rule's own docs), not used.
+const QUOTED = /"[^"]*"|“[^”]*”|`[^`]*`/g
 
 const WEB_OR_CONFIG = /\.(ya?ml|html|css|scss)$/i
 export const checksFile = (path: string) => isCodeFile(path) || (WEB_OR_CONFIG.test(path) && !/\/node_modules\//.test(path))
@@ -25,8 +28,9 @@ export const checksFile = (path: string) => isCodeFile(path) || (WEB_OR_CONFIG.t
 export function excuses(text: string): string[] {
   const found: string[] = []
   for (const line of text.split('\n')) {
-    const comment = line.match(COMMENT)?.[1]
-    if (!comment || TRACKED.test(comment)) continue
+    const raw = line.match(COMMENT)?.[1]
+    if (!raw || TRACKED.test(raw)) continue
+    const comment = raw.replace(QUOTED, '')
     if (EXCUSE.test(comment) || MARKER.test(comment) || PLACEHOLDER.test(comment)) found.push(line.trim())
   }
   return found
