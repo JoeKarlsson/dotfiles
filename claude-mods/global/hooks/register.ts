@@ -8,7 +8,7 @@ import { registerCommitFormat } from './commit-format'
 import { registerDecisions, resendDecisions } from './decisions'
 import { registerDesignCheck } from './design-check'
 import { registerExcuseComments } from './excuse-comments'
-import { toastFailure } from './failure'
+import { notifyFailure, toastFailure } from './failure'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { registerHomeClutter } from './home-clutter'
 import { registerLintConfig } from './lint-config'
@@ -16,7 +16,7 @@ import { registerKeystrokeGuard } from './keystroke-guard'
 import { registerMarketing } from './marketing'
 import { followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open-outputs'
 import { registerOutboundText, resetOutboundText } from './outbound-text'
-import { registerParallelSessions, sharedLabel } from './parallel-sessions'
+import { forgetTouches, registerParallelSessions, sharedLabel } from './parallel-sessions'
 import { registerPonytail } from './ponytail'
 import { startPrivateSync, toastLastSyncFailure } from './private-sync'
 import { registerSensitiveShell } from './sensitive-shell'
@@ -89,7 +89,7 @@ export const register: Register = on => {
   // The one session.end hook: features export what they do at the end.
   on('session.end', async ($, e, next) => {
     if (e.reason === 'clear') resendDecisions()
-    await Promise.all([notifyUnpushedAtEnd($), startPrivateSync($)])
+    await Promise.all([notifyUnpushedAtEnd($), startPrivateSync($), e.reason === 'clear' ? null : forgetTouches($).catch(notifyFailure($, 'removing the parallel-session record'))])
     return next(e)
   })
 

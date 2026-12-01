@@ -35,6 +35,12 @@ async function readTouches($: EngineInterface, home: string, sessionId: string):
   }
 }
 
+// Called from register.ts's session.end hook, so ended sessions don't leave their record behind.
+export async function forgetTouches($: EngineInterface) {
+  const file = touchedFile((await $.env.get('HOME')) ?? '', await $.session.id())
+  if (await $.fs.exists(file)) await $.fs.remove(file)
+}
+
 async function recordTouch($: EngineInterface, main: string) {
   const home = (await $.env.get('HOME')) ?? ''
   const me = await $.session.id()
