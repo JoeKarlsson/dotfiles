@@ -12,6 +12,7 @@ import { notifyFailure, toastFailure } from './failure'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { registerHomeClutter } from './home-clutter'
 import { registerLintConfig } from './lint-config'
+import { registerMainSync } from './main-sync'
 import { registerKeystrokeGuard } from './keystroke-guard'
 import { registerMarketing } from './marketing'
 import { followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open-outputs'
@@ -60,6 +61,7 @@ export const register: Register = on => {
   registerVerification(on)
   registerFinishCheck(on)
   registerAgentWaiting(on)
+  registerMainSync(on)
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)

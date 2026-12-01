@@ -1,0 +1,65 @@
+import type { EngineInterface, On } from 'claude-code'
+
+import { toastFailure } from './failure'
+import { checkout, git, inMain } from './git'
+
+// ~/.claude/knowledge/worktree-workflow.md: a push from a worktree leaves the main checkout
+// behind, and the skills, scripts and git hooks that run from it keep the old code until it is
+// pulled (2026-12-01: the excuse audit and pre-commit kept the old comment patterns after three
+// pushes). After a push from a worktree, a clean main checkout is fast-forwarded to its upstream;
+// one with uncommitted tracked changes (another session's work) is left alone and named.
+
+const PUSH = /\bgit\b((?:\s+-C\s+\S+)*)\s+push\b/
+
+// The folder a command's `git push` runs in: its `git -C`, else the last `cd` before it, else
+// the session's cwd. `~`, $HOME and variables assigned earlier in the command are expanded.
+export function pushDir(command: string, cwd: string, home: string): string | null {
+  const push = PUSH.exec(command)
+  if (!push) return null
+  const before = command.slice(0, push.index)
+  const vars = new Map<string, string>([['HOME', home]])
+  for (const [, name = '', value = ''] of before.matchAll(/(?:^|[\s;&|(])(\w+)=("[^"]*"|'[^']*'|[^\s;&|]+)/g)) vars.set(name, value)
+  const dashC = [...(push[1] ?? '').matchAll(/-C\s+(\S+)/g)].at(-1)?.[1]
+  const cd = [...before.matchAll(/(?:^|[;&|(]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]
+  if (!(dashC ?? cd)) return cwd
+  const expand = (s: string): string => s.replace(/^["']|["']$/g, '').replace(/^~(?=\/|$)/, home)
+    .replace(/\$\{?(\w+)\}?/g, (whole, name: string) => (vars.has(name) ? expand(vars.get(name)!) : whole))
+  const dir = expand(dashC ?? cd ?? '')
+  if (dir.includes('$')) return cwd
+  return dir.startsWith('/') ? dir.replace(/\/$/, '') : `${cwd.replace(/\/$/, '')}/${dir}`
+}
+
+// After a push from `dir`: a note saying what happened to the main checkout, or null when
+// `dir` is the main checkout itself or the main checkout is already up to date.
+export async function syncMainAfterPush($: EngineInterface, dir: string): Promise<string | null> {
+  const co = await checkout($, dir)
+  if (!co || inMain(dir, co)) return null
+  const main = co.main
+  // No upstream (or a detached HEAD) leaves nothing to fast-forward to.
+  const behind = await git($, main, 'rev-list', '--count', 'HEAD..@{u}')
+  if (behind.exitCode !== 0) return null
+  const n = Number(behind.stdout.trim() || 0)
+  if (!n) return null
+  const commits = `${n} commit${n > 1 ? 's' : ''}`
+  const status = await git($, main, 'status', '--porcelain', '--untracked-files=no')
+  if (status.exitCode !== 0) return `Main checkout sync (global mod): git status failed in ${main}: ${status.stderr.trim()}`
+  if (status.stdout.trim()) {
+    return `Main checkout sync (global mod): ${main} is ${commits} behind its upstream and has uncommitted changes ` +
+      "(another session's work), so it was not fast-forwarded. Its skills and hooks run the old code until it is pulled; tell Joe."
+  }
+  const merged = await git($, main, 'merge', '--ff-only', '-q', '@{u}')
+  return merged.exitCode === 0
+    ? `Main checkout sync (global mod): fast-forwarded ${main} by ${commits} to match the push, so its skills and hooks run the new code.`
+    : `Main checkout sync (global mod): fast-forwarding ${main} failed (${merged.stderr.trim()}); it is ${commits} behind. Tell Joe.`
+}
+
+export function registerMainSync(on: On) {
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const ran = await next(e)
+    if (ran.deny !== undefined || !PUSH.test(e.command)) return ran
+    const dir = pushDir(e.command, await $.session.cwd(), (await $.env.get('HOME')) ?? '')
+    if (!dir) return ran
+    const note = await syncMainAfterPush($, dir).catch(toastFailure($, `syncing the main checkout after a push from ${dir}`))
+    return note ? { ...ran, context: [...(ran.context ?? []), note] } : ran
+  })
+}
