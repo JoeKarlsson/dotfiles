@@ -53,4 +53,4 @@ Use the linter the repo already runs. Don't add a linter just for this.
 
 `/delete-comment [path]` runs this audit on a repo or folder: categorize, act, then report the counts and any issues filed.
 
-`/health-check` runs `scripts/context-audit/excuse-audit.py` (claude-skills) weekly. It scans claude-skills and every public, non-archived JoeKarlsson repo for excuse comments and swallowed errors (`except: pass`, empty JS catches with no reason on the line). It writes `excuse-audit-<date>.md/.json` to the health-check reports and numbers only what's NEW since last week. Picked numbers get `/delete-comment`.
+`/health-check` runs the `excuse-audit` skill (claude-skills, `.claude/skills/excuse-audit/`) weekly, on the Mac only. It scans claude-skills and every public, non-archived JoeKarlsson repo for excuse comments and swallowed errors (`except: pass`, empty JS catches with no reason on the line). It writes `excuse-audit-<date>.md/.json` to the health-check reports and numbers only what's NEW since last week. Picked numbers get `/delete-comment`.
