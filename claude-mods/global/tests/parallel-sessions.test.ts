@@ -21,6 +21,9 @@ test('a cd before the commit sets its directory; unreadable paths fail open', as
   expect(commitDirectory('cd /a && git -C /b commit -m y')).toBe('/b')
   expect(commitDirectory('cd sub; git commit -m y')).toBe('sub')
   expect(commitDirectory('cd /a && git commit -m y -- x; cd /b')).toBe('/a')
+  // a cd on the line after a heredoc's EOF starts a command too
+  expect(commitDirectory("python3 - <<'X'\nprint(1)\nX\ncd /r && git commit -m y")).toBe('/r')
+  expect(buildDirectory('cat <<X\nhi\nX\ncd /site && npm run build')).toBe('/site')
   expect(commitDirectory('git -C $r commit -am wip')).toBe(undefined)
   expect(commitDirectory('cd "$B" && git commit -m y')).toBe(undefined)
 })

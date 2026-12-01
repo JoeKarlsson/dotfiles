@@ -58,7 +58,7 @@ export function commitDirectory(command: string): string | null | undefined {
   // separators inside quotes (a commit message's "a; b") don't end the command; same length keeps indices valid
   const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => q.replace(/[;&|\n]/g, ' '))
   for (const m of unquoted.matchAll(/\bgit\b((?:\s+-C\s+\S+|\s+-c\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+commit\b/g)) {
-    const cd = [...command.slice(0, m.index).matchAll(/(?:^|[;&|(]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]
+    const cd = [...command.slice(0, m.index).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]
     const c = /-C\s+(\S+)/.exec(m[1] ?? '')?.[1]
     const parts = [cd, c].filter((p): p is string => !!p).map(p => p.replace(/^['"]|['"]$/g, ''))
     if (parts.some(p => /[$`]/.test(p))) return undefined
@@ -78,7 +78,7 @@ export function buildDirectory(command: string): string | null | undefined {
   const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => ' '.repeat(q.length))
   const m = BUILD.exec(unquoted)
   if (!m) return undefined
-  const cd = [...command.slice(0, m.index).matchAll(/(?:^|[;&|(]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]?.replace(/^['"]|['"]$/g, '')
+  const cd = [...command.slice(0, m.index).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]?.replace(/^['"]|['"]$/g, '')
   if (cd && /[$`]/.test(cd)) return undefined
   return cd ?? null
 }
