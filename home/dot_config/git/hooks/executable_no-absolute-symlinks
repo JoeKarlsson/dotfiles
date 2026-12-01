@@ -1,0 +1,18 @@
+#!/bin/sh
+# Global pre-commit hook (hook.no-absolute-symlinks in ~/.gitconfig; runs beside each
+# repo's own hooks). Refuses a commit that adds a symlink to an absolute path: it only
+# resolves on the machine that made it, and a link from a worktree back to the main
+# checkout's copy loops onto itself once merged (dotfiles 4008028, 2026-12-01).
+# Bypass: git commit --no-verify
+bad=$(git diff --cached --name-only --diff-filter=AMT | while IFS= read -r path; do
+    entry=$(git ls-files -s -- "$path")
+    [ "${entry%% *}" = 120000 ] || continue
+    rest=${entry#* }
+    target=$(git cat-file blob "${rest%% *}")
+    case $target in (/* | "~"*) printf '  %s -> %s\n' "$path" "$target" ;; esac
+done)
+[ -z "$bad" ] && exit 0
+echo "[pre-commit] symlinks to absolute paths staged; they break on every other checkout:" >&2
+echo "$bad" >&2
+echo "[pre-commit] unstage them (git rm --cached <path>) or point them at a relative path (override with: git commit --no-verify)" >&2
+exit 1

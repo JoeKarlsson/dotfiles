@@ -26,4 +26,12 @@ while read -r mod; do
         fi
     fi
 done < <(git diff --cached --name-only | sed -n 's#^\(claude-mods/[^/]*\)/.*#\1#p' | sort -u)
+
+if git diff --cached --name-only | grep -qE '(^|/)(executable_no-absolute-symlinks|test_no_absolute_symlinks\.sh)$'; then
+    if ! out=$(bash tests/test_no_absolute_symlinks.sh 2>&1); then
+        echo "$out"
+        echo "[pre-commit] no-absolute-symlinks hook tests failed, commit blocked (override with: git commit --no-verify)"
+        exit 1
+    fi
+fi
 exit 0

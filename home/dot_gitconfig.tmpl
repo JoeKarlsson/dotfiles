@@ -114,6 +114,11 @@
 	allowedSignersFile = ~/.ssh/allowed_signers
 {{- end }}
 
+# Runs beside each repo's own pre-commit hooks; a git without config hooks ignores it.
+[hook "no-absolute-symlinks"]
+	command = ~/.config/git/hooks/no-absolute-symlinks
+	event = pre-commit
+
 # Machine-specific settings (untracked): git maintenance repo list, and on
 # claude-dev the provision's identity/safe.directory. Included last so it wins.
 [include]
