@@ -15,7 +15,9 @@ function requireFromRepo(name) {
 	for (const base of [join(process.cwd(), 'package.json'), FALLBACK_REPO]) {
 		try {
 			return createRequire(base)(name);
-		} catch {}
+		} catch (err) {
+			if (err.code !== 'MODULE_NOT_FOUND') throw err; // not installed here: try the next repo
+		}
 	}
 	throw new Error(`${name} not found in this repo or ${FALLBACK_REPO}`);
 }
@@ -23,7 +25,9 @@ function resolveFromRepo(name) {
 	for (const base of [join(process.cwd(), 'package.json'), FALLBACK_REPO]) {
 		try {
 			return createRequire(base).resolve(name);
-		} catch {}
+		} catch (err) {
+			if (err.code !== 'MODULE_NOT_FOUND') throw err; // not installed here: try the next repo
+		}
 	}
 	return null;
 }
@@ -340,7 +344,7 @@ try {
 				const n = performance.getEntriesByType('navigation')[0];
 				return { ttfb: Math.round(n.responseStart), domReady: Math.round(n.domContentLoadedEventEnd) };
 			});
-			let axe = 'not run at this width (desktop only)';
+			let axe = vpName === 'desktop' ? `not run: axe-core not found in this repo or ${FALLBACK_REPO}` : 'not run at this width (desktop only)';
 			if (vpName === 'desktop' && axePath && existsSync(axePath)) {
 				await page.addScriptTag({ path: axePath });
 				axe = await page.evaluate(async () => {

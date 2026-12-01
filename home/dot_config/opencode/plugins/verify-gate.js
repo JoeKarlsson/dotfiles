@@ -79,7 +79,9 @@ export default {
           continue
         }
         // Subagents report back to their parent; only gate the top-level session
-        const info = await ctx.session.get({ sessionID: id }).catch(() => undefined)
+        const info = await ctx.session
+          .get({ sessionID: id })
+          .catch((err) => console.log(`[verify-gate] could not read session ${id}, gating it as top-level: ${err?.message ?? err}`))
         if (info?.parentID) continue
 
         st.nudged = true
