@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { inMain, parseWorktrees } from '../hooks/git'
-import { commitDirectory } from '../hooks/parallel-sessions'
+import { buildDirectory, commitDirectory } from '../hooks/parallel-sessions'
 
 test('every commit is caught, with or without -- <paths>', async () => {
   expect(commitDirectory('git commit -m "fix: X"')).toBe(null)
@@ -89,4 +89,17 @@ test('a session that edited this repo from another cwd in the last 30 minutes st
   files['/Users/j/.claude/sessions/touched/peer.json'] = JSON.stringify({ '/Users/j/repo': now - 31 * 60 * 1000 })
   const later = (await $.tool.call({ tool: 'Write', file_path: '/Users/j/repo/a.ts', content: 'x' } as never)) as { deny?: string }
   expect(later.deny).toBe(undefined)
+})
+
+test('builds, e2e and Lighthouse runs are caught, with the directory they run in', async () => {
+  expect(buildDirectory('npm run build')).toBe(null)
+  expect(buildDirectory('cd /r && npm run build >/dev/null 2>&1 && npm test')).toBe('/r')
+  expect(buildDirectory('npx playwright test -g "hero" --reporter=line')).toBe(null)
+  expect(buildDirectory('npx lhci autorun --collect.staticDistDir=/tmp/d')).toBe(null)
+  expect(buildDirectory('pnpm build')).toBe(null)
+  expect(buildDirectory('npm run lighthouse')).toBe(null)
+  expect(buildDirectory('npm test')).toBe(undefined)
+  expect(buildDirectory('git log --grep "npm run build"')).toBe(undefined)
+  expect(buildDirectory('npm run build:icons')).toBe(null)
+  expect(buildDirectory('cd "$R" && npm run build')).toBe(undefined)
 })

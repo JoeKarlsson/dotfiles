@@ -68,6 +68,21 @@ export function commitDirectory(command: string): string | null | undefined {
   return undefined
 }
 
+// Commands that write a repo's build or test output (dist/, test-results/, .lighthouseci/): two sessions
+// running them in one checkout delete each other's files mid-run (2026-12-01, babel-strip-site's Lighthouse).
+const BUILD = /\b(?:(?:npm|pnpm|yarn)\s+(?:run\s+)?(?:build|e2e|lighthouse)\b|npx\s+(?:astro\s+build|lhci|playwright\s+test)\b|astro\s+build\b)/
+
+// The directory a build command runs in: the last `cd <dir>` before it, else null for the session's cwd.
+// Undefined when the command builds nothing, or the directory hides behind a `$var` or backtick.
+export function buildDirectory(command: string): string | null | undefined {
+  const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => ' '.repeat(q.length))
+  const m = BUILD.exec(unquoted)
+  if (!m) return undefined
+  const cd = [...command.slice(0, m.index).matchAll(/(?:^|[;&|(]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]?.replace(/^['"]|['"]$/g, '')
+  if (cd && /[$`]/.test(cd)) return undefined
+  return cd ?? null
+}
+
 export async function peersIn($: EngineInterface, co: Checkout): Promise<Peer[]> {
   const home = (await $.env.get('HOME')) ?? ''
   const dir = `${home}/.claude/sessions`
@@ -109,8 +124,9 @@ async function editDenial($: EngineInterface, path: string): Promise<string | nu
   )
 }
 
-async function commitDenial($: EngineInterface, command: string): Promise<string | null> {
-  const dir = commitDirectory(command)
+async function shellDenial($: EngineInterface, command: string): Promise<string | null> {
+  const commitDir = commitDirectory(command)
+  const dir = commitDir !== undefined ? commitDir : buildDirectory(command)
   if (dir === undefined) return null
   const cwd = await $.session.cwd()
   const abs = dir === null ? cwd : dir.replace(/^~(?=\/|$)/, (await $.env.get('HOME')) ?? '~')
@@ -121,6 +137,12 @@ async function commitDenial($: EngineInterface, command: string): Promise<string
   if (peers.length === 0) {
     await recordTouch($, co.main).catch(toastFailure($, `recording this session's work in ${co.main}`))
     return null
+  }
+  if (commitDir === undefined) {
+    return (
+      `${names(peers)} also in ${co.main}, so a build or test run here can delete or overwrite their dist/ and ` +
+      `test output mid-run. Call EnterWorktree and run it there (~/.claude/knowledge/worktree-workflow.md).`
+    )
   }
   return (
     `${names(peers)} also in ${co.main}, so a commit here waits on their index.lock and can sweep in their ` +
@@ -138,7 +160,7 @@ export async function sharedLabel($: EngineInterface, cwd: string): Promise<stri
 
 export function registerParallelSessions(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    const denial = await commitDenial($, e.command)
+    const denial = await shellDenial($, e.command)
     return denial ? { deny: denial } : next(e)
   })
 
