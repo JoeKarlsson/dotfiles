@@ -1,6 +1,6 @@
 import type { EngineInterface, On } from 'claude-code'
 
-import { errorText } from './failure'
+import { errorText, toastFailure } from './failure'
 
 // Joe's writing: joekarlsson.com posts and newsletter issues, CData drafts
 // (worktrees included), and the /social and newsletter skill drafts in
@@ -101,9 +101,11 @@ async function aiTells($: EngineInterface, path: string): Promise<string[]> {
   ]
 }
 
+// null when the post isn't in a repo, or (after a toast) when git can't run: the checks still run.
 async function repoTop($: EngineInterface, path: string): Promise<string | null> {
-  const out = await $.process.run(['git', '-C', path.replace(/\/[^/]*$/, ''), 'rev-parse', '--show-toplevel'])
-  return out.exitCode === 0 ? out.stdout.trim() : null
+  const dir = path.replace(/\/[^/]*$/, '')
+  const out = await $.process.run(['git', '-C', dir, 'rev-parse', '--show-toplevel']).catch(toastFailure($, `blog-check: git rev-parse in ${dir}`))
+  return out?.exitCode === 0 ? out.stdout.trim() : null
 }
 
 // The CData repo's own PostToolUse hook already sends Vale's findings after a write.

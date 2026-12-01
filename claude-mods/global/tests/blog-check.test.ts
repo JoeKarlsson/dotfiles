@@ -54,3 +54,21 @@ test('a missing ai_tells.py is reported, not skipped', async ($, on) => {
   expect(text).toContain("Checks that didn't run")
   expect(text).toMatch(/\n {2}ai_tells\.py: not found at /)
 })
+
+test('git failing to start still runs the checks, and says so', async ($, on) => {
+  writePost(on)
+  const toasts: string[] = []
+  on('ui.toast', async (_$, e) => {
+    toasts.push(e.text)
+    return { value: undefined } as never
+  })
+  const alerts = { 'post.md': [{ Line: 1, Severity: 'warning', Check: 'Joe.Hedge', Message: 'cut it' }] }
+  on('process.run', async (_$, e) => {
+    const argv = (e as { argv: string[] }).argv
+    if (argv[0] === 'git' && argv.includes('--show-toplevel')) throw new Error('git: command not found')
+    return { value: { exitCode: argv[0] === 'vale' ? 1 : 0, stdout: argv[0] === 'vale' ? JSON.stringify(alerts) : '{}', stderr: '' } } as never
+  })
+  const text = await notes($)
+  expect(text).toContain('L1 warning Joe.Hedge: cut it')
+  expect(toasts.join('\n')).toContain('blog-check: git rev-parse in /Users/j/Documents/dev/joe/joekarlsson.com/src/content/blog failed: ')
+})
