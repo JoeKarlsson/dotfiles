@@ -314,7 +314,9 @@ try {
 		const context = await browser.newContext({ ...opts, reducedMotion: 'reduce', bypassCSP: true });
 		const page = await context.newPage();
 		for (const url of urls) {
-			const slug = new URL(url).pathname.replace(/^\/|\/$/g, '').replace(/\//g, '_') || 'home';
+			// the hash is part of the name: hash-routed pages (index.html#/film/x) would otherwise overwrite each other's screenshots
+			const { pathname, hash } = new URL(url);
+			const slug = (pathname + hash).replace(/^\/|\/$/g, '').replace(/[/#]+/g, '_').replace(/^_|_$/g, '') || 'home';
 			const errors = [];
 			page.removeAllListeners('pageerror');
 			page.on('pageerror', (e) => errors.push(String(e)));
