@@ -14,6 +14,35 @@ import type { Checkout } from './git'
 
 type Peer = { name: string; cwd: string; pid: number }
 
+// A session counts as working in a checkout while its cwd is there, and also for 30 minutes after it
+// edits or commits there from elsewhere: on 2026-12-01 a session based in babel-strip edited
+// babel-strip-site by absolute path while this session's cwd had moved to dotfiles, so neither saw
+// the other and their builds and Lighthouse runs broke each other's.
+export const TOUCH_WINDOW_MS = 30 * 60 * 1000
+const touchedFile = (home: string, sessionId: string) => `${home}/.claude/sessions/touched/${sessionId}.json`
+
+/** Checkout mains this session edited or committed in, by last time (ms), minus those past the window */
+export function freshTouches(touches: Record<string, number>, now: number): Record<string, number> {
+  return Object.fromEntries(Object.entries(touches).filter(([, at]) => now - at < TOUCH_WINDOW_MS))
+}
+
+async function readTouches($: EngineInterface, home: string, sessionId: string): Promise<Record<string, number>> {
+  try {
+    return JSON.parse(await $.fs.read(touchedFile(home, sessionId)))
+  } catch {
+    return {} // never touched a checkout outside its cwd, or the file is mid-write
+  }
+}
+
+async function recordTouch($: EngineInterface, main: string) {
+  const home = (await $.env.get('HOME')) ?? ''
+  const me = await $.session.id()
+  const now = Date.now()
+  const touches = freshTouches(await readTouches($, home, me), now)
+  touches[main] = now
+  await $.fs.write(touchedFile(home, me), JSON.stringify(touches))
+}
+
 // The directory a `git commit` runs in: the last `cd <dir>` before it, joined with
 // its `-C <dir>`, else null for the session's cwd. Returns undefined when the
 // command makes no commit, or when that directory hides behind a `$var` or
@@ -33,14 +62,17 @@ export function commitDirectory(command: string): string | null | undefined {
 }
 
 export async function peersIn($: EngineInterface, co: Checkout): Promise<Peer[]> {
-  const dir = `${await $.env.get('HOME')}/.claude/sessions`
+  const home = (await $.env.get('HOME')) ?? ''
+  const dir = `${home}/.claude/sessions`
   const me = await $.session.id()
+  const now = Date.now()
   const peers: Peer[] = []
   for (const { name } of await $.fs.list(dir)) {
     if (!name.endsWith('.json')) continue
     try {
       const s = JSON.parse(await $.fs.read(`${dir}/${name}`))
-      if (s.sessionId === me || s.kind !== 'interactive' || !inMain(s.cwd, co)) continue
+      if (s.sessionId === me || s.kind !== 'interactive') continue
+      if (!inMain(s.cwd, co) && !(co.main in freshTouches(await readTouches($, home, s.sessionId), now))) continue
       peers.push({ name: s.name ?? String(s.pid), cwd: s.cwd, pid: s.pid })
     } catch {
       // a file being rewritten; skip it this time
@@ -57,10 +89,13 @@ const names = (peers: Peer[]) => `${peers.map(p => p.name).join(', ')} ${peers.l
 async function editDenial($: EngineInterface, path: string): Promise<string | null> {
   const co = await checkout($, path)
   if (!co || !inMain(path, co)) return null
-  const peers = await peersIn($, co)
-  if (peers.length === 0) return null
   const ignored = await $.process.run(['git', '-C', co.main, 'check-ignore', '-q', path])
   if (ignored.exitCode === 0) return null
+  const peers = await peersIn($, co)
+  if (peers.length === 0) {
+    await recordTouch($, co.main)
+    return null
+  }
   return (
     `${names(peers)} also working in ${co.main}. Call EnterWorktree first and make this edit there ` +
     `(how to ship from it: ~/.claude/knowledge/worktree-workflow.md).`
@@ -76,7 +111,10 @@ async function commitDenial($: EngineInterface, command: string): Promise<string
   const co = await checkout($, where)
   if (!co || !inMain(where, co)) return null
   const peers = await peersIn($, co)
-  if (peers.length === 0) return null
+  if (peers.length === 0) {
+    await recordTouch($, co.main)
+    return null
+  }
   return (
     `${names(peers)} also in ${co.main}, so a commit here waits on their index.lock and can sweep in their ` +
     `staged files, even with -- <paths>. Call EnterWorktree, redo the change there, and commit and push ` +

@@ -55,3 +55,35 @@ test('git failing to start lets the edit through and says the session check was 
   expect(ran.deny).toBe(undefined)
   expect(toasts.join('\n')).toContain('git worktree list in /Users/j/repo/a.ts failed: ')
 })
+
+test('a session that edited this repo from another cwd in the last 30 minutes still blocks edits here', async ($, on) => {
+  const now = Date.now()
+  const files: Record<string, string> = {
+    '/Users/j/.claude/sessions/1.json': JSON.stringify({ sessionId: 'peer', kind: 'interactive', name: 'babel-strip-fb', cwd: '/Users/j/other', pid: 42 }),
+    '/Users/j/.claude/sessions/touched/peer.json': JSON.stringify({ '/Users/j/repo': now - 5 * 60 * 1000 }),
+  }
+  on('session.id', async () => ({ value: 'me' }) as never)
+  on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
+  on('env.get', async () => ({ value: '/Users/j' }) as never)
+  on('fs.exists', async () => ({ value: true }) as never)
+  on('fs.read', async (_$, e) => {
+    const text = files[(e as { path: string }).path]
+    if (text === undefined) throw new Error('ENOENT')
+    return { value: text } as never
+  })
+  on('fs.write', async () => ({ value: undefined }) as never)
+  on('fs.list', async () => ({ value: [{ name: '1.json' }] }) as never)
+  on('process.run', async (_$, e) => {
+    const argv = (e as { argv: string[] }).argv
+    if (argv.includes('worktree')) return { value: { exitCode: 0, stdout: 'worktree /Users/j/repo\nHEAD a\nbranch refs/heads/main\n', stderr: '' } } as never
+    if (argv[0] === '/bin/ps') return { value: { exitCode: 0, stdout: '42\n', stderr: '' } } as never
+    return { value: { exitCode: 1, stdout: '', stderr: '' } } as never
+  })
+  on('tool.call', { tool: 'Write' }, async () => ({ result: 'ok' }) as never)
+  const ran = (await $.tool.call({ tool: 'Write', file_path: '/Users/j/repo/a.ts', content: 'x' } as never)) as { deny?: string }
+  expect(ran.deny).toContain('babel-strip-fb is also working in /Users/j/repo')
+
+  files['/Users/j/.claude/sessions/touched/peer.json'] = JSON.stringify({ '/Users/j/repo': now - 31 * 60 * 1000 })
+  const later = (await $.tool.call({ tool: 'Write', file_path: '/Users/j/repo/a.ts', content: 'x' } as never)) as { deny?: string }
+  expect(later.deny).toBe(undefined)
+})
