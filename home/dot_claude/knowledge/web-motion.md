@@ -65,6 +65,7 @@ These bring Disney's animation principles and the UX laws that bear on motion in
 
 - Under `prefers-reduced-motion: reduce`, a mouse gets instant state changes. A finger (`and (pointer: coarse)`) gets an opacity-only fade of 200ms or less for things that appear or go, since a change that just happens under a thumb reads as a glitch: nothing moves, scales or grows, and anything that changes size or place lands while it's transparent. #22 still holds: menus close at once.
 - Animate `transform`, `opacity`, `clip-path` and `filter` only. Never `width`, `height`, `top` or `left` (grid `0fr`/`1fr` rows are the exception for expanding sections).
+- **Anything that moves on a timer moves by transform.** The same goes for a script that sets a position from `setInterval`, `requestAnimationFrame` or `pointermove`: write `style.translate` (in px), never `style.left` or `style.top`. Babel Strip's home playhead set `left` every 70 ms (2026-12-01): each tick re-laid out the page, Chrome logged about 65 layout-shift entries in five seconds, and the e2e suite failed at random under parallel load until it moved by `translate`. Check: count `layout-shift` entries with a `PerformanceObserver` while it runs; there should be none. **Scope:** anything a script moves repeatedly (playheads, scrubbers, cursors, tickers, followers); not a one-off position set once at load or on a click.
 
 ## Patterns that worked
 
