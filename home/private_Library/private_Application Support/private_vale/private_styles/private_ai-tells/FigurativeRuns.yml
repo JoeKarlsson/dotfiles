@@ -12,7 +12,7 @@ ignorecase: true
 # ShipOveruse. Athletics or plumbing writing disables the whole rule.
 tokens:
   # --- Depth and opposition: a problem "runs deep," a choice "runs counter
-  # to" the design, a hack "runs afoul of" the linter.
+  # to" the design, a patch "runs afoul of" the linter.
   - "\\brun(?:s|ning)? deep(?:er)?\\b"
   - "\\brun(?:s|ning)? counter to\\b"
   - "\\brun(?:s|ning)? afoul of\\b"
