@@ -1,5 +1,6 @@
 import type { EngineInterface, On } from 'claude-code'
 
+import { toastFailure } from './failure'
 import { checkout, inMain } from './git'
 import type { Checkout } from './git'
 
@@ -93,7 +94,7 @@ async function editDenial($: EngineInterface, path: string): Promise<string | nu
   if (ignored.exitCode === 0) return null
   const peers = await peersIn($, co)
   if (peers.length === 0) {
-    await recordTouch($, co.main)
+    await recordTouch($, co.main).catch(toastFailure($, `recording this session's work in ${co.main}`))
     return null
   }
   return (
@@ -112,7 +113,7 @@ async function commitDenial($: EngineInterface, command: string): Promise<string
   if (!co || !inMain(where, co)) return null
   const peers = await peersIn($, co)
   if (peers.length === 0) {
-    await recordTouch($, co.main)
+    await recordTouch($, co.main).catch(toastFailure($, `recording this session's work in ${co.main}`))
     return null
   }
   return (
