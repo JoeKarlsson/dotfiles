@@ -40,6 +40,13 @@ test('every line inside a multi-line Jinja comment is a comment, and none after 
   expect(excuses('n=${#arr[@]}  # count them\necho hacky >&2')).toEqual([])
 })
 
+test('every line inside a multi-line /* */ or <!-- --> comment is a comment, and none after it', async () => {
+  expect(excuses('/*\n  Card grid.\n  TODO: support dark mode\n*/')).toEqual(['TODO: support dark mode'])
+  expect(excuses('<!--\n  Nav links.\n  TODO: add search\n-->')).toEqual(['TODO: add search'])
+  expect(excuses('/* Header parser.\n   Returns a map. */\nconst label = hacky()')).toEqual([])
+  expect(excuses('ls /*  # list the root\necho hacky >&2')).toEqual([])
+})
+
 test('a quote wrapped across comment lines stays quoted', async () => {
   expect(excuses('// a comment like "For now, just report\n// what we found" lets it pass')).toEqual([])
   expect(excuses('// like "report\n// it" and then, for now, skip')).toEqual(['// it" and then, for now, skip'])
