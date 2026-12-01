@@ -4,6 +4,8 @@
 # Activated by chezmoi (run_once_after_dotfiles-githooks). Bypass: git commit --no-verify
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 0
+# In a worktree, node_modules and the engine types (both gitignored) exist only in the main checkout.
+main_checkout=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
 
 while read -r mod; do
     [[ -n "$mod" && -d "$mod" ]] && command -v claude >/dev/null || continue
@@ -15,11 +17,17 @@ while read -r mod; do
     fi
     # Type check: the tests run without it, so type errors piled up unseen until 2026-11-27.
     if [[ -f "$mod/package.json" ]]; then
-        if [[ ! -x "$mod/node_modules/.bin/tsc" ]]; then
-            echo "[pre-commit] ${mod} type check SKIPPED: TypeScript not installed (run: npm --prefix $mod install)"
+        tsc="$mod/node_modules/.bin/tsc"
+        [[ -x "$tsc" ]] || tsc="$main_checkout/$mod/node_modules/.bin/tsc"
+        # Copied, not linked: a linked types folder resolves its paths in the main checkout and checks its files.
+        if [[ ! -d "$mod/.claude-plugin/types" && -d "$main_checkout/$mod/.claude-plugin/types" ]]; then
+            cp -R "$main_checkout/$mod/.claude-plugin/types" "$mod/.claude-plugin/"
+        fi
+        if [[ ! -x "$tsc" ]]; then
+            echo "[pre-commit] ${mod} type check SKIPPED: TypeScript not installed (run: npm --prefix $main_checkout/$mod install)"
         elif [[ ! -d "$mod/.claude-plugin/types" ]]; then
             echo "[pre-commit] ${mod} type check SKIPPED: engine types missing (they appear once Claude Code loads the mod here)"
-        elif ! out=$(npm --prefix "$mod" run -s typecheck 2>&1); then
+        elif ! out=$("$tsc" -p "$mod" --noEmit 2>&1); then
             echo "$out" | tail -20
             echo "[pre-commit] ${mod} type errors, commit blocked (override with: git commit --no-verify)"
             exit 1
