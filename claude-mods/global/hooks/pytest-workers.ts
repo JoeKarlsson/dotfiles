@@ -50,10 +50,11 @@ export function workersIn(args: string[]): number | null {
 
 /** A config file's pytest addopts split into words, or null when the file has no pytest section. */
 export function addoptsOf(name: string, text: string): string[] | null {
-  const section = name === 'pyproject.toml' ? '[tool.pytest.ini_options]' : name === 'setup.cfg' ? '[tool:pytest]' : '[pytest]'
-  const start = text.indexOf(section)
-  if (start === -1) return null
-  const body = text.slice(start + section.length).split(/^\[/m)[0] ?? ''
+  // pytest 9 reads a native [tool.pytest] table as well as [tool.pytest.ini_options]
+  const sections = name === 'pyproject.toml' ? ['[tool.pytest.ini_options]', '[tool.pytest]'] : name === 'setup.cfg' ? ['[tool:pytest]'] : ['[pytest]']
+  const section = sections.find(h => text.includes(h))
+  if (!section) return null
+  const body = text.slice(text.indexOf(section) + section.length).split(/^\[/m)[0] ?? ''
   const line = /^\s*addopts\s*=\s*(.+)$/m.exec(body)?.[1] ?? ''
   // pyproject: addopts = "-n auto" or ["-n", "auto"]; ini: addopts = -n auto
   if (line.startsWith('[')) return [...line.matchAll(/"([^"]*)"|'([^']*)'/g)].flatMap(m => words(m[1] ?? m[2] ?? ''))

@@ -26,5 +26,27 @@ test('addopts is read from each config format, in its pytest section only', asyn
   expect(addoptsOf('pyproject.toml', '[tool.pytest.ini_options]\naddopts = "-n auto"\n')).toEqual(['-n', 'auto'])
   expect(addoptsOf('pyproject.toml', '[tool.pytest.ini_options]\naddopts = ["-n", "8"]\n')).toEqual(['-n', '8'])
   expect(addoptsOf('setup.cfg', '[flake8]\naddopts = -n auto\n[tool:pytest]\ntestpaths = t\n')).toEqual([])
+  expect(addoptsOf('pyproject.toml', '[tool.pytest]\naddopts = ["-n", "auto"]\n')).toEqual(['-n', 'auto'])
   expect(addoptsOf('tox.ini', '[tox]\nenvlist = py3\n')).toBe(null)
+})
+
+test('a run that takes -n auto from addopts is refused only while another session is live', async ($, on) => {
+  let alive = '42\n'
+  const files: Record<string, string> = {
+    '/Users/j/.claude/sessions/1.json': JSON.stringify({ sessionId: 'peer', kind: 'interactive', name: 'skills-3e', cwd: '/x', pid: 42 }),
+    '/Users/j/repo/pytest.ini': '[pytest]\naddopts = -m "not Live" -n auto\n',
+  }
+  on('session.id', async () => ({ value: 'me' }) as never)
+  on('session.cwd', async () => ({ value: '/Users/j/repo/tests' }) as never)
+  on('env.get', async () => ({ value: '/Users/j' }) as never)
+  on('fs.exists', async (_$, e) => ({ value: (e as { path: string }).path in files }) as never)
+  on('fs.read', async (_$, e) => ({ value: files[(e as { path: string }).path] }) as never)
+  on('fs.list', async () => ({ value: [{ name: '1.json' }] }) as never)
+  on('process.run', async () => ({ value: { exitCode: 0, stdout: alive, stderr: '' } }) as never)
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: 'ran' }) as never)
+  const run = async (command: string) => ((await $.tool.call({ tool: 'Bash', command } as never)) as { deny?: string }).deny
+  expect(await run('python -m pytest test_x.py')).toContain('skills-3e is also running on this Mac')
+  expect(await run('python -m pytest test_x.py -n 4')).toBe(undefined)
+  alive = ''
+  expect(await run('python -m pytest test_x.py')).toBe(undefined)
 })
