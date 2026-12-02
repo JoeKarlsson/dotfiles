@@ -114,6 +114,13 @@ export async function peersIn($: EngineInterface, co: Checkout): Promise<Peer[]>
   return liveSessions($, async (s, home) => inMain(s.cwd, co) || co.main in freshTouches(await readTouches($, home, s.sessionId), now))
 }
 
+// EnterWorktree fences the whole session, background agents included: on 2026-12-02 two agents already
+// working in other repos lost Bash the moment their parent entered one. A plain `git worktree add` has no fence.
+export const worktreeHow = (main: string) =>
+  `Call EnterWorktree, unless this session has background agents running (it would fence them in too); ` +
+  `then instead \`git -C ${main} worktree add .claude/worktrees/<name> -b <name> origin/main\` and work by ` +
+  `absolute path there, committing with git -C <that worktree>`
+
 const names = (peers: Peer[]) => `${peers.map(p => p.name).join(', ')} ${peers.length === 1 ? 'is' : 'are'}`
 
 async function editDenial($: EngineInterface, path: string): Promise<string | null> {
@@ -127,7 +134,7 @@ async function editDenial($: EngineInterface, path: string): Promise<string | nu
     return null
   }
   return (
-    `${names(peers)} also working in ${co.main}. Call EnterWorktree first and make this edit there ` +
+    `${names(peers)} also working in ${co.main}. ${worktreeHow(co.main)}, and make this edit there ` +
     `(how to ship from it: ~/.claude/knowledge/worktree-workflow.md).`
   )
 }
@@ -149,12 +156,12 @@ async function shellDenial($: EngineInterface, command: string): Promise<string 
   if (commitDir === undefined) {
     return (
       `${names(peers)} also in ${co.main}, so a build or test run here can delete or overwrite their dist/ and ` +
-      `test output mid-run. Call EnterWorktree and run it there (~/.claude/knowledge/worktree-workflow.md).`
+      `test output mid-run. ${worktreeHow(co.main)}, and run it there (~/.claude/knowledge/worktree-workflow.md).`
     )
   }
   return (
     `${names(peers)} also in ${co.main}, so a commit here waits on their index.lock and can sweep in their ` +
-    `staged files, even with -- <paths>. Call EnterWorktree, redo the change there, and commit and push ` +
+    `staged files, even with -- <paths>. ${worktreeHow(co.main)}; redo the change there, and commit and push ` +
     `from it (~/.claude/knowledge/worktree-workflow.md).`
   )
 }

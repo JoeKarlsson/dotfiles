@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { inMain, parseWorktrees } from '../hooks/git'
-import { buildDirectory, commitDirectory } from '../hooks/parallel-sessions'
+import { buildDirectory, commitDirectory, worktreeHow } from '../hooks/parallel-sessions'
 
 test('every commit is caught, with or without -- <paths>', async () => {
   expect(commitDirectory('git commit -m "fix: X"')).toBe(null)
@@ -105,4 +105,10 @@ test('builds, e2e and Lighthouse runs are caught, with the directory they run in
   expect(buildDirectory('git log --grep "npm run build"')).toBe(undefined)
   expect(buildDirectory('npm run build:icons')).toBe(null)
   expect(buildDirectory('cd "$R" && npm run build')).toBe(undefined)
+})
+
+test('the refusal offers a fence-free worktree for a session with background agents (2026-12-02)', async () => {
+  const how = worktreeHow('/r')
+  expect(how).toContain('EnterWorktree')
+  expect(how).toContain('git -C /r worktree add .claude/worktrees/<name>')
 })
