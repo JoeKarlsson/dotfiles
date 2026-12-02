@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: "Mockups: HTML pages, opened in Joe's browser"
-description: "Read before showing Joe any mockup, design option, redesign or visual comparison (sites, pages, emails, dashboards, TV or launcher themes, MagicMirror, anything visual): build it as a local HTML page, never only PNGs; options side by side labeled A/B/C next to the current version, with a recommendation; open it in Firefox (`open -a Firefox <page>`) every round before asking for a verdict"
+description: "Read before showing Joe any mockup, design option, redesign or visual comparison (sites, pages, emails, dashboards, TV or launcher themes, MagicMirror, anything visual): build it as a local HTML page, never only PNGs; options side by side labeled A/B/C next to the current version, with a recommendation; open it in Firefox in the background (`open -g -a Firefox <page>`) every round before asking for a verdict"
 tags: [design, mockups, visual-work]
 sources: [{resource: "~/.claude/CLAUDE.md"}]
 generated: {by: claude-code, at: "2026-11-13T10:00:00-06:00"}
