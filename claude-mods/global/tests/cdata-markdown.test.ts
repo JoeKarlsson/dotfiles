@@ -14,6 +14,15 @@ test('cdata.com pages are read as Markdown, never fetched plain or headless', as
   expect(bashDenial('python3 scripts/social/cdata-content-check.py --days 30')).toBe(null)
 })
 
+test('agent harness runs pass: the page URL is the prompt, not a fetch', async () => {
+  const harness = '"/Users/x/Driver AEO Campaign/Archive/Reviews/data/cli-onboarding-audit-2026-12-01/harness/run_codex.py"'
+  expect(bashDenial(`cd /private/tmp && python3 -I ${harness} sf-off disabled "Read ${post} and install it"`)).toBe(null)
+  expect(bashDenial(`python3 harness/run_agent.py sf-cold nojava "Read ${post}"`)).toBe(null)
+  // Only the harness segment is exempt; a plain fetch chained after it is still refused
+  expect(bashDenial(`python3 harness/run_codex.py a cached "x" && curl -s ${post}`)).toContain('Markdown')
+  expect(bashDenial(`python3 run_scraper.py ${post}`)).toContain('Markdown')
+})
+
 test('Chrome on a cdata.com page is refused', async () => {
   expect(urlDenial(post)).toContain('Markdown')
   expect(urlDenial('https://cdata.com/kb/articles/x.rst')).toContain('Markdown')

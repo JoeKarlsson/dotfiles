@@ -27,10 +27,14 @@ const MARKDOWN_ACCEPT = /accept:\s*text\/markdown/i
 // Fetchers, and scripts handed a page URL (a headless browser or a plain fetch). `open`, grep and
 // friends only show or mention the URL, so they pass.
 const FETCHERS = /^(curl|wget|node|npx|bun|deno|python3?|playwright|chromium|lynx|w3m|http)$/
+// Agent test harnesses (Driver AEO weekly agent run) put the URL in the agent's prompt; how the agent reads the
+// page is what's under test, so refusing them made Joe start every run from his own terminal (2026-12-02).
+const AGENT_HARNESS = /\bharness\/run_(agent|codex)\.py\b/
 
 export function bashDenial(command: string): string | null {
   for (const segment of segments(command)) {
     const cmd = (words(segment)[0] ?? '').split('/').pop() ?? ''
+    if (AGENT_HARNESS.test(segment)) continue
     if (FETCHERS.test(cmd) && pageUrls(segment).length && !MARKDOWN_ACCEPT.test(segment)) return REASON
   }
   return null
