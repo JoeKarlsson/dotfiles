@@ -2,6 +2,9 @@
 # Tests home/dot_config/git/hooks/executable_worktree-include as a config hook in a
 # throwaway repo, with the real ~/.gitconfig shut out.
 set -uo pipefail
+# The pre-commit runs this with GIT_DIR/GIT_INDEX_FILE set; left in place, they aim every
+# git call below at the repo being committed (2026-12-03: a stray commit and branches).
+unset $(git rev-parse --local-env-vars)
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/home/dot_config/git/hooks/executable_worktree-include"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export GIT_CONFIG_GLOBAL="$T/gitconfig" GIT_CONFIG_NOSYSTEM=1
