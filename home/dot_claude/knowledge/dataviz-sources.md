@@ -51,7 +51,7 @@ The rules that matter most, in the order the reviewer works. Each line points at
 
 ## Calibration: what readers actually said
 
-joekarlsson.com's script-vs-screen post's Threads thread (December 2026, about 16,000 views, 35 replies) is the case this reviewer was built from. Grouped, most common first, so a review weights its "likeliest replies" the way real readers did:
+joekarlsson.com's script-vs-screen post's Threads thread (December 2026, about 16,000 views, 35 replies) is the case this reviewer was built from. Grouped, most common first. It is one worked example, not a template: the objections that matter follow from each site's own data and method (on Punc, OCR noise and mixing Gutenberg texts with HathiTrust counts, not subtitles). Use it for the kinds of reply readers post, and add a new case here whenever a figure draws real replies:
 
 1. **The measure isn't what the label says** (about 10 replies): subtitles are condensed for reading speed, made by post-production assistants, and better on bigger budgets, so "script kept" might measure subtitlers. The post answered this in prose, but nothing on the charts said how the measure was checked. Check the instrument before the chart: RB11, RB28, RB33.
 2. **Weak link, and which way it runs** (about 10): "barely a correlation", "the distribution looks vertical", "bad scripts get rewritten and still fail". The title said more than a correlation of 0.26 (about 6.5% of the variance) carries. RA41, RB4, RB27, RD18, RD21, RD22.
