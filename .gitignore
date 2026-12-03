@@ -4,3 +4,6 @@
 *~
 
 node_modules
+
+# Parallel sessions' worktrees (~/.claude/knowledge/worktree-workflow.md)
+.claude/worktrees/

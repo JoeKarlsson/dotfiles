@@ -31,7 +31,11 @@ on the work Mac `~/claude` is a symlink to it, and listing both loads the mod tw
 `home/.chezmoitemplates/claude-settings-windows.json`, `;`-separated: there `:`
 is read as part of one path and neither mod loads. claude-dev gets it from the same template,
 with its own paths. A folder that doesn't exist on a machine is skipped silently.
-Saving a file in a listed folder hot-reloads the mod in running sessions.
+Saving a file in a listed folder is meant to hot-reload the mod in running sessions, but don't count on it: on
+2026-12-02 a session kept running a hook's old code after saves made with the Edit tool and after `touch`, picked
+up one script write, then dropped a later Edit again; a second session missed the script write entirely. New
+sessions always load the current code. To check a hook change live, start one (`claude -p "…" --allowedTools Bash`)
+and run the command the hook should refuse.
 
 **Why outside `home/`.** chezmoi's symlink mode would make every file here a
 symlink, and the plugin loader refuses symlinked hook files. Sessions load these
