@@ -43,7 +43,7 @@ The rules that matter most, in the order the reviewer works. Each line points at
 9. **Scatters.** No ink blob, a few named points annotated, trend lines styled as estimates with their method: RA24, RA25, RB5, RB8, RB19, RB21, RB22, RB24.
 10. **Labels and annotation.** Direct labels over legends, sorted categories, horizontal text, short annotations next to their data: RA22, RA23, RA32-RA38, RB6, RB7, RB26, RB44.
 11. **Tables.** Table only when readers look things up; numbers right-aligned in tabular figures with equal decimals; light rules; sorted by the value that matters; real table markup: RC1-RC13, RA55.
-12. **Color on black.** One accent for the point, gray for context, color never the only cue, CVD-safe, marks 3:1 and text 4.5:1 against black: RC14-RC29, RC50-RC56, RA28-RA31, RB41, RB42.
+12. **Color.** One accent for the point, gray for context, color never the only cue, CVD-safe, marks 3:1 and text 4.5:1 against the page background, in every color scheme the site has: RC14-RC29, RC50-RC56, RA28-RA31, RB41, RB42.
 13. **Phones.** A redesigned phone layout, no text under 12px, nothing hidden behind hover, tap targets 24px, the same takeaway as desktop: RC30, RC31, RC40-RC49, RA37, RA51, RA52.
 14. **Alt text.** Chart type, data, the main pattern and key numbers; interpretation stays in the body text: RC34-RC37, RB38.
 15. **Motion.** Animate only a change in the data, keep marks bound to the same datum, stage transitions about 1 s each, end on the full chart, pausable, never the only way to compare: RD1-RD11, RC38, RB45.
