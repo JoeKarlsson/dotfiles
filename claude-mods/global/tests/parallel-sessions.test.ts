@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { inMain, parseWorktrees } from '../hooks/git'
-import { buildDirectory, commitDirectory, worktreeHow } from '../hooks/parallel-sessions'
+import { buildDirectory, commitDirectory, worktreeHow, writeDirectory } from '../hooks/parallel-sessions'
 
 test('every commit is caught, with or without -- <paths>', async () => {
   expect(commitDirectory('git commit -m "fix: X"')).toBe(null)
@@ -112,4 +112,21 @@ test('the refusal offers a fence-free worktree for a session with background age
   expect(how).toContain('EnterWorktree')
   expect(how).toContain('background Bash jobs')
   expect(how).toContain('git -C /r worktree add .claude/worktrees/<name>')
+})
+
+test('a shell command that changes files counts as an edit in the directory it cds to', async () => {
+  // 2026-12-02: the edit that got past the guard
+  expect(writeDirectory("cd /site && python3 - <<'EOF'\ns=open(p).read()\nopen(p,'w').write(s)\nEOF")).toBe('/site')
+  expect(writeDirectory("cd /site && sed -i '' 's/a/b/' x.css")).toBe('/site')
+  expect(writeDirectory('cd /site && mkdir -p src/pages/x && cat > src/pages/x/a.astro <<EOF\nhi\nEOF')).toBe('/site')
+  expect(writeDirectory('git -C /site checkout -- src')).toBe(null)
+  expect(writeDirectory('rm -r out')).toBe(null)
+  // reads, and writes outside the repo, change nothing
+  expect(writeDirectory('cd /site && git status 2>&1 | head && npm test >/dev/null 2>&1')).toBe(undefined)
+  expect(writeDirectory('cd /site && node x.mjs > /tmp/claude-502/b.log 2>&1')).toBe(undefined)
+  expect(writeDirectory("cd /site && grep -n 'a > b' x && node -e 'const f = (x) => x'")).toBe(undefined)
+  expect(writeDirectory("cd /site && python3 - <<'EOF'\nprint(open(p).read())\nEOF")).toBe(undefined)
+  // the cd before the first write counts, and an unreadable one fails open
+  expect(writeDirectory('cd /a && ls; cd /b && touch x')).toBe('/b')
+  expect(writeDirectory('cd "$W" && touch x')).toBe(undefined)
 })

@@ -83,6 +83,31 @@ export function buildDirectory(command: string): string | null | undefined {
   return cd ?? null
 }
 
+// Shell commands that change files, so editing a checkout through Bash counts as an edit: on 2026-12-02 a session
+// edited babel-strip-site with `cd <site> && python3 - <<EOF ... open(p, 'w')` while another session worked there,
+// and nothing stopped it until its build. A redirect to /dev/null or a temp folder writes nothing in the repo.
+const PYTHON_WRITE = /\bopen\([^)\n]*,\s*['"][wa]/
+const SHELL_WRITE = new RegExp(
+  [
+    String.raw`\bsed\s+(?:-\w+\s+)*-i`,
+    String.raw`\btee\b`,
+    String.raw`(?:^|[;&|(\n]\s*)(?:cp|mv|rm|rmdir|mkdir|touch|ln)\s`,
+    String.raw`\bgit\s+(?:-C\s+\S+\s+)?(?:apply|checkout|restore|mv|rm)\b`,
+    String.raw`(?<![\d&>=<-])>>?\s*(?!&|/dev/|/tmp/|/private/tmp/|/var/folders/)[^\s;&|)]`,
+  ].join('|'),
+)
+
+// The directory a file-changing command runs in: the last `cd <dir>` before the first write, else null for the
+// session's cwd. Undefined when the command changes no file, or the directory hides behind a `$var` or backtick.
+export function writeDirectory(command: string): string | null | undefined {
+  const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => ' '.repeat(q.length))
+  const at = [SHELL_WRITE.exec(unquoted)?.index, PYTHON_WRITE.exec(command)?.index].filter((i): i is number => i !== undefined)
+  if (at.length === 0) return undefined
+  const cd = [...command.slice(0, Math.min(...at)).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]?.replace(/^['"]|['"]$/g, '')
+  if (cd && /[$`]/.test(cd)) return undefined
+  return cd ?? null
+}
+
 /** Other live interactive sessions on this machine, optionally only those whose record passes keep. */
 export async function liveSessions(
   $: EngineInterface,
@@ -142,7 +167,9 @@ async function editDenial($: EngineInterface, path: string): Promise<string | nu
 
 async function shellDenial($: EngineInterface, command: string): Promise<string | null> {
   const commitDir = commitDirectory(command)
-  const dir = commitDir !== undefined ? commitDir : buildDirectory(command)
+  // null is the session's cwd, so these chain on undefined, not ??
+  const buildDir = commitDir === undefined ? buildDirectory(command) : undefined
+  const dir = commitDir !== undefined ? commitDir : buildDir !== undefined ? buildDir : writeDirectory(command)
   if (dir === undefined) return null
   const cwd = await $.session.cwd()
   const abs = dir === null ? cwd : dir.replace(/^~(?=\/|$)/, (await $.env.get('HOME')) ?? '~')
@@ -153,6 +180,12 @@ async function shellDenial($: EngineInterface, command: string): Promise<string 
   if (peers.length === 0) {
     await recordTouch($, co.main).catch(toastFailure($, `recording this session's work in ${co.main}`))
     return null
+  }
+  if (commitDir === undefined && buildDir === undefined) {
+    return (
+      `${names(peers)} also working in ${co.main}, and this command changes files there. ${worktreeHow(co.main)}, ` +
+      `and make the change there (how to ship from it: ~/.claude/knowledge/worktree-workflow.md).`
+    )
   }
   if (commitDir === undefined) {
     return (
