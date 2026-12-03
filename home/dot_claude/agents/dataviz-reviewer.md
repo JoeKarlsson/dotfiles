@@ -26,6 +26,8 @@ A base URL of the built or live site (for a local preview, the port the caller s
 
 Write scripts and screenshots to your scratchpad, never into the repo.
 
+**Serving the build yourself.** When no URL was given, or the server you were told to start won't come up, serve the build yourself. Pick a port nobody holds (`lsof -ti tcp:<port>` prints nothing), and serve the built folder statically (`python3 -m http.server <port> -d <dist>`) rather than through the framework's preview. An Astro preview refuses to start while another preview of the same project runs: on 2026-12-03 a second session's preview blocked it. Note each server's process id when you start it, stop every server you started before you report (`kill <pid>`), and check its port is free again. Leave servers you didn't start alone.
+
 ## Gather evidence
 
 Headless only, with Playwright from the repo's `node_modules` (or `npx playwright` if the repo has none). Firefox for everything (Joe browses in Firefox); Chromium and WebKit for motion and anything browser-dependent.
