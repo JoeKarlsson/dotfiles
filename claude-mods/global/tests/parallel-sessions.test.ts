@@ -119,7 +119,7 @@ test('a shell command that changes files counts as an edit in the directory it c
   expect(writeDirectory("cd /site && python3 - <<'EOF'\ns=open(p).read()\nopen(p,'w').write(s)\nEOF")).toBe('/site')
   expect(writeDirectory("cd /site && sed -i '' 's/a/b/' x.css")).toBe('/site')
   expect(writeDirectory('cd /site && mkdir -p src/pages/x && cat > src/pages/x/a.astro <<EOF\nhi\nEOF')).toBe('/site')
-  expect(writeDirectory('git -C /site checkout -- src')).toBe(null)
+  expect(writeDirectory('git checkout -- src')).toBe(null)
   expect(writeDirectory('rm -r out')).toBe(null)
   // reads, and writes outside the repo, change nothing
   expect(writeDirectory('cd /site && git status 2>&1 | head && npm test >/dev/null 2>&1')).toBe(undefined)
@@ -129,6 +129,10 @@ test('a shell command that changes files counts as an edit in the directory it c
   // the cd before the first write counts, and an unreadable one fails open
   expect(writeDirectory('cd /a && ls; cd /b && touch x')).toBe('/b')
   expect(writeDirectory('cd "$W" && touch x')).toBe(undefined)
+  // with no cd, an absolute path writes where it points: 2026-12-03, a new worktree's symlink was refused as a cwd edit
+  expect(writeDirectory('git -C /d worktree add -q /d/.claude/worktrees/x -b x origin/main && ln -s /d/m /d/.claude/worktrees/x/m')).toBe(undefined)
+  expect(writeDirectory('ln -s /d/m /d/.claude/worktrees/x/m')).toBe(undefined)
+  expect(writeDirectory('sed -i "" s/a/b/ src/x.css')).toBe(null)
 })
 
 test("a worktree's push that carries commits held unpushed on the main checkout is refused (2026-12-02)", async ($, on) => {

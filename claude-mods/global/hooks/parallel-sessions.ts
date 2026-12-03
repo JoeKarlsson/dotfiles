@@ -110,7 +110,10 @@ export function writeDirectory(command: string): string | null | undefined {
   if (at.length === 0) return undefined
   const cd = [...command.slice(0, Math.min(...at)).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]?.replace(/^['"]|['"]$/g, '')
   if (cd && /[$`]/.test(cd)) return undefined
-  return cd ?? null
+  if (cd) return cd
+  // no cd: a command naming an absolute path may write anywhere, which the text can't tell, so it fails open
+  // (2026-12-03: `ln -s` into a new worktree was refused as an edit of the session's cwd)
+  return /(?:^|\s)[~/]/.test(unquoted) ? undefined : null
 }
 
 /** Other live interactive sessions on this machine, optionally only those whose record passes keep. */
