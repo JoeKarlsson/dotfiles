@@ -207,12 +207,16 @@ async function shellDenial($: EngineInterface, command: string): Promise<string 
   const where = abs.startsWith('/') ? abs : `${cwd}/${abs}`
   const co = await checkout($, where)
   if (!co || !inMain(where, co)) return null
+  const writeOnly = commitDir === undefined && buildDir === undefined
+  // a git-ignored folder (claude-skills' drafts/) has no copy in a worktree, so the edit can't move there; Edit and
+  // Write already let these through (2026-12-03: three drafts/ edits handed to Joe)
+  if (writeOnly && (await $.process.run(['git', '-C', co.main, 'check-ignore', '-q', where])).exitCode === 0) return null
   const peers = await peersIn($, co)
   if (peers.length === 0) {
     await recordTouch($, co.main).catch(toastFailure($, `recording this session's work in ${co.main}`))
     return null
   }
-  if (commitDir === undefined && buildDir === undefined) {
+  if (writeOnly) {
     return (
       `${names(peers)} also working in ${co.main}, and this command changes files there. ${worktreeHow(co.main)}, ` +
       `and make the change there (how to ship from it: ~/.claude/knowledge/worktree-workflow.md).`

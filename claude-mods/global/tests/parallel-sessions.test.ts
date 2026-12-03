@@ -179,3 +179,29 @@ test('a file command with spelled-out absolute targets writes where they are, no
   expect(writeDirectory('rm /private/tmp/c/x /Users/j/repo/y')).toBe(undefined)
   expect(writeDirectory("rm /private/tmp/c/x && sed -i '' s/a/b/ src/a.ts")).toBe(undefined)
 })
+
+test('a shell write into a git-ignored folder passes, since a worktree has no copy of it (2026-12-03)', async ($, on) => {
+  on('session.id', async () => ({ value: 'me' }) as never)
+  on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
+  on('env.get', async () => ({ value: '/Users/j' }) as never)
+  on('fs.exists', async () => ({ value: true }) as never)
+  on('fs.stat', async () => ({ value: { kind: 'dir' } }) as never)
+  on('fs.read', async () => ({ value: JSON.stringify({ sessionId: 'peer', kind: 'interactive', name: 'skills-be', cwd: '/Users/j/repo', pid: 42 }) }) as never)
+  on('fs.write', async () => ({ value: undefined }) as never)
+  on('fs.list', async () => ({ value: [{ name: '1.json' }] }) as never)
+  on('process.run', async (_$, e) => {
+    const argv = (e as { argv: string[] }).argv
+    const run = (exitCode: number, stdout = '') => ({ value: { exitCode, stdout, stderr: '' } }) as never
+    if (argv.includes('worktree')) return run(0, 'worktree /Users/j/repo\nHEAD a\nbranch refs/heads/main\n')
+    if (argv[0] === '/bin/ps') return run(0, '42\n')
+    if (argv.includes('check-ignore')) return run(argv.at(-1)!.startsWith('/Users/j/repo/drafts') ? 0 : 1)
+    return run(1)
+  })
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: 'ok' }) as never)
+  const call = async (command: string) => ((await $.tool.call({ tool: 'Bash', command } as never)) as { deny?: string }).deny
+  expect(await call('cd /Users/j/repo/drafts/social && mv a.md b.md')).toBe(undefined)
+  expect(await call('rm /Users/j/repo/drafts/social/old.md /Users/j/repo/drafts/social/old.md.approved')).toBe(undefined)
+  expect(await call('cd /Users/j/repo/src && mv a.ts b.ts')).toContain('skills-be is also working in /Users/j/repo')
+  // a commit from an ignored folder still commits the repo
+  expect(await call('cd /Users/j/repo/drafts && git commit -m y')).toContain('index.lock')
+})
