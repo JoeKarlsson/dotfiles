@@ -43,4 +43,11 @@ if git diff --cached --name-only | grep -qE '(^|/)(executable_no-absolute-symlin
         exit 1
     fi
 fi
+if git diff --cached --name-only | grep -qE '(^|/)(executable_worktree-include|test_worktree_include\.sh)$'; then
+    if ! out=$(bash tests/test_worktree_include.sh 2>&1); then
+        echo "$out"
+        echo "[pre-commit] worktree-include hook tests failed, commit blocked (override with: git commit --no-verify)"
+        exit 1
+    fi
+fi
 exit 0

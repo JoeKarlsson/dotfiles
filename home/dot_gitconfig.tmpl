@@ -119,6 +119,11 @@
 	command = ~/.config/git/hooks/no-absolute-symlinks
 	event = pre-commit
 
+# Copies a repo's .worktreeinclude files into a worktree made by a plain `git worktree add`.
+[hook "worktree-include"]
+	command = ~/.config/git/hooks/worktree-include
+	event = post-checkout
+
 # Machine-specific settings (untracked): git maintenance repo list, and on
 # claude-dev the provision's identity/safe.directory. Included last so it wins.
 [include]
