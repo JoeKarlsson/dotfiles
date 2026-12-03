@@ -58,7 +58,7 @@ export const commitDirectory = (command: string) => gitDirectory(command, 'commi
 /** The directory a `git push` runs in, the same way */
 export const pushDirectory = (command: string) => gitDirectory(command, 'push')
 
-function gitDirectory(command: string, subcommand: string): string | null | undefined {
+export function gitDirectory(command: string, subcommand: string): string | null | undefined {
   // separators inside quotes (a commit message's "a; b") don't end the command; same length keeps indices valid
   const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => q.replace(/[;&|\n]/g, ' '))
   const pattern = new RegExp(String.raw`\bgit\b((?:\s+-C\s+\S+|\s+-c\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+${subcommand}\b`, 'g')

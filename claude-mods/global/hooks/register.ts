@@ -1,6 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { registerAgentWaiting } from './agent-waiting'
+import { registerBareGuard } from './bare-guard'
 import { BLOG_COMMAND, registerBlogCheck } from './blog-check'
 import { registerCdataMarkdown } from './cdata-markdown'
 import { registerChromeErrors } from './chrome-errors'
@@ -42,6 +43,7 @@ async function updateStatus($: EngineInterface) {
 }
 
 export const register: Register = on => {
+  registerBareGuard(on)
   registerParallelSessions(on)
   registerCommitFormat(on)
   registerGhWatch(on)
