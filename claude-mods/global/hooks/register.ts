@@ -13,6 +13,7 @@ import { registerExcuseComments } from './excuse-comments'
 import { notifyFailure, toastFailure } from './failure'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { registerHomeClutter } from './home-clutter'
+import { registerHooksPath } from './hooks-path'
 import { registerLintConfig } from './lint-config'
 import { registerMainSync } from './main-sync'
 import { registerKeystrokeGuard } from './keystroke-guard'
@@ -44,6 +45,7 @@ async function updateStatus($: EngineInterface) {
 
 export const register: Register = on => {
   registerBareGuard(on)
+  registerHooksPath(on)
   registerParallelSessions(on)
   registerCommitFormat(on)
   registerGhWatch(on)
