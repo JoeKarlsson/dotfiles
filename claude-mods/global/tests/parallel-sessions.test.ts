@@ -129,6 +129,8 @@ test('a shell command that changes files counts as an edit in the directory it c
   // the cd before the first write counts, and an unreadable one fails open
   expect(writeDirectory('cd /a && ls; cd /b && touch x')).toBe('/b')
   expect(writeDirectory('cd "$W" && touch x')).toBe(undefined)
+  // 2026-12-03: a script written into a scratch folder held in $S was refused as an edit of the session's cwd
+  expect(writeDirectory("S=/private/tmp/x; cat > $S/shots.mjs <<EOF\nconst a = 1\nEOF\nnode $S/shots.mjs")).toBe(undefined)
   // with no cd, an absolute path writes where it points: 2026-12-03, a new worktree's symlink was refused as a cwd edit
   expect(writeDirectory('git -C /d worktree add -q /d/.claude/worktrees/x -b x origin/main && ln -s /d/m /d/.claude/worktrees/x/m')).toBe('/d/.claude/worktrees/x/m')
   expect(writeDirectory('ln -s /d/m /d/.claude/worktrees/x/m')).toBe('/d/.claude/worktrees/x/m')

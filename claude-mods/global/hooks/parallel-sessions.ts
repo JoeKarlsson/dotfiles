@@ -90,7 +90,7 @@ export function buildDirectory(command: string): string | null | undefined {
 
 // Shell commands that change files, so editing a checkout through Bash counts as an edit: on 2026-12-02 a session
 // edited babel-strip-site with `cd <site> && python3 - <<EOF ... open(p, 'w')` while another session worked there,
-// and nothing stopped it until its build. A redirect to /dev/null or a temp folder writes nothing in the repo.
+// and nothing stopped it until its build. A redirect to /dev/null or a temp folder writes nothing in the repo, and one into a $variable path can't be read, so it fails open.
 const PYTHON_WRITE = /\bopen\([^)\n]*,\s*['"][wa]/
 const SHELL_WRITE = new RegExp(
   [
@@ -98,7 +98,7 @@ const SHELL_WRITE = new RegExp(
     String.raw`\btee\b`,
     String.raw`(?:^|[;&|(\n]\s*)(?:cp|mv|rm|rmdir|mkdir|touch|ln)\s`,
     String.raw`\bgit\s+(?:-C\s+\S+\s+)?(?:apply|checkout|restore|mv|rm)\b`,
-    String.raw`(?<![\d&>=<-])>>?\s*(?!&|/dev/|/tmp/|/private/tmp/|/var/folders/)[^\s;&|)]`,
+    String.raw`(?<![\d&>=<-])>>?\s*(?!&|\$|/dev/|/tmp/|/private/tmp/|/var/folders/)[^\s;&|)]`,
   ].join('|'),
 )
 
