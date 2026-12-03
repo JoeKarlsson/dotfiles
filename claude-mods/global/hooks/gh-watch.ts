@@ -7,7 +7,7 @@ import { segments, words } from './shell'
 // then failed with HTTP 403 until the reset, which looked like failed CI runs.
 export const MIN_WATCH_INTERVAL = 30
 
-/** The interval a `gh run watch` in the command polls at (3 when unset), or null when it watches nothing */
+/** The interval a `gh run watch` in the command polls at (3 when unset), or null when it watches nothing or the interval is unreadable */
 export function watchInterval(command: string): number | null {
   for (const seg of segments(command)) {
     const w = words(seg)
@@ -16,7 +16,10 @@ export function watchInterval(command: string): number | null {
     const args = w.slice(at + 3)
     for (let i = 0; i < args.length; i++) {
       const m = /^(?:--interval|-i)(?:=?(\d+))?$/.exec(args[i] ?? '')
-      if (m) return Number(m[1] ?? args[i + 1])
+      if (!m) continue
+      const seconds = Number(m[1] ?? args[i + 1])
+      // a value the text can't read ($WAIT) fails open, as every guard here does
+      return Number.isNaN(seconds) ? null : seconds
     }
     return 3
   }

@@ -15,4 +15,6 @@ test('other gh commands watch nothing', async () => {
   expect(watchInterval('gh run view 1 --json status')).toBe(null)
   expect(watchInterval('gh run list --limit 3')).toBe(null)
   expect(watchInterval('echo "gh run watch"')).toBe(null)
+  // an interval in a variable can't be read, so it passes
+  expect(watchInterval('gh run watch 1 --interval "$WAIT"')).toBe(null)
 })
