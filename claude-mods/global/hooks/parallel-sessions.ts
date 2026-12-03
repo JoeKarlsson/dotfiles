@@ -111,6 +111,9 @@ export function writeDirectory(command: string): string | null | undefined {
   const cd = [...command.slice(0, Math.min(...at)).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]?.replace(/^['"]|['"]$/g, '')
   if (cd && /[$`]/.test(cd)) return undefined
   if (cd) return cd
+  // no cd: Python's open() takes its path from code (often sys.argv), which the text can't place, so it fails open
+  // (2026-12-03: a decisions edit into a worktree, path passed as an argument, was refused as a cwd edit)
+  if (SHELL_WRITE.exec(unquoted) === null) return undefined
   const target = fileCommandTarget(command.slice(Math.min(...at)))
   if (target) return target
   // no cd: a command naming an absolute path may write anywhere, which the text can't tell, so it fails open

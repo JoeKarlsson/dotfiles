@@ -135,6 +135,8 @@ test('a shell command that changes files counts as an edit in the directory it c
   expect(writeDirectory('git -C /d worktree add -q /d/.claude/worktrees/x -b x origin/main && ln -s /d/m /d/.claude/worktrees/x/m')).toBe('/d/.claude/worktrees/x/m')
   expect(writeDirectory('ln -s /d/m /d/.claude/worktrees/x/m')).toBe('/d/.claude/worktrees/x/m')
   expect(writeDirectory('sed -i "" s/a/b/ src/x.css')).toBe(null)
+  // with no cd, Python's write goes wherever its code says: 2026-12-03, a path passed as sys.argv[1] into a worktree
+  expect(writeDirectory(`W=/r/.claude/worktrees/x; python3 - "$W/D.md" <<'PY'\nimport sys\np=sys.argv[1]; open(p,'w').write('x')\nPY`)).toBe(undefined)
 })
 
 test("a worktree's push that carries commits held unpushed on the main checkout is refused (2026-12-02)", async ($, on) => {
