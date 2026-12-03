@@ -115,9 +115,10 @@ export async function peersIn($: EngineInterface, co: Checkout): Promise<Peer[]>
 }
 
 // EnterWorktree fences the whole session, background agents included: on 2026-12-02 two agents already
-// working in other repos lost Bash the moment their parent entered one. A plain `git worktree add` has no fence.
+// working in other repos lost Bash the moment their parent entered one, and a run_in_background Bash job
+// (a wait-then-restart watcher) died silently the same evening. A plain `git worktree add` has no fence.
 export const worktreeHow = (main: string) =>
-  `Call EnterWorktree, unless this session has background agents running (it would fence them in too); ` +
+  `Call EnterWorktree, unless this session has background agents or background Bash jobs running (it would kill or fence them); ` +
   `then instead \`git -C ${main} worktree add .claude/worktrees/<name> -b <name> origin/main\` and work by ` +
   `absolute path there, committing with git -C <that worktree>`
 

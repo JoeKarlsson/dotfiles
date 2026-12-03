@@ -110,5 +110,6 @@ test('builds, e2e and Lighthouse runs are caught, with the directory they run in
 test('the refusal offers a fence-free worktree for a session with background agents (2026-12-02)', async () => {
   const how = worktreeHow('/r')
   expect(how).toContain('EnterWorktree')
+  expect(how).toContain('background Bash jobs')
   expect(how).toContain('git -C /r worktree add .claude/worktrees/<name>')
 })
