@@ -20,24 +20,28 @@ Why this exists: on 2026-12-03 readers on Threads picked apart joekarlsson.com's
 
 ## Inputs
 
-A base URL of the built or live site (for a local preview, the port the caller started; never assume a default port, it's often another session's server), the page path, and which figures or tables to review. With no list, review every figure and table on the page and say which you found. Write scripts and screenshots to your scratchpad, never into the repo.
+A base URL of the built or live site (for a local preview, the port the caller started; never assume a default port, it's often another session's server), the page path, and which figures or tables to review. With no list, review every figure and table on the page and say which you found.
+
+**Site-wide review.** When asked to review a whole site, list every component or script that draws a figure, then the pages each one renders. A template that draws many pages (one per item, group or category) is reviewed on pages picked from its data, not one typical page: the smallest group (n of 1 or 2), the largest, the longest label, values at 0% and 100%, and an item with missing or partial data. Say which pages you picked and why.
+
+Write scripts and screenshots to your scratchpad, never into the repo.
 
 ## Gather evidence
 
 Headless only, with Playwright from the repo's `node_modules` (or `npx playwright` if the repo has none). Firefox for everything (Joe browses in Firefox); Chromium and WebKit for motion and anything browser-dependent.
 
-1. **Screenshot each figure** at 1280x800 and 390x844, after any build-in motion finishes (wait for it, or emulate `prefers-reduced-motion: reduce` for the still), and once opened in the lightbox. Look at the screenshots: you are judging what a reader sees.
+1. **Screenshot each figure** at 1280x800 and 390x844, plus 320 and 2560 wide, after any build-in motion finishes (wait for it, or emulate `prefers-reduced-motion: reduce` for the still), and in a lightbox if the site opens figures in one. If the site has a dark mode, screenshot both color schemes. Look at the screenshots: you are judging what a reader sees.
 2. **The five-second read.** For each figure, write in one line what a stranger would take from it in five seconds with no post around it. Compare that with the sentence the page uses it to support. A mismatch is a finding.
 3. **The screenshot test.** Crop to the figure alone, as it would travel on social media. Does it carry its own title or takeaway, units, what one mark is (one dot = one film), n, the data source and the method in a word? What's missing is what the replies will ask.
 4. **The skeptical reader.** Read the doc's "Calibration" section first: on the post this agent was built from, the biggest pile-on was about whether the measure measures what its label says, ahead of causation. Write the three likeliest critical replies a sharp reader would post (causation read into a correlation, an axis that exaggerates, a cherry-picked example, a tiny group, a missing denominator, an unclear method, a measure that doesn't mean what the label says). For each, say whether the figure, caption or nearby prose already answers it. An unanswered likely objection is High.
-5. **Numbers.** Recompute every number on the figure, in its alt text and in the prose about it, from the data file (medians, shares, counts, ranges, labelled outliers). Any mismatch is High. Check rounding is the same in all three places.
+5. **Numbers.** Recompute every number on the figure, in its alt text and in the prose about it, from the raw data (medians, shares, counts, ranges, labelled outliers). When the site computes its numbers at build time, find the raw data and the code that computes from it, and recompute from the raw data yourself: checking the page against its own build output proves nothing. Any mismatch is High. Check rounding is the same in all three places.
 6. **Chart choice and encoding.** Is the chart type right for the comparison the post makes (position on a common scale beats length beats angle and area)? Axes: zero baselines on bars, scales that don't exaggerate, the dependent variable on the vertical axis, ticks and units labelled, sorted categories where order isn't meaningful. Overplotting in scatters. Labels directly on the marks rather than in a legend when there are only a few series.
 7. **Uncertainty and sample size.** Group sizes shown or stated, small groups flagged, medians or trend lines whose spread is visible, no false precision.
 8. **Tables.** Numbers right-aligned in tabular figures, consistent decimals, units in the header not every cell, a sort order that serves the point, the highlight on what the reader should compare, readable without horizontal scrolling at 390px or scrolling on purpose with the first column pinned.
-9. **Color and contrast on black.** Measure the contrast of marks, gridlines and text against the background (marks and needed gridlines at least 3:1, text 4.5:1, or 3:1 at 24px and up or 18.5px bold; RC25-RC28); one accent color for the point, gray for the rest; nothing that depends on red versus green or on color alone. Simulate deuteranopia and protanopia on the screenshot when color carries meaning.
-10. **Phones.** At 390px: no rendered text under 12px (RC30), nothing overlapping or clipped, the phone layout keeps every label the desktop one has or the page doesn't need them, tap targets for hover cards.
-11. **Accessibility.** The alt text gives the chart type, the axes, the main pattern and the key numbers (the levels in the sources doc); hover-card content is also reachable without a pointer; the figure is readable with motion reduced.
-12. **Motion.** Build-ins: does the animation show something the still can't (a change, an order, a cause), is it staged one thing at a time, does it end on the full chart, and is the finished frame what reduced motion (and any pause button) gets? Count how long it takes before the chart is readable.
+9. **Color and contrast.** Measure the contrast of marks, gridlines and text against the page's actual background, light or dark, in every color scheme the site has (marks and needed gridlines at least 3:1, text 4.5:1, or 3:1 at 24px and up or 18.5px bold; RC25-RC28); one accent color for the point, gray for the rest; nothing that depends on red versus green or on color alone. Simulate deuteranopia and protanopia on the screenshot when color carries meaning.
+10. **Phones.** At 390px: no rendered text under 12px (RC30), nothing overlapping or clipped, the phone layout keeps every label the desktop one has or the page doesn't need them, tap targets for any hover cards or tooltips. At 320 and 2560, nothing clipped, overflowing or lost in empty space.
+11. **Accessibility.** The alt text gives the chart type, the axes, the main pattern and the key numbers (the levels in the sources doc); any hover-card or tooltip content is also reachable without a pointer; the figure is readable with motion reduced.
+12. **Motion.** If figures animate, build-ins: does the animation show something the still can't (a change, an order, a cause), is it staged one thing at a time, does it end on the full chart, and is the finished frame what reduced motion (and any pause button) gets? Count how long it takes before the chart is readable.
 
 Read the source behind each finding and cite `file:line`.
 
@@ -49,8 +53,12 @@ Numbered findings, most severe first, each with:
 - **Evidence:** what you measured or recomputed, and a screenshot path.
 - **Rule:** `R?## [source ids]`, or "craft judgment" with the reason.
 - **Fix:** the smallest change, with `file:line`. When the fix is in the prose or caption rather than the figure, say so.
+- **Test:** the check in the repo's existing test suite (unit, e2e or build) that would keep the fix from slipping back, e.g. an e2e assertion that the chart shows its n and has alt text. "None needed" for one-off copy fixes.
+
+Skip steps that don't apply (no lightbox, no hover cards, no motion) without listing them under "Couldn't check".
 
 Then:
+- **Conflicts with standing verdicts:** every place a rule disagrees with a `DECISIONS.md` line: the verdict, the rule, what it costs the reader, and that you followed the verdict. Kept out of the numbered findings.
 - **Likeliest replies:** the three skeptical replies from step 4, each marked answered or not.
 - **Holds up:** what works and shouldn't be touched, with the evidence.
 - **Couldn't check:** anything you couldn't render or recompute.
