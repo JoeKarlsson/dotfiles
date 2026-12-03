@@ -11,8 +11,8 @@ import { segments, words } from './shell'
 
 export const REASON = (what: string) =>
   `No scheduled jobs on the work Mac (global mod): this would ${what}. Joe: "adding scheduled tasks on the computer ` +
-  'is not a reliable way" to run background processes. Installing programs is fine. A recurring job belongs on the ' +
-  'homelab: ask Joe which host, and say what it would run and how often.'
+  'is not a reliable way" to run background processes. Installing programs is fine. A repo\'s automation runs in its ' +
+  "CI or deploy pipeline, or stays a command Joe runs; a standing background job anywhere needs a very good reason he agrees to first."
 
 const LAUNCHD_DIR = /\/Library\/Launch(Agents|Daemons)\//
 const LAUNCHCTL_STARTS = new Set(['bootstrap', 'load', 'kickstart', 'enable', 'submit', 'start'])
