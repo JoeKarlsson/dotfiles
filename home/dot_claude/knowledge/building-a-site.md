@@ -53,6 +53,7 @@ Run all of them on the built site (and on the live URL once deployed, for the on
 | `motion-reviewer` agent | the 36 motion rules, reduced motion (skip if the site has no motion) |
 | `web-standards-reviewer` agent, full mode | HTML, CSS, accessibility, security headers, native widgets |
 | `performance-reviewer` agent, full mode | Core Web Vitals on phone and desktop, WebKit crash run, page weight, caching; re-architecture calls (live URL + repo) |
+| `dataviz-reviewer` agent | every chart, data table, diagram and animated figure: honest framing, numbers against the data, n and spread, the screenshot test, contrast, phones, alt text (skip if the site has none) |
 | `security-reviewer` agent | secrets, XSS, headers, exposed files; the `security-audit` skill (quick profile) before first launch or once it has a backend |
 | `agent-readiness-reviewer` agent | AI crawlers, AI search and browser agents (live URL) |
 | `seo-audit` skill | technical and on-page SEO |

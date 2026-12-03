@@ -170,6 +170,7 @@ Joe works on a 4K ultra-wide. A layout that only looked right at 1280px fails th
 - Run the `design-reviewer` agent (`~/.claude/agents/design-reviewer.md`) on every page type before launch: it covers the UX laws (`ux-laws.md`), the slop rules and this checklist's phone, big-screen and accessibility items with measurements, and turns up what a single-page review misses. Turn each of its measurable findings (tap targets, header position, overflow) into an e2e assertion so it stays fixed; the joekarlsson.com tap-target test caught a 42px contents link the same day it was added.
 - Screen reader pass with VoiceOver on the main flow (iPhone and Mac)
 - Alt text that says what the image means, `alt=""` on decoration; canvases and charts get a text description or a table
+- Charts, data tables, diagrams and animated figures: run the `dataviz-reviewer` agent (`~/.claude/agents/dataviz-reviewer.md`, standard in [dataviz-sources](dataviz-sources.md)) on each page that has one. It checks every number against the data, the framing a skeptical reader will attack, contrast, phone layouts and alt text. Fix its High and Medium findings before launch, and again whenever a figure changes.
 - Body text contrast at least 4.5:1, large text and UI parts at least 3:1, in every theme
 - Zoom to 200% and reflow at 320px without losing content
 - `prefers-reduced-motion` stops ambient animation; nothing flashes
