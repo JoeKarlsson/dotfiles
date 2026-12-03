@@ -4,6 +4,7 @@ import { registerAgentWaiting } from './agent-waiting'
 import { BLOG_COMMAND, registerBlogCheck } from './blog-check'
 import { registerCdataMarkdown } from './cdata-markdown'
 import { registerChromeErrors } from './chrome-errors'
+import { registerClaudeMdGuard } from './claude-md-guard'
 import { registerCommitFormat } from './commit-format'
 import { registerDecisions, resendDecisions } from './decisions'
 import { registerDesignCheck } from './design-check'
@@ -56,6 +57,7 @@ export const register: Register = on => {
   registerLintConfig(on)
   registerHomeClutter(on)
   registerNoScheduledJobs(on)
+  registerClaudeMdGuard(on)
   registerCdataMarkdown(on)
   registerChromeErrors(on)
   registerWorktreeRefusal(on)
