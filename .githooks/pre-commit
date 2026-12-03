@@ -50,4 +50,11 @@ if git diff --cached --name-only | grep -qE '(^|/)(executable_worktree-include|t
         exit 1
     fi
 fi
+if git diff --cached --name-only | grep -qE '^(home/dot_zshrc|tests/test_claude_worktree_launch\.sh)$'; then
+    if ! out=$(bash tests/test_claude_worktree_launch.sh 2>&1); then
+        echo "$out"
+        echo "[pre-commit] claude launcher tests failed, commit blocked (override with: git commit --no-verify)"
+        exit 1
+    fi
+fi
 exit 0

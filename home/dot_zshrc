@@ -75,6 +75,31 @@ alias skills="cd ~/claude-skills"
 # Plain `claude` uses ~/.claude (work login); this is the separate personal login.
 alias claude-personal='CLAUDE_CONFIG_DIR="$HOME/.claude-personal" claude'
 
+# A session started in a repo's main checkout gets its own worktree from the start (`-w`,
+# unnamed, so a clean one removes itself on exit). Started there, sessions shared one index
+# and got moved into a worktree mid-task by the parallel-sessions guard (Joe, 2026-12-03:
+# "you're supposed to use your own work tree from the start"). Subcommands, -p, resume,
+# an explicit -w and a shell already inside a worktree pass through. Bypass: command claude
+claude() {
+  local arg
+  case ${1:-} in (agents|attach|auth|auto-mode|doctor|gateway|import|install|logs|mcp|plugin|purge|respawn|rm|setup-token|stop|ultrareview|update)
+    command claude "$@"; return ;;
+  esac
+  for arg in "$@"; do
+    case $arg in (-w|--worktree|--worktree=*|-p|--print|-c|--continue|-r|--resume|--resume=*|-h|--help|-v|--version)
+      command claude "$@"; return ;;
+    esac
+  done
+  local git_dir common_dir
+  git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null) || { command claude "$@"; return; }
+  common_dir=$(git rev-parse --path-format=absolute --git-common-dir)
+  if [[ "$git_dir" == "$common_dir" && "$(git rev-parse --is-bare-repository)" == false ]]; then
+    command claude -w "$@"
+  else
+    command claude "$@"
+  fi
+}
+
 alias ..='cd ../'
 alias ...='cd ../../'
 alias ~="cd ~"
