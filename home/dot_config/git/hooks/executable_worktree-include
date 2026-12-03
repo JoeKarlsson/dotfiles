@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Global post-checkout hook (hook.worktree-include in ~/.gitconfig; runs beside each repo's
 # own hooks). Claude Code copies a repo's .worktreeinclude files only into worktrees it
-# creates; a plain `git worktree add` got none, and on 2026-12-03 a claude-skills health
-# check run from such a worktree sent Home Assistant an empty token. git runs post-checkout
+# creates; a plain `git worktree add` got none, so scripts run from one went out without
+# their credentials (2026-12-03). git runs post-checkout
 # after `worktree add` with an all-zero previous HEAD: copy the files from the main
 # checkout then, never overwriting. Tests: tests/test_worktree_include.sh
 set -euo pipefail
