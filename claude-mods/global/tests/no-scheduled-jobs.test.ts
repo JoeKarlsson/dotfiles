@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { schedulingAction, writesLaunchdJob } from '../hooks/no-scheduled-jobs'
+import { SCHEDULING, schedulingAction, writesLaunchdJob } from '../hooks/no-scheduled-jobs'
 
 test('no scheduled jobs: what sets up a scheduled or background job', async () => {
   // The commands that installed the bechdel-test backup job on 2026-12-03
@@ -29,4 +29,9 @@ test('no scheduled jobs: what passes', async () => {
   expect(schedulingAction('git log --format=%s && echo launchctl bootstrap')).toBe(null)
   expect(writesLaunchdJob('/Users/j/Library/LaunchAgents/x.plist')).toBe(true)
   expect(writesLaunchdJob('/Users/j/dotfiles/ops/x.plist')).toBe(false)
+})
+
+test('no scheduled jobs: prompts that get the automation note', async () => {
+  for (const p of ['Okay, yeah, you can automate it', 'schedule a nightly backup', 'run it every week', 'set up a cron job']) expect(SCHEDULING.test(p)).toBe(true)
+  for (const p of ['fix the deploy pipeline', 'clean everything up', 'what is in that work tree']) expect(SCHEDULING.test(p)).toBe(false)
 })

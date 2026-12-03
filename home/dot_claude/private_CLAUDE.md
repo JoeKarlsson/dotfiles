@@ -30,7 +30,6 @@
 ## Code design
 
 - Build only what was asked: no speculative options or abstractions.
-- A repo's automation runs in its CI or deploy pipeline, or it stays a command I run. Never set up or suggest a scheduled job or constant background process for it (launchd, cron, a homelab service) unless there's a very good justification I agree to first. **Scope:** recurring work for repos and their data; not one-off commands, CI workflows, or services the homelab already runs.
 - The task's commit traces to the request; cleanups go in separate commits.
 - Before writing new code, reuse in this order: what the codebase already has, the standard library or a platform feature, an installed dependency. Never add a dependency for a few lines.
 - Bug fix: find every caller of the function you touch, then fix the root cause once in the shared code.

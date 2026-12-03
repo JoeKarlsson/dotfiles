@@ -37,6 +37,15 @@ export function schedulingAction(command: string): string | null {
   return null
 }
 
+// A prompt about automating or scheduling repo work gets the rule before anything is proposed (2026-12-03:
+// a session suggested a homelab job after Joe said no). Kept out of CLAUDE.md, which every session loads.
+export const SCHEDULING = /\b(automat\w*|schedul\w*|cron\w*|launchd|background (jobs?|process\w*|tasks?)|recurring|nightly|(every|each) (day|night|week|hour|morning))\b/i
+
+export const schedulingNote =
+  "Automation (global mod): a repo's automation runs in its CI or deploy pipeline, or stays a command Joe runs. " +
+  'Never set up or suggest a scheduled job or constant background process for it (launchd, cron, a homelab service) ' +
+  'without a very good justification Joe agrees to first. Joe: "That\'s a crazy pick for you to like decide to do."'
+
 export const writesLaunchdJob = (path: string) => LAUNCHD_DIR.test(path)
 
 const HOME_OF = /^(\/Users\/[^/]+)(?=\/|$)/
