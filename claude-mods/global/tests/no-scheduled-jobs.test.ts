@@ -1,0 +1,32 @@
+import { expect, test } from 'claude-code/testing'
+
+import { schedulingAction, writesLaunchdJob } from '../hooks/no-scheduled-jobs'
+
+test('no scheduled jobs: what sets up a scheduled or background job', async () => {
+  // The commands that installed the bechdel-test backup job on 2026-12-03
+  expect(schedulingAction('launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.joekarlsson.bechdel-backup.plist')).toContain('launchctl bootstrap')
+  expect(schedulingAction('chmod +x x && launchctl kickstart gui/501/io.joekarlsson.bechdel-backup && echo started')).toContain('kickstart')
+  expect(schedulingAction('launchctl load -w ~/Library/LaunchAgents/x.plist')).toContain('load')
+  expect(schedulingAction('cp ops/com.x.plist ~/Library/LaunchAgents/')).toBe('install a launchd job')
+  expect(schedulingAction('cat > ~/Library/LaunchAgents/x.plist <<EOF')).toBe('install a launchd job')
+  expect(schedulingAction('crontab -e')).toBe('change the crontab')
+  expect(schedulingAction('echo "0 3 * * * x" | crontab -')).toBe('change the crontab')
+  expect(schedulingAction('brew services start syncthing')).toContain('brew services start')
+  expect(schedulingAction('nohup ./server &')).toContain('nohup')
+  expect(schedulingAction('sudo launchctl bootstrap system /Library/LaunchDaemons/x.plist')).toContain('bootstrap')
+})
+
+test('no scheduled jobs: what passes', async () => {
+  // Removing and inspecting jobs, installing programs, and anything sent to another host
+  expect(schedulingAction('launchctl bootout gui/501/io.joekarlsson.bechdel-backup')).toBe(null)
+  expect(schedulingAction('launchctl print gui/501/x | grep state')).toBe(null)
+  expect(schedulingAction('launchctl list')).toBe(null)
+  expect(schedulingAction('crontab -l')).toBe(null)
+  expect(schedulingAction('ls ~/Library/LaunchAgents && cat ~/Library/LaunchAgents/x.plist')).toBe(null)
+  expect(schedulingAction('rm -f ~/Library/LaunchAgents/x.plist')).toBe(null)
+  expect(schedulingAction('brew install zizmor && brew services list')).toBe(null)
+  expect(schedulingAction('ssh root@192.168.0.216 "crontab -l; systemctl enable --now x"')).toBe(null)
+  expect(schedulingAction('git log --format=%s && echo launchctl bootstrap')).toBe(null)
+  expect(writesLaunchdJob('/Users/j/Library/LaunchAgents/x.plist')).toBe(true)
+  expect(writesLaunchdJob('/Users/j/dotfiles/ops/x.plist')).toBe(false)
+})
