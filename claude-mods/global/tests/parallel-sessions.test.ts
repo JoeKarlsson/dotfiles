@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { inMain, parseWorktrees } from '../hooks/git'
-import { buildDirectory, commitDirectory, worktreeHow, writeDirectory } from '../hooks/parallel-sessions'
+import { buildDirectory, commitDirectory, pushDirectory, worktreeHow, writeDirectory } from '../hooks/parallel-sessions'
 
 test('every commit is caught, with or without -- <paths>', async () => {
   expect(commitDirectory('git commit -m "fix: X"')).toBe(null)
@@ -129,4 +129,34 @@ test('a shell command that changes files counts as an edit in the directory it c
   // the cd before the first write counts, and an unreadable one fails open
   expect(writeDirectory('cd /a && ls; cd /b && touch x')).toBe('/b')
   expect(writeDirectory('cd "$W" && touch x')).toBe(undefined)
+})
+
+test("a worktree's push that carries commits held unpushed on the main checkout is refused (2026-12-02)", async ($, on) => {
+  const W = '/r/.claude/worktrees/w'
+  let pushing = 'b1\nh2\nh1\n' // the worktree started from local main, so it carries h1 and h2
+  on('session.id', async () => ({ value: 'me' }) as never)
+  on('session.cwd', async () => ({ value: W }) as never)
+  on('env.get', async () => ({ value: '/Users/j' }) as never)
+  on('fs.exists', async () => ({ value: true }) as never)
+  on('fs.stat', async () => ({ value: { kind: 'dir' } }) as never)
+  on('fs.list', async () => ({ value: [] }) as never)
+  on('process.run', async (_$, e) => {
+    const argv = (e as { argv: string[] }).argv
+    const out = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '' } }) as never
+    if (argv.includes('worktree')) return out(`worktree /r\nHEAD h2\nbranch refs/heads/main\n\nworktree ${W}\nHEAD b1\nbranch refs/heads/w\n`)
+    if (argv.includes('rev-parse')) return out('origin/main\n')
+    if (argv[2] === '/r') return out('h2 h2s feat: round 4\nh1 h1s chore: DECISIONS\n')
+    return out(pushing)
+  })
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: 'ok' }) as never)
+  const ran = (await $.tool.call({ tool: 'Bash', command: 'git push origin HEAD:main' } as never)) as { deny?: string }
+  expect(ran.deny).toContain('carries 2 commit(s)')
+  expect(ran.deny).toContain('h2s feat: round 4; h1s chore: DECISIONS')
+  expect(ran.deny).toContain(`git -C ${W} rebase --onto origin/main h2s`)
+
+  pushing = 'b1\n' // rebased onto origin/main: only its own commit
+  const rebased = (await $.tool.call({ tool: 'Bash', command: 'git push origin HEAD:main' } as never)) as { deny?: string }
+  expect(rebased.deny).toBe(undefined)
+  expect(pushDirectory('git -C /x push -q origin HEAD:main')).toBe('/x')
+  expect(pushDirectory('git log --grep push')).toBe(undefined)
 })

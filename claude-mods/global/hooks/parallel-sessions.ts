@@ -1,7 +1,7 @@
 import type { EngineInterface, On } from 'claude-code'
 
 import { toastFailure } from './failure'
-import { checkout, inMain } from './git'
+import { checkout, git, inMain } from './git'
 import type { Checkout } from './git'
 
 // ~/.claude/knowledge/worktree-workflow.md: sessions in one
@@ -54,10 +54,15 @@ async function recordTouch($: EngineInterface, main: string) {
 // its `-C <dir>`, else null for the session's cwd. Returns undefined when the
 // command makes no commit, or when that directory hides behind a `$var` or
 // backtick and can't be read from the text (fail open).
-export function commitDirectory(command: string): string | null | undefined {
+export const commitDirectory = (command: string) => gitDirectory(command, 'commit')
+/** The directory a `git push` runs in, the same way */
+export const pushDirectory = (command: string) => gitDirectory(command, 'push')
+
+function gitDirectory(command: string, subcommand: string): string | null | undefined {
   // separators inside quotes (a commit message's "a; b") don't end the command; same length keeps indices valid
   const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => q.replace(/[;&|\n]/g, ' '))
-  for (const m of unquoted.matchAll(/\bgit\b((?:\s+-C\s+\S+|\s+-c\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+commit\b/g)) {
+  const pattern = new RegExp(String.raw`\bgit\b((?:\s+-C\s+\S+|\s+-c\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+${subcommand}\b`, 'g')
+  for (const m of unquoted.matchAll(pattern)) {
     const cd = [...command.slice(0, m.index).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]
     const c = /-C\s+(\S+)/.exec(m[1] ?? '')?.[1]
     const parts = [cd, c].filter((p): p is string => !!p).map(p => p.replace(/^['"]|['"]$/g, ''))
@@ -200,6 +205,37 @@ async function shellDenial($: EngineInterface, command: string): Promise<string 
   )
 }
 
+// A push from a worktree that carries commits sitting unpushed on the main checkout's branch carries another
+// session's held work: on 2026-12-02 a worktree made from babel-strip-site's local main pushed the numbers
+// session's round-4 commits, which were waiting on Joe's go. HEAD stands for what's pushed.
+async function heldPushDenial($: EngineInterface, command: string): Promise<string | null> {
+  const dir = pushDirectory(command)
+  if (dir === undefined) return null
+  const cwd = await $.session.cwd()
+  const abs = dir === null ? cwd : dir.replace(/^~(?=\/|$)/, (await $.env.get('HOME')) ?? '~')
+  const where = abs.startsWith('/') ? abs : `${cwd}/${abs}`
+  const co = await checkout($, where)
+  if (!co || inMain(where, co)) return null
+  const upstream = await git($, co.main, 'rev-parse', '--abbrev-ref', '@{upstream}').catch(toastFailure($, `git rev-parse in ${co.main}`))
+  if (upstream?.exitCode !== 0) return null // a main checkout with no upstream holds nothing unpushed
+  const range = `${upstream.stdout.trim()}..HEAD`
+  const [held, pushing] = await Promise.all([
+    git($, co.main, 'log', '--format=%H %h %s', range),
+    git($, where, 'log', '--format=%H', range),
+  ]).catch(toastFailure($, `git log in ${co.main}`)) ?? []
+  if (held?.exitCode !== 0 || pushing?.exitCode !== 0) return null
+  const ours = new Set(pushing.stdout.split('\n').filter(Boolean))
+  const carried = held.stdout.split('\n').filter(l => ours.has(l.split(' ')[0] ?? ''))
+  if (carried.length === 0) return null
+  return (
+    `This push carries ${carried.length} commit(s) that sit unpushed on ${co.main}'s branch, work another session ` +
+    `may be holding for Joe's go: ${carried.map(l => l.split(' ').slice(1).join(' ')).join('; ')}. Your branch ` +
+    `started from local main instead of ${upstream.stdout.trim()}. Drop them with \`git -C ${where} rebase --onto ` +
+    `${upstream.stdout.trim()} ${carried[0]?.split(' ')[1]}\` (then check the log), or, if they're yours, push them ` +
+    `from ${co.main} first (~/.claude/knowledge/worktree-workflow.md).`
+  )
+}
+
 // The status line part: whom this session's checkout is shared with, if anyone.
 export async function sharedLabel($: EngineInterface, cwd: string): Promise<string | null> {
   const co = await checkout($, cwd)
@@ -209,7 +245,7 @@ export async function sharedLabel($: EngineInterface, cwd: string): Promise<stri
 
 export function registerParallelSessions(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    const denial = await shellDenial($, e.command)
+    const denial = (await shellDenial($, e.command)) ?? (await heldPushDenial($, e.command))
     return denial ? { deny: denial } : next(e)
   })
 
