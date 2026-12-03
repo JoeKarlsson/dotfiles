@@ -130,8 +130,8 @@ test('a shell command that changes files counts as an edit in the directory it c
   expect(writeDirectory('cd /a && ls; cd /b && touch x')).toBe('/b')
   expect(writeDirectory('cd "$W" && touch x')).toBe(undefined)
   // with no cd, an absolute path writes where it points: 2026-12-03, a new worktree's symlink was refused as a cwd edit
-  expect(writeDirectory('git -C /d worktree add -q /d/.claude/worktrees/x -b x origin/main && ln -s /d/m /d/.claude/worktrees/x/m')).toBe(undefined)
-  expect(writeDirectory('ln -s /d/m /d/.claude/worktrees/x/m')).toBe(undefined)
+  expect(writeDirectory('git -C /d worktree add -q /d/.claude/worktrees/x -b x origin/main && ln -s /d/m /d/.claude/worktrees/x/m')).toBe('/d/.claude/worktrees/x/m')
+  expect(writeDirectory('ln -s /d/m /d/.claude/worktrees/x/m')).toBe('/d/.claude/worktrees/x/m')
   expect(writeDirectory('sed -i "" s/a/b/ src/x.css')).toBe(null)
 })
 
@@ -163,4 +163,15 @@ test("a worktree's push that carries commits held unpushed on the main checkout 
   expect(rebased.deny).toBe(undefined)
   expect(pushDirectory('git -C /x push -q origin HEAD:main')).toBe('/x')
   expect(pushDirectory('git log --grep push')).toBe(undefined)
+})
+
+test('a file command with spelled-out absolute targets writes where they are, not in the cwd (2026-12-02)', async () => {
+  // the scratchpad cleanup refused from inside a shared repo
+  expect(writeDirectory('rm -rf /private/tmp/c/scratch/pushguard /private/tmp/c/scratch/ps.bak; git -C ~/d status')).toBe('/private/tmp/c/scratch')
+  expect(writeDirectory('cp /tmp/a.ts /Users/j/repo/src/a.ts')).toBe('/Users/j/repo/src/a.ts')
+  // relative or quoted targets are the cwd's; targets far apart, or a later write, fail open like any absolute path
+  expect(writeDirectory('rm -rf out')).toBe(null)
+  expect(writeDirectory('rm "/private/tmp/c/x"')).toBe(null)
+  expect(writeDirectory('rm /private/tmp/c/x /Users/j/repo/y')).toBe(undefined)
+  expect(writeDirectory("rm /private/tmp/c/x && sed -i '' s/a/b/ src/a.ts")).toBe(undefined)
 })

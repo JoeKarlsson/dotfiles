@@ -111,9 +111,29 @@ export function writeDirectory(command: string): string | null | undefined {
   const cd = [...command.slice(0, Math.min(...at)).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]?.replace(/^['"]|['"]$/g, '')
   if (cd && /[$`]/.test(cd)) return undefined
   if (cd) return cd
+  const target = fileCommandTarget(command.slice(Math.min(...at)))
+  if (target) return target
   // no cd: a command naming an absolute path may write anywhere, which the text can't tell, so it fails open
   // (2026-12-03: `ln -s` into a new worktree was refused as an edit of the session's cwd)
   return /(?:^|\s)[~/]/.test(unquoted) ? undefined : null
+}
+
+// Where a cp/mv/rm/... with spelled-out absolute paths writes, so `rm -rf /tmp/x` from inside a shared repo isn't
+// taken as a write there (2026-12-02: a scratchpad cleanup was refused that way). The common folder of every target
+// (cp, mv and ln: the destination); null when a target is relative or quoted, they share no folder deeper than
+// /a/b, or anything after the command writes too.
+export function fileCommandTarget(write: string): string | null {
+  const m = /^[;&|(\n\s]*(cp|mv|rm|rmdir|mkdir|touch|ln)\s+([^;&|)\n]*)/.exec(write)
+  if (!m) return null
+  const rest = write.slice(m[0].length)
+  if (SHELL_WRITE.test(rest) || PYTHON_WRITE.test(rest)) return null
+  const paths = (m[2] ?? '').split(/\s+/).filter(a => a && !a.startsWith('-'))
+  const targets = /^(?:cp|mv|ln)$/.test(m[1] ?? '') ? paths.slice(-1) : paths
+  if (targets.length === 0 || !targets.every(p => /^[/~]/.test(p) && !/[$`*]/.test(p))) return null
+  const first = (targets[0] ?? '').split('/')
+  let shared = 0
+  while (shared < first.length && targets.every(p => p.split('/')[shared] === first[shared])) shared++
+  return shared > 3 ? first.slice(0, shared).join('/') : null
 }
 
 /** Other live interactive sessions on this machine, optionally only those whose record passes keep. */
