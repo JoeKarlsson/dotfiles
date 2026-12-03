@@ -26,6 +26,7 @@ import { notifyUnpushedAtEnd, unpushedLabel, unpushedUnderAnswer } from './unpus
 import { registerVerification } from './verification'
 import { registerWordGuard } from './word-guard'
 import { registerWorktreeRefusal } from './worktree-refusal'
+import { registerGhWatch } from './gh-watch'
 import { registerZshPath } from './zsh-path'
 
 // Guards fail open on purpose: a hook that throws is skipped, so a bug here lets
@@ -40,6 +41,7 @@ async function updateStatus($: EngineInterface) {
 export const register: Register = on => {
   registerParallelSessions(on)
   registerCommitFormat(on)
+  registerGhWatch(on)
   registerZshPath(on)
   registerPytestWorkers(on)
   registerKeystrokeGuard(on)

@@ -8,6 +8,7 @@ of mod folders in settings never changes.
 
 | Feature | File | What it does |
 |---------|------|--------------|
+| GitHub watch | `gh-watch.ts` | Refuses `gh run watch` polling faster than every 30 s (its default is 3 s): watchers in several sessions used up the account's API limit, and every gh call then failed with 403 (2026-12-03) |
 | Parallel sessions | `parallel-sessions.ts` | While another live session is in a repo's main checkout (or edited it in the last 30 minutes): refuses edits there, by Edit/Write or by a shell command that changes files (gitignored files exempt), every `git commit`, and builds and test runs that write `dist/` or test output. Also refuses a push from a worktree that carries commits sitting unpushed on the main checkout's branch (another session's held work) |
 | Pytest workers | `pytest-workers.ts` | While another live session runs on the machine, refuses a pytest run that would start more than 6 xdist workers, from `-n` or the repo's `addopts` (one memory-hungry test on all 18 cores filled swap and froze every session, 2026-12-01) |
 | Commit format | `commit-format.ts` | Refuses `git commit -m` unless the subject is `feat:`/`fix:`/`chore:` plus an uppercase summary (git's own Merge/Revert subjects pass) |
