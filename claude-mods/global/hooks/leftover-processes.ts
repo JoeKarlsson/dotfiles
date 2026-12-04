@@ -1,0 +1,92 @@
+import type { EngineInterface, On } from 'claude-code'
+
+import { toastFailure } from './failure'
+
+// Joe (2026-12-04): "That's totally unacceptable to leave something running like that all day long."
+// A forked agent's `until gh run list ...` CI watchers sat in background shells for about five hours,
+// and preview servers started with `(npx astro preview &)` outlived the task because
+// `pkill -f 'astro preview'` never matched `astro.mjs preview`. So when a main-loop turn ends,
+// one `ps` finds what this session left running and the finish check asks for it to be stopped.
+
+// A background shell (run_in_background, an agent's watcher) that has run this long is stuck or forgotten
+export const STUCK_SHELL_SECONDS = 30 * 60
+
+// $PPID of the probe's shell is this Claude process; $$ is the probe's own shell. The full ps is
+// over 200 KB, which the Bash tool saves to a file instead of returning, so awk keeps only the rows
+// leftovers() can flag: children of this Claude, and detached processes outside their own group.
+export const PROBE =
+  'echo "probe $PPID $$"; ps -axo pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1)\''
+
+export type Proc = { pid: number; ppid: number; pgid: number; age: number; start: number; command: string }
+
+/** Seconds in a ps etime: [[dd-]hh:]mm:ss */
+export function etimeSeconds(etime: string): number {
+  const [days, clock] = etime.includes('-') ? etime.split('-') : ['0', etime]
+  return Number(days) * 86400 + clock!.split(':').reduce((sum, part) => sum * 60 + Number(part), 0)
+}
+
+export function parseProbe(text: string): { claude: number; probe: number; procs: Proc[] } | null {
+  const head = /^probe (\d+) (\d+)$/m.exec(text)
+  if (!head) return null
+  const procs: Proc[] = []
+  // pid ppid pgid etime, then lstart's five words ("Fri Dec  4 16:27:41 2026"), then the command
+  const row = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\S+\s+\S+\s+\d+\s+[\d:]+\s+\d{4})\s+(.*)$/
+  for (const line of text.split('\n')) {
+    const m = row.exec(line)
+    if (!m) continue
+    procs.push({ pid: +m[1]!, ppid: +m[2]!, pgid: +m[3]!, age: etimeSeconds(m[4]!), start: Date.parse(m[5]!), command: m[6]! })
+  }
+  return { claude: +head[1]!, probe: +head[2]!, procs }
+}
+
+/**
+ * What this session left running: background shells under this Claude process that have run past
+ * STUCK_SHELL_SECONDS, and detached processes (parent 1, still in the group of the shell that started
+ * them, so not a daemon or an app, which lead their own group) that began while one of its shell calls ran.
+ */
+export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, windows: [number, number][]): Proc[] {
+  const mine = (p: Proc) => p.pid !== probe.probe && p.ppid !== probe.probe
+  const stuckShell = (p: Proc) => p.ppid === probe.claude && /shell-snapshots/.test(p.command) && p.age >= STUCK_SHELL_SECONDS
+  // lstart has whole seconds
+  const detached = (p: Proc) => p.ppid === 1 && p.pgid !== p.pid && windows.some(([from, to]) => p.start >= from - 1000 && p.start <= to + 1000)
+  return probe.procs.filter(p => mine(p) && (stuckShell(p) || detached(p)))
+}
+
+export const leftoverNote = (procs: Proc[]) =>
+  'Before you report this done (global mod, leftover processes: Joe 2026-12-04, "unacceptable to leave something running ' +
+  'like that all day long"): this session left these running:\n' +
+  procs.slice(0, 10).map(p => `- PID ${p.pid}, running ${Math.round(p.age / 60)} min: ${p.command.slice(0, 160)}`).join('\n') +
+  '\nStop each one now (`kill <PID>`; TaskStop for a background task or a finished agent), then check they are gone. ' +
+  'Keep one only if Joe asked for it to keep running, and say which and why in your answer.'
+
+const windows: [number, number][] = []
+const noted = new Set<string>()
+export function resetLeftovers() {
+  windows.length = 0
+  noted.clear()
+}
+
+/** The note for the turn-end follow-up, once per leftover process; undefined when nothing is left */
+export async function takeLeftoverNote($: EngineInterface): Promise<string | undefined> {
+  const ran = await $.tool.call({ tool: 'Bash', command: PROBE, description: 'List processes this session left running' } as never)
+    .catch(toastFailure($, 'The leftover-process check'))
+  if (!ran) return undefined
+  const text = (ran as { text?: string }).text ?? ''
+  const probe = parseProbe(text)
+  if (!probe) {
+    $.ui.toast(`The leftover-process check failed: no "probe" line in the ps output (${text.slice(0, 80)})`)
+    return undefined
+  }
+  const fresh = leftovers(probe, windows).filter(p => !noted.has(`${p.pid}@${p.start}`))
+  for (const p of fresh) noted.add(`${p.pid}@${p.start}`)
+  return fresh.length ? leftoverNote(fresh) : undefined
+}
+
+export function registerLeftovers(on: On) {
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const from = Date.now()
+    const ran = await next(e)
+    windows.push([from, Date.now()])
+    return ran
+  })
+}

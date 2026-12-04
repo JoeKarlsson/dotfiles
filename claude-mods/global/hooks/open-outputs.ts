@@ -1,6 +1,7 @@
 import type { EngineInterface, On, PromptSubmitInput } from 'claude-code'
 
 import { takeFinishNote } from './finish-check'
+import { takeLeftoverNote } from './leftover-processes'
 import { takeSubagentNote } from './verification'
 
 // Memory `feedback-open-outputs-for-joe`: open any page, image, video or doc made
@@ -75,7 +76,9 @@ export async function followUpAtTurnEnd($: EngineInterface, reason: string, answ
   followingUp = false
   // The follow-up's own turn ends without another one, as stop_hook_active did.
   if (wasFollowUp || reason !== 'answer') return
-  const notes = [pending.length ? openNote(pending) : undefined, takeSubagentNote(), takeFinishNote(answer)].filter((n): n is string => !!n)
+  const notes = [pending.length ? openNote(pending) : undefined, takeSubagentNote(), await takeLeftoverNote($), takeFinishNote(answer)].filter(
+    (n): n is string => !!n,
+  )
   pending = []
   if (!notes.length) return
   followingUp = true

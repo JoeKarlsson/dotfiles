@@ -17,6 +17,7 @@ import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { resetHandoffNote, withHandoffInstructions, withHandoffNote } from './handoff-compact'
 import { registerHomeClutter } from './home-clutter'
 import { registerHooksPath } from './hooks-path'
+import { registerLeftovers } from './leftover-processes'
 import { registerLintConfig } from './lint-config'
 import { registerMainSync } from './main-sync'
 import { registerKeystrokeGuard } from './keystroke-guard'
@@ -82,6 +83,7 @@ export const register: Register = on => {
   registerOutboundText(on)
   registerVerification(on)
   registerFinishCheck(on)
+  registerLeftovers(on)
   registerAgentWaiting(on)
   registerMainSync(on)
 

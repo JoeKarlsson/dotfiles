@@ -1,0 +1,39 @@
+import { expect, test } from 'claude-code/testing'
+
+import { etimeSeconds, leftoverNote, leftovers, parseProbe } from '../hooks/leftover-processes'
+
+// Real rows from `ps -axo pid=,ppid=,pgid=,etime=,lstart=,command=` on Joe's Mac, 2026-12-04; this Claude is 91090
+const probeOutput = `probe 91090 35279
+    1     0     1 02-08:03:53 Wed Dec  2 08:25:40 2026     /sbin/launchd
+35282     1 35279       00:01 Fri Dec  4 16:29:32 2026     sleep 302
+42826     1 42826    06:04:46 Fri Dec  4 10:24:47 2026     /Applications/Firefox.app/Contents/MacOS/firefox
+91901 91090 91901    01:00:28 Fri Dec  4 15:29:05 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'until gh run list ...'
+29881 91090 29881       01:21 Fri Dec  4 16:28:12 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'npm run build'
+55555 93122 55555    02:00:00 Fri Dec  4 14:29:05 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'another session'
+35279 91090 35279       00:01 Fri Dec  4 16:29:32 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'the probe'
+`
+
+test('leftover processes: ps elapsed times read as seconds', async () => {
+  expect(etimeSeconds('00:01')).toBe(1)
+  expect(etimeSeconds('01:00:28')).toBe(3628)
+  expect(etimeSeconds('02-08:03:53')).toBe(2 * 86400 + 8 * 3600 + 3 * 60 + 53)
+})
+
+test('leftover processes: a detached server from a shell call and a stuck background shell are flagged; daemons, apps, fresh shells and other sessions are not', async () => {
+  const probe = parseProbe(probeOutput)!
+  expect(probe.claude).toBe(91090)
+  const callRan: [number, number][] = [[Date.parse('Fri Dec  4 16:29:31 2026'), Date.parse('Fri Dec  4 16:29:33 2026')]]
+  expect(leftovers(probe, callRan).map(p => p.pid).sort()).toEqual([35282, 91901])
+  // Started outside every shell call of this session: another session's
+  expect(leftovers(probe, []).map(p => p.pid)).toEqual([91901])
+})
+
+test('leftover processes: the note names each process and says to stop it', async () => {
+  const note = leftoverNote(parseProbe(probeOutput)!.procs.filter(p => p.pid === 35282))
+  expect(note).toContain('PID 35282')
+  expect(note).toContain('kill <PID>')
+})
+
+test('leftover processes: output without the probe line is not read as "nothing running"', async () => {
+  expect(parseProbe('ps: illegal option')).toBe(null)
+})
