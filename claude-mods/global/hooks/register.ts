@@ -124,6 +124,7 @@ export const register: Register = on => {
     if (e.agentId !== undefined) return next(e)
     const compacted = await next(withHandoffInstructions(e))
     resendDecisions()
+    resetHandoffNote()
     return compacted
   })
 

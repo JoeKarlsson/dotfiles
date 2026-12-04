@@ -22,8 +22,10 @@ test("a compaction is told to keep the handoff's sections, after Joe's own instr
   expect(told).toBeUndefined()
 })
 
-test('a filling context points the main loop at the handoff skill once, never a subagent', async ($, on) => {
+test('a filling context points the main loop at the handoff skill once per fill, never a subagent', async ($, on) => {
   let percent = 40
+  const messages = [{ role: 'user' as const, text: 'the summary', toolUses: [] }]
+  on('session.compact', async () => ({ messages }))
   on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
   on('session.usage', async () => ({ value: { startedAt: 0, context: { tokens: percent * 1000, window: 100_000, percent }, rateLimits: {}, cost: {} } }) as never)
   on('tool.call', { tool: 'Bash' }, async () => ({ result: { content: [], isError: false }, isError: false, text: '' }) as never)
@@ -34,4 +36,7 @@ test('a filling context points the main loop at the handoff skill once, never a 
   expect(await run('a1')).toBe('')
   expect(await run()).toContain('handoff skill')
   expect(await run()).toBe('')
+
+  await $.session.compact({ trigger: 'auto', messages } as never)
+  expect(await run()).toContain('handoff skill')
 })
