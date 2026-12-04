@@ -1,6 +1,6 @@
 ---
 type: Concept
-description: How to write the README for one of Joe's GitHub project repos (art pieces, games, web toys and tools): the artist statement adapted from the works page up top, then a normal developer README
+description: "How to write the README for one of Joe's GitHub project repos (art pieces, games, web toys and tools): the artist statement adapted from the works page up top, then a normal developer README"
 ---
 # Project READMEs
 

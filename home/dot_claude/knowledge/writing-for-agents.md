@@ -1,6 +1,6 @@
 ---
 type: Concept
-description: Read before writing or editing anything an agent reads (a skill, a CLAUDE.md, an agent, a slash command, a knowledge concept, a memory, a hook's note): trigger-first pointers wired to a hook, context vs cognitive load, steps vs disclosed reference, checkable done-conditions, leading words, positive targets over bans, a check instead of a prose rule for mechanical mistakes, and pruning no-ops and duplicates
+description: "Read before writing or editing anything an agent reads (a skill, a CLAUDE.md, an agent, a slash command, a knowledge concept, a memory, a hook's note): trigger-first pointers wired to a hook, context vs cognitive load, steps vs disclosed reference, checkable done-conditions, leading words, positive targets over bans, a check instead of a prose rule for mechanical mistakes, and pruning no-ops and duplicates"
 ---
 # Writing for agents
 

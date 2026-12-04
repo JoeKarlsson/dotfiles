@@ -1,6 +1,6 @@
 ---
 type: Concept
-description: Read before writing or auditing code comments in any repo, or running /delete-comment: the four comment categories (tautology, stale, excuse, decision record) and what to do with each, the banned excuse phrases the hook and linters catch, why decision records stay next to the code instead of moving to an ADR, how each repo enforces it (native lint rule plus a ratchet), and the uncommented shortcuts a comment grep misses
+description: "Read before writing or auditing code comments in any repo, or running /delete-comment: the four comment categories (tautology, stale, excuse, decision record) and what to do with each, the banned excuse phrases the hook and linters catch, why decision records stay next to the code instead of moving to an ADR, how each repo enforces it (native lint rule plus a ratchet), and the uncommented shortcuts a comment grep misses"
 ---
 # Excuse comments
 

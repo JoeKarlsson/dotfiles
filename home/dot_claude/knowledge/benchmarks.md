@@ -1,6 +1,6 @@
 ---
 type: Concept
-description: Read before reporting, or acting on, a number you measured (X is faster or slower than Y, a speedup, a latency, a model or tool comparison): the four checks a number must pass, and how to report it
+description: "Read before reporting, or acting on, a number you measured (X is faster or slower than Y, a speedup, a latency, a model or tool comparison): the four checks a number must pass, and how to report it"
 ---
 # Vetting a measured number
 
