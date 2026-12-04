@@ -2,15 +2,25 @@ import type { On } from 'claude-code'
 
 // Context audit 2026-11-25: worktree subagents re-ran the same refused write 13 to 17 times
 // (joekarlsson.com agent-a63979ad: 17). The refusal never changes on retry, so the first one
-// gets told what works instead.
-const REFUSAL = /This session is isolated in the worktree (\S+?),/
+// gets told what works instead. A week of transcripts (to 2026-12-04: 464 refusals in 66 sessions,
+// one session 78 retries of one loop) showed a generic "run plain commands" didn't land, so each
+// refusal reason gets the specific way around it.
+const REFUSAL = /This session is isolated in the worktree (\S+?), but (?:this command|its working directory)([^.]*)/
+
+// Matched in order against the refusal's reason; the first hit wins.
+const WAYS: [RegExp, string][] = [
+  [/shared checkout/, 'Read the main checkout through your own worktree instead: it shares every ref, so `git log origin/main`, `git show <sha>:<path>` and `git diff origin/main` work from here.'],
+  [/computed at runtime|-c <runtime|sets HOME|through source/, 'Spell every path out literally: no $VAR, ~, $(…) or eval around the git command.'],
+  [/names git|naming git/, 'Run each git command as its own Bash call with literal paths and nothing around it (no $VAR, $(…), loops or pipes). If the command only mentions git in text or a path, put it in a script file instead.'],
+  [/too complex/, 'Write the script to a file with the Write tool (the session scratchpad works) and run it as one plain call, like `python3 -I <file> <args>` or `bash <file>`; a heredoc, loop or $(…) inline is what gets refused.'],
+]
 
 export function worktreeRefusalNote(errorText: string): string | null {
-  const worktree = REFUSAL.exec(errorText)?.[1]
-  if (!worktree) return null
-  return `Worktree isolation (global mod): retrying this exact call is refused every time. ` +
-    `Run plain, single commands inside ${worktree} (no cd, no && chains, no paths outside it), ` +
-    `write files there with the Write tool, or put the content in your final report instead of a scratch file.`
+  const m = REFUSAL.exec(errorText)
+  if (!m) return null
+  const way = WAYS.find(([reason]) => reason.test(m[2] ?? ''))?.[1] ??
+    `Run plain, single commands inside ${m[1]}, and write files there with the Write tool.`
+  return `Worktree isolation (global mod): retrying this exact call is refused every time. ${way}`
 }
 
 export function registerWorktreeRefusal(on: On) {
