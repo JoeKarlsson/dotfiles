@@ -5,11 +5,15 @@ import type { On } from 'claude-code'
 // gets told what works instead. A week of transcripts (to 2026-12-04: 464 refusals in 66 sessions,
 // one session 78 retries of one loop) showed a generic "run plain commands" didn't land, so each
 // refusal reason gets the specific way around it.
-const REFUSAL = /This session is isolated in the worktree (\S+?), but (?:this command|its working directory)([^.]*)/
 
+// The check is Claude Code's own (not this mod), so no hook can let these through; the note names the route that works.
+// "This agent" is what a subagent gets; the reason runs to ". Refusing", since paths in it hold dots (.claude).
+const REFUSAL = /This (?:session|agent) is isolated in the worktree (\S+?), but (?:this command|its working directory)([\s\S]*?)(?:\. Refusing|$)/
 // Matched in order against the refusal's reason; the first hit wins.
 const WAYS: [RegExp, string][] = [
-  [/shared checkout/, 'Read the main checkout through your own worktree instead: it shares every ref, so `git log origin/main`, `git show <sha>:<path>` and `git diff origin/main` work from here.'],
+  [/gives worktree add a path in the shared checkout/, 'A new worktree goes in a scratch directory (`git worktree add -b <branch> <scratchpad path> origin/main`), or start over inside your own: `git switch -c <branch> origin/main`. Then plain `git commit` and `git push origin HEAD:main`.'],
+  [/user's own checkout|which can change|in every checkout/, 'Leave it to the parent session: put the exact command (e.g. `git worktree remove <path>`, `git branch -D <branch>`) in your report and it runs it. Never route around it with `git commit-tree` or a custom GIT_INDEX_FILE: that skips the pre-commit hooks.'],
+  [/shared checkout|different worktree/, 'The main checkout and every sibling worktree under .claude/worktrees count as the shared checkout. Read them through your own worktree: it shares every ref, so `git worktree list` (which branch each is on), `git log <branch>`, `git diff origin/main...<branch>`, `git show <sha>:<path>` and `git branch -r --contains <sha>` work from here. A session (not a subagent) can also run `git worktree remove <path>` and `git branch -D <branch>` from here, and git refuses the removal if that worktree has uncommitted changes.'],
   [/computed at runtime|-c <runtime|sets HOME|through source/, 'Spell every path out literally: no $VAR, ~, $(…) or eval around the git command.'],
   [/names git|naming git/, 'Run each git command as its own Bash call with literal paths and nothing around it (no $VAR, $(…), loops or pipes). If the command only mentions git in text or a path, put it in a script file instead.'],
   [/too complex/, 'Write the script to a file with the Write tool (the session scratchpad works) and run it as one plain call, like `python3 -I <file> <args>` or `bash <file>`; a heredoc, loop or $(…) inline is what gets refused.'],

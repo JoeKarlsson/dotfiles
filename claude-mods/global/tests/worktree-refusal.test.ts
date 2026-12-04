@@ -16,10 +16,21 @@ test('a worktree refusal says what works instead of retrying', async () => {
 const W = 'This session is isolated in the worktree /w/.claude/worktrees/x, but '
 test('each refusal reason gets its own way around', async () => {
   expect(worktreeRefusalNote(`${W}this command names git in a form too complex to verify that it stays inside the worktree. Refusing`)).toContain('its own Bash call')
-  expect(worktreeRefusalNote(`${W}this command redirects git to the shared checkout via -C (/w). Refusing`)).toContain('git log origin/main')
-  expect(worktreeRefusalNote(`${W}this command's working directory resolved to the shared checkout (/w). Refusing`)).toContain('git log origin/main')
+  expect(worktreeRefusalNote(`${W}this command redirects git to the shared checkout via -C (/w). Refusing`)).toContain('git log <branch>')
+  expect(worktreeRefusalNote(`${W}this command's working directory resolved to the shared checkout (/w). Refusing`)).toContain('git log <branch>')
   expect(worktreeRefusalNote(`${W}this command changes directory to a location computed at runtime before running git. Refusing`)).toContain('literally')
   expect(worktreeRefusalNote(`${W}this command does something new. Refusing`)).toContain('plain, single commands inside /w/.claude/worktrees/x')
+})
+
+// Verbatim from 2026-12-04 (Claude Code 2.1.336); real paths hold dots, and subagents are "This agent".
+const R = '/Users/j/skills/.claude/worktrees'
+test('subagent refusals and dotted paths get their own way around', async () => {
+  const add = `This session is isolated in the worktree ${R}/a, but this command gives worktree add a path in the shared checkout (${R}/b), where git would write. Refusing to run it`
+  expect(worktreeRefusalNote(add)).toContain('git switch -c <branch> origin/main')
+  const branchD = `This agent is isolated in the worktree ${R}/agent-1, but this command runs git branch -D, which can move or delete what the user's own checkout shares, the branch it is on among them. Refusing to run it`
+  expect(worktreeRefusalNote(branchD)).toContain('put the exact command')
+  const sibling = `This session is isolated in the worktree ${R}/a, but this command's working directory (${R}/a) is in a different worktree (${R}/b). Refusing to run it there`
+  expect(worktreeRefusalNote(sibling)).toContain('git diff origin/main...<branch>')
 })
 
 test('the note rides along on the refused call only', async ($, on) => {
