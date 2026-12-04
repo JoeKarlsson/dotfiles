@@ -60,7 +60,7 @@ export const pushDirectory = (command: string) => gitDirectory(command, 'push')
 
 export function gitDirectory(command: string, subcommand: string): string | null | undefined {
   // separators inside quotes (a commit message's "a; b") don't end the command; same length keeps indices valid
-  const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => q.replace(/[;&|\n]/g, ' '))
+  const unquoted = blankNonShellHeredocs(command).replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => q.replace(/[;&|\n]/g, ' '))
   const pattern = new RegExp(String.raw`\bgit\b((?:\s+-C\s+\S+|\s+-c\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+${subcommand}\b`, 'g')
   for (const m of unquoted.matchAll(pattern)) {
     const cd = [...command.slice(0, m.index).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]
@@ -80,7 +80,7 @@ const BUILD = /\b(?:(?:npm|pnpm|yarn)\s+(?:run\s+)?(?:build|e2e|lighthouse)\b|np
 // The directory a build command runs in: the last `cd <dir>` before it, else null for the session's cwd.
 // Undefined when the command builds nothing, or the directory hides behind a `$var` or backtick.
 export function buildDirectory(command: string): string | null | undefined {
-  const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => ' '.repeat(q.length))
+  const unquoted = blankNonShellHeredocs(command).replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => ' '.repeat(q.length))
   const m = BUILD.exec(unquoted)
   if (!m) return undefined
   const cd = [...command.slice(0, m.index).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]?.replace(/^['"]|['"]$/g, '')
@@ -102,10 +102,25 @@ const SHELL_WRITE = new RegExp(
   ].join('|'),
 )
 
+// A heredoc read by python, node or anything but a shell is that program's code, not shell: on 2026-12-04 a python
+// `if '>>' in l` was refused as an append into the session's cwd. Its body becomes spaces (newlines kept, so indices
+// and line starts hold) before the shell patterns run; a body read by bash/sh/zsh/ssh stays, since it is shell.
+export function blankNonShellHeredocs(command: string): string {
+  return command.replace(
+    /^([^\n]*?)<<-?\s*(['"]?)([\w.-]+)\2[^\n]*\n([\s\S]*?\n)?(\s*)\3(?=\n|$)/gm,
+    (whole, before: string, _q, _tag, body = '') => {
+      const reader = /(?:^|[;&|(]\s*)(?:\w+=\S*\s+)*(\S+)[^;&|(]*$/.exec(before)?.[1]?.split('/').pop() ?? ''
+      if (/^(?:ba|z)?sh$|^ssh$/.test(reader)) return whole
+      const start = whole.indexOf('\n') + 1
+      return whole.slice(0, start) + body.replace(/[^\n]/g, ' ') + whole.slice(start + body.length)
+    },
+  )
+}
+
 // The directory a file-changing command runs in: the last `cd <dir>` before the first write, else null for the
 // session's cwd. Undefined when the command changes no file, or the directory hides behind a `$var` or backtick.
 export function writeDirectory(command: string): string | null | undefined {
-  const unquoted = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => ' '.repeat(q.length))
+  const unquoted = blankNonShellHeredocs(command).replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, q => ' '.repeat(q.length))
   const at = [SHELL_WRITE.exec(unquoted)?.index, PYTHON_WRITE.exec(command)?.index].filter((i): i is number => i !== undefined)
   if (at.length === 0) return undefined
   const cd = [...command.slice(0, Math.min(...at)).matchAll(/(?:^|[;&|(\n]\s*)cd\s+([^\s;&|)]+)/g)].at(-1)?.[1]?.replace(/^['"]|['"]$/g, '')

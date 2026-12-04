@@ -121,6 +121,20 @@ test('a subagent is never told to call EnterWorktree, which it cannot (2026-11-3
   expect(how).toContain('git -C /r worktree add .claude/worktrees/<name>')
 })
 
+test('a heredoc read by python or node is its code, not shell; one read by a shell still counts (2026-12-04)', async () => {
+  // the refused script: python comparing against '>>' was taken for a shell append into the session's cwd
+  expect(writeDirectory("python3 -I - /tmp/x.txt <<'EOF'\nfor l in open(sys.argv[1]):\n    if '>>' in l: print(l)\nEOF")).toBe(undefined)
+  expect(writeDirectory("node - <<'JS'\nif (a > b) console.log(a)\nJS")).toBe(undefined)
+  // an apostrophe in the body must not unbalance the quotes and hide a write after the heredoc
+  expect(writeDirectory("python3 - <<'EOF'\nprint(\"don't\")\nEOF\necho x > out.txt")).toBe(null)
+  expect(writeDirectory("bash <<'EOF'\necho x > out.txt\nEOF")).toBe(null)
+  expect(writeDirectory("cd /site && python3 - <<'EOF'\nopen(p,'w').write(s)\nEOF")).toBe('/site')
+  // the same for commits and builds a script only mentions
+  expect(commitDirectory("python3 - <<'EOF'\nprint('run: git commit -m x')\nEOF")).toBe(undefined)
+  expect(buildDirectory("node - <<'JS'\nconsole.log('npm run build')\nJS")).toBe(undefined)
+  expect(commitDirectory("bash <<'EOF'\ngit commit -m x\nEOF")).toBe(null)
+})
+
 test('a shell command that changes files counts as an edit in the directory it cds to', async () => {
   // 2026-12-02: the edit that got past the guard
   expect(writeDirectory("cd /site && python3 - <<'EOF'\ns=open(p).read()\nopen(p,'w').write(s)\nEOF")).toBe('/site')
