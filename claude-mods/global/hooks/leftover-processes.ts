@@ -17,6 +17,10 @@ export const STUCK_SHELL_SECONDS = 30 * 60
 export const PROBE =
   'echo "probe $PPID $$"; ps -axo pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1)\''
 
+// Helpers meant to outlive a shell call, each with its own exit: 1Password's `op daemon`, and the
+// continuous-learning observer, which quits once no session has been active for its idle timeout
+export const MEANT_TO_STAY = /\bop daemon\b|continuous-learning-v2\/agents\/observer-loop\.sh/
+
 export type Proc = { pid: number; ppid: number; pgid: number; age: number; start: number; command: string }
 
 /** Seconds in a ps etime: [[dd-]hh:]mm:ss */
@@ -45,7 +49,7 @@ export function parseProbe(text: string): { claude: number; probe: number; procs
  * them, so not a daemon or an app, which lead their own group) that began while one of its shell calls ran.
  */
 export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, windows: [number, number][]): Proc[] {
-  const mine = (p: Proc) => p.pid !== probe.probe && p.ppid !== probe.probe
+  const mine = (p: Proc) => p.pid !== probe.probe && p.ppid !== probe.probe && !MEANT_TO_STAY.test(p.command)
   const stuckShell = (p: Proc) => p.ppid === probe.claude && /shell-snapshots/.test(p.command) && p.age >= STUCK_SHELL_SECONDS
   // lstart has whole seconds
   const detached = (p: Proc) => p.ppid === 1 && p.pgid !== p.pid && windows.some(([from, to]) => p.start >= from - 1000 && p.start <= to + 1000)

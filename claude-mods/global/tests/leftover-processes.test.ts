@@ -6,6 +6,8 @@ import { etimeSeconds, leftoverNote, leftovers, parseProbe } from '../hooks/left
 const probeOutput = `probe 91090 35279
     1     0     1 02-08:03:53 Wed Dec  2 08:25:40 2026     /sbin/launchd
 35282     1 35279       00:01 Fri Dec  4 16:29:32 2026     sleep 302
+35290     1 35279       00:01 Fri Dec  4 16:29:32 2026     op daemon
+35291     1 35279       00:01 Fri Dec  4 16:29:32 2026     bash /Users/joekarlsson/.claude/skills/continuous-learning-v2/agents/observer-loop.sh
 42826     1 42826    06:04:46 Fri Dec  4 10:24:47 2026     /Applications/Firefox.app/Contents/MacOS/firefox
 91901 91090 91901    01:00:28 Fri Dec  4 15:29:05 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'until gh run list ...'
 29881 91090 29881       01:21 Fri Dec  4 16:28:12 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'npm run build'
@@ -19,7 +21,7 @@ test('leftover processes: ps elapsed times read as seconds', async () => {
   expect(etimeSeconds('02-08:03:53')).toBe(2 * 86400 + 8 * 3600 + 3 * 60 + 53)
 })
 
-test('leftover processes: a detached server from a shell call and a stuck background shell are flagged; daemons, apps, fresh shells and other sessions are not', async () => {
+test('leftover processes: a detached server from a shell call and a stuck background shell are flagged; daemons, apps, helpers meant to stay, fresh shells and other sessions are not', async () => {
   const probe = parseProbe(probeOutput)!
   expect(probe.claude).toBe(91090)
   const callRan: [number, number][] = [[Date.parse('Fri Dec  4 16:29:31 2026'), Date.parse('Fri Dec  4 16:29:33 2026')]]
