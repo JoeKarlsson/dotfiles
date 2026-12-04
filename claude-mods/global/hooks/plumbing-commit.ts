@@ -7,8 +7,9 @@ import { segments, words } from './shell'
 // here so the only route to a commit is `git commit`, which runs the hooks.
 export function plumbingCommit(command: string): string | null {
   for (const seg of segments(command)) {
-    // also inside $(…), where words() leaves `$(git` as one word
-    if (/(?:^|[\s(`])git(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+commit-tree\b/.test(seg)) return '`git commit-tree`'
+    // also inside $(…), where words() leaves `$(git` as one word. The two option forms
+    // must not overlap (`-\S+` alone also matched `-C`), or the regex backtracks exponentially.
+    if (/(?:^|[\s(`])git(?:\s+-[Cc]\s+\S+|\s+-(?![Cc]\s)\S+)*\s+commit-tree\b/.test(seg)) return '`git commit-tree`'
     // an assignment ahead of the program, or anywhere after export/env (whose options like -i come first)
     const w = words(seg)
     const program = w.findIndex(x => !/^[A-Za-z_]\w*=/.test(x))

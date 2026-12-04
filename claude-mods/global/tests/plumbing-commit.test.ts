@@ -14,6 +14,16 @@ test('commits built around the pre-commit hooks are refused', async () => {
   expect(plumbingCommit('C=$(git commit-tree t -p HEAD -m x) && git push origin $C:main')).toBe('`git commit-tree`')
 })
 
+test('git options before commit-tree are skipped, in linear time', async () => {
+  expect(plumbingCommit('git -C /repo -c user.name=x commit-tree t -m x')).toBe('`git commit-tree`')
+  expect(plumbingCommit('git -C/repo --no-pager commit-tree t -m x')).toBe('`git commit-tree`')
+  // code-scanning js/redos (dotfiles alert 8): the -C and -<opt> alternatives overlapped,
+  // so "git" + " -C -!" repeated backtracked exponentially and hung the hook
+  const started = Date.now()
+  expect(plumbingCommit('git' + ' -C -!'.repeat(30) + ' x')).toBe(null)
+  expect(Date.now() - started).toBeLessThan(500)
+})
+
 test('plain commits, unsetting the index and mentions pass', async () => {
   expect(plumbingCommit('git commit -m "fix: x" && git push origin HEAD:main')).toBe(null)
   expect(plumbingCommit('env -u GIT_INDEX_FILE git status')).toBe(null)
