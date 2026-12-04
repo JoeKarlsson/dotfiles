@@ -25,6 +25,7 @@ import { registerNoScheduledJobs } from './no-scheduled-jobs'
 import { clearPendingOnOpen, followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open-outputs'
 import { registerOutboundText, resetOutboundText } from './outbound-text'
 import { forgetTouches, registerParallelSessions, sharedLabel } from './parallel-sessions'
+import { registerPlumbingCommit } from './plumbing-commit'
 import { registerPonytail } from './ponytail'
 import { registerPytestWorkers } from './pytest-workers'
 import { startPrivateSync, toastLastSyncFailure } from './private-sync'
@@ -76,6 +77,7 @@ export const register: Register = on => {
   registerWorktreeRefusal(on)
   registerExitWorktree(on)
   registerStashGuard(on)
+  registerPlumbingCommit(on)
   registerOpenOutputs(on)
   registerOutboundText(on)
   registerVerification(on)
