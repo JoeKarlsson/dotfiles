@@ -49,6 +49,13 @@ check "a nested package's modules resolve through its link" "$(cat .claude/workt
 check "the root node_modules is still linked beside it" "$(cat .claude/worktrees/seven/node_modules/astro/index.js 2>/dev/null)" "1"
 git worktree add -q --no-checkout .claude/worktrees/six -b six 2>/dev/null
 check "a no-checkout worktree gets nothing" "$(test -e .claude/worktrees/six/node_modules && echo yes || echo no)" "no"
+# made from elsewhere with -C, and through a symlink to the repo: git reports the main checkout's path
+# differently inside the hook (a stray /./, the link's path), and the .claude/worktrees check must still match
+(cd / && git -C "$T/main" worktree add -q .claude/worktrees/seven -b seven 2>/dev/null)
+check "a worktree added with -C from elsewhere gets node_modules" "$(cat .claude/worktrees/seven/node_modules/astro/index.js 2>/dev/null)" "1"
+ln -s "$T/main" "$T/main-link"
+(cd / && git -C "$T/main-link" worktree add -q .claude/worktrees/eight -b eight 2>/dev/null)
+check "a worktree added through a symlinked path gets node_modules" "$(cat .claude/worktrees/eight/node_modules/astro/index.js 2>/dev/null)" "1"
 # deploy.sh-style temporary copy outside .claude/worktrees links its own node_modules
 git worktree add -q --detach "$T/build" 2>/dev/null
 check "a script's temporary worktree is left to the script" "$(test -e "$T/build/node_modules" && echo yes || echo no)" "no"
