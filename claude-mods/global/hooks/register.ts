@@ -26,6 +26,7 @@ import { forgetTouches, registerParallelSessions, sharedLabel } from './parallel
 import { registerPonytail } from './ponytail'
 import { registerPytestWorkers } from './pytest-workers'
 import { startPrivateSync, toastLastSyncFailure } from './private-sync'
+import { registerRepeatFailure } from './repeat-failure'
 import { registerSensitiveShell } from './sensitive-shell'
 import { notifyUnpushedAtEnd, unpushedLabel, unpushedUnderAnswer } from './unpushed'
 import { registerVerification } from './verification'
@@ -66,6 +67,7 @@ export const register: Register = on => {
   registerNoScheduledJobs(on)
   registerClaudeMdGuard(on)
   registerAgentDocs(on)
+  registerRepeatFailure(on)
   registerCdataMarkdown(on)
   registerChromeErrors(on)
   registerWorktreeRefusal(on)
