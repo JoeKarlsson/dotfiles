@@ -6,8 +6,10 @@ import { checkout, git, inMain } from './git'
 // ~/.claude/knowledge/worktree-workflow.md: a push from a worktree leaves the main checkout
 // behind, and the skills, scripts and git hooks that run from it keep the old code until it is
 // pulled (2026-12-01: the excuse audit and pre-commit kept the old comment patterns after three
-// pushes). After a push from a worktree, a clean main checkout is fast-forwarded to its upstream;
-// one with uncommitted tracked changes (another session's work) is left alone and named.
+// pushes). After a push from a worktree, the main checkout is fast-forwarded to its upstream.
+// Another session's uncommitted edits there don't stop it: `merge --ff-only` keeps them as they
+// are, and refuses as a whole when an incoming commit touches one of those files (Joe,
+// 2026-12-04: skipping every dirty checkout left it behind all day and warned on every push).
 
 const PUSH = /\bgit\b((?:\s+-C\s+\S+)*)\s+push\b/
 
@@ -41,16 +43,15 @@ export async function syncMainAfterPush($: EngineInterface, dir: string): Promis
   const n = Number(behind.stdout.trim() || 0)
   if (!n) return null
   const commits = `${n} commit${n > 1 ? 's' : ''}`
-  const status = await git($, main, 'status', '--porcelain', '--untracked-files=no')
-  if (status.exitCode !== 0) return `Main checkout sync (global mod): git status failed in ${main}: ${status.stderr.trim()}`
-  if (status.stdout.trim()) {
-    return `Main checkout sync (global mod): ${main} is ${commits} behind its upstream and has uncommitted changes ` +
-      "(another session's work), so it was not fast-forwarded. Its skills and hooks run the old code until it is pulled; tell Joe."
-  }
   const merged = await git($, main, 'merge', '--ff-only', '-q', '@{u}')
-  return merged.exitCode === 0
-    ? `Main checkout sync (global mod): fast-forwarded ${main} by ${commits} to match the push, so its skills and hooks run the new code.`
-    : `Main checkout sync (global mod): fast-forwarding ${main} failed (${merged.stderr.trim()}); it is ${commits} behind. Tell Joe.`
+  if (merged.exitCode === 0) {
+    return `Main checkout sync (global mod): fast-forwarded ${main} by ${commits} to match the push, so its skills and hooks run the new code.`
+  }
+  if (/would be overwritten/.test(merged.stderr)) {
+    return `Main checkout sync (global mod): ${main} stays ${commits} behind for now: an incoming commit changes a file ` +
+      "another session is editing there. The next push retries; nothing for Joe to do."
+  }
+  return `Main checkout sync (global mod): fast-forwarding ${main} failed (${merged.stderr.trim()}); it is ${commits} behind. Tell Joe.`
 }
 
 export function registerMainSync(on: On) {

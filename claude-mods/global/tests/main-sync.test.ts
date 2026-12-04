@@ -13,7 +13,7 @@ test('a push runs where its -C or last cd points, else in the session cwd', asyn
 })
 
 // git as the engine runs it: a worktree at /r/wt of the main checkout /r, which is 2 behind.
-function fakeGit(on: On, dirty: string, ran: string[][]) {
+function fakeGit(on: On, mergeStderr: string, ran: string[][]) {
   on('session.cwd', async () => ({ value: '/r' }) as never)
   on('session.id', async () => ({ value: 's1' }) as never)
   // register.ts redraws the status bar after any git command; no other sessions are live.
@@ -26,8 +26,9 @@ function fakeGit(on: On, dirty: string, ran: string[][]) {
     const argv = (e as { argv: string[] }).argv
     ran.push(argv)
     const sub = argv[3]
-    const stdout = sub === 'worktree' ? 'worktree /r\nHEAD a\n\nworktree /r/wt\nHEAD b\n' : sub === 'rev-list' ? '2\n' : sub === 'status' ? dirty : ''
-    return { value: { exitCode: 0, stdout, stderr: '' } } as never
+    const stdout = sub === 'worktree' ? 'worktree /r\nHEAD a\n\nworktree /r/wt\nHEAD b\n' : sub === 'rev-list' ? '2\n' : ''
+    const refused = sub === 'merge' && mergeStderr !== ''
+    return { value: { exitCode: refused ? 1 : 0, stdout, stderr: refused ? mergeStderr : '' } } as never
   })
 }
 
@@ -41,12 +42,14 @@ test('a push from a worktree fast-forwards a clean main checkout', async ($, on)
   expect(result.context?.join('\n')).toContain('fast-forwarded /r by 2 commits')
 })
 
-test("a main checkout with another session's changes is named, not touched", async ($, on) => {
+test("another session's edits to a file the push changes: git refuses, and Joe isn't asked", async ($, on) => {
   const ran: string[][] = []
-  fakeGit(on, ' M hooks/x.ts\n', ran)
+  fakeGit(on, 'error: Your local changes to the following files would be overwritten by merge:\n\thooks/x.ts\n', ran)
   const result = (await $.tool.call({ tool: 'Bash', command: 'git -C /r/wt push origin HEAD:main' })) as { context?: string[] }
-  expect(merges(ran)).toEqual([])
-  expect(result.context?.join('\n')).toContain('was not fast-forwarded')
+  expect(merges(ran)).toEqual(['/r'])
+  const note = result.context?.join('\n') ?? ''
+  expect(note).toContain('next push retries')
+  expect(note).not.toContain('Tell Joe')
 })
 
 test('a push from the main checkout itself leaves it alone', async ($, on) => {
