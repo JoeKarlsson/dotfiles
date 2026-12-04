@@ -8,13 +8,14 @@ import { registerCdataMarkdown } from './cdata-markdown'
 import { registerChromeErrors } from './chrome-errors'
 import { registerClaudeMdGuard } from './claude-md-guard'
 import { registerCommitFormat } from './commit-format'
-import { registerDecisions, resendDecisions } from './decisions'
+import { resendDecisions } from './decisions'
 import { registerDesignCheck } from './design-check'
 import { registerExcuseComments } from './excuse-comments'
 import { registerExitWorktree } from './exit-worktree'
 import { notifyFailure, toastFailure } from './failure'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { registerGitSerial } from './git-serial'
+import { resetHandoffNote, withHandoffInstructions, withHandoffNote } from './handoff-compact'
 import { registerHomeClutter } from './home-clutter'
 import { registerHooksPath } from './hooks-path'
 import { registerLintConfig } from './lint-config'
@@ -22,7 +23,7 @@ import { registerMainSync } from './main-sync'
 import { registerKeystrokeGuard } from './keystroke-guard'
 import { registerMarketing } from './marketing'
 import { registerNoScheduledJobs } from './no-scheduled-jobs'
-import { followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open-outputs'
+import { clearPendingOnOpen, followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open-outputs'
 import { registerOutboundText, resetOutboundText } from './outbound-text'
 import { forgetTouches, registerParallelSessions, sharedLabel } from './parallel-sessions'
 import { registerPonytail } from './ponytail'
@@ -79,7 +80,6 @@ export const register: Register = on => {
   registerStashGuard(on)
   registerOpenOutputs(on)
   registerOutboundText(on)
-  registerDecisions(on)
   registerVerification(on)
   registerFinishCheck(on)
   registerAgentWaiting(on)
@@ -117,6 +117,23 @@ export const register: Register = on => {
     if (e.reason === 'clear') resendDecisions()
     await Promise.all([notifyUnpushedAtEnd($), startPrivateSync($), e.reason === 'clear' ? null : forgetTouches($).catch(notifyFailure($, 'removing the parallel-session record'))])
     return next(e)
+  })
+
+  // The one session.compact hook: what the main loop's compaction keeps, and what is re-sent after it.
+  on('session.compact', async ($, e, next) => {
+    if (e.agentId !== undefined) return next(e)
+    const compacted = await next(withHandoffInstructions(e))
+    resendDecisions()
+    return compacted
+  })
+
+  // The one unmatched tool.call hook: features that react to every main-loop call that ran.
+  resetHandoffNote()
+  on('tool.call', async ($, e, next) => {
+    const ran = await next(e)
+    if (e.agentId || ran.isError) return ran
+    clearPendingOnOpen(e as { tool: string; command?: string })
+    return withHandoffNote($, ran)
   })
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {

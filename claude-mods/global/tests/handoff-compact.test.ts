@@ -1,0 +1,37 @@
+import { expect, test } from 'claude-code/testing'
+
+import { compactInstructions } from '../hooks/handoff-compact'
+
+const context = (r: unknown) => ((r as { context?: string[] }).context ?? []).join()
+
+test("a compaction is told to keep the handoff's sections, after Joe's own instructions", async ($, on) => {
+  const messages = [{ role: 'user' as const, text: 'the summary', toolUses: [] }]
+  let told: string | undefined
+  on('session.compact', async (_$, e) => {
+    told = e.instructions
+    return { messages }
+  })
+
+  await $.session.compact({ trigger: 'auto', messages } as never)
+  expect(told).toBe(compactInstructions)
+
+  await $.session.compact({ trigger: 'manual', messages, instructions: 'the plan' } as never)
+  expect(told).toBe(`the plan\n\n${compactInstructions}`)
+
+  await $.session.compact({ trigger: 'auto', messages, agentId: 'a1' } as never)
+  expect(told).toBeUndefined()
+})
+
+test('a filling context points the main loop at the handoff skill once, never a subagent', async ($, on) => {
+  let percent = 40
+  on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
+  on('session.usage', async () => ({ value: { startedAt: 0, context: { tokens: percent * 1000, window: 100_000, percent }, rateLimits: {}, cost: {} } }) as never)
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: { content: [], isError: false }, isError: false, text: '' }) as never)
+  const run = async (agentId?: string) => context(await $.tool.call({ tool: 'Bash', command: 'ls', agentId } as never))
+
+  expect(await run()).toBe('')
+  percent = 75
+  expect(await run('a1')).toBe('')
+  expect(await run()).toContain('handoff skill')
+  expect(await run()).toBe('')
+})

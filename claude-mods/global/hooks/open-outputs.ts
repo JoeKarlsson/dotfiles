@@ -47,13 +47,11 @@ export function registerOpenOutputs(on: On) {
     }
     return ran
   })
+}
 
-  on('tool.call', async ($, e, next) => {
-    const ran = await next(e)
-    if (e.agentId || ran.isError) return ran
-    if (OPENING_TOOLS.test(e.tool) || (e.tool === 'Bash' && isOpenCommand((e as { command: string }).command))) pending = []
-    return ran
-  })
+// Called from register.ts's one unmatched tool.call hook, for the main loop's calls that ran.
+export function clearPendingOnOpen(e: { tool: string; command?: string }) {
+  if (OPENING_TOOLS.test(e.tool) || (e.tool === 'Bash' && isOpenCommand(e.command ?? ''))) pending = []
 }
 
 // turn.complete + a follow-up prompt, not classic.Stop: Claude Code's built-in security

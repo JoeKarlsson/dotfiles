@@ -1,0 +1,47 @@
+import type { EngineInterface, SessionCompactInput, ToolCallResult } from 'claude-code'
+
+import { toastFailure } from './failure'
+
+// A compaction drops the reasoning, the files read, the approaches tried and anything Joe
+// said only in chat; the handoff skill names what has to survive (2026-12-04, adapted from
+// The Adam Repo's context-primer). Its description alone rarely fired, so two moments are
+// wired from register.ts: the summarizer is told to keep the handoff's sections on every
+// main-loop compaction, and the main loop is told once, as the context fills, to write a
+// handoff at its next phase boundary while it still holds the details.
+
+export const HANDOFF_THRESHOLD_PERCENT = 70
+
+export const compactInstructions =
+  "Keep what the handoff skill's resume file keeps: the goal in Joe's words; each change done with its repo, " +
+  'commit hash, whether it is pushed and whether its check passed; what is in flight (repo, branch or worktree ' +
+  'path, uncommitted files and their state); every verdict Joe gave, quoted; each approach tried and dropped ' +
+  'with the fact that killed it; open questions in full; and the exact next step.'
+
+export const handoffNote = (percent: number) =>
+  `Context is ${percent}% full, so a compaction is coming. At the next phase boundary (not halfway through one ` +
+  'change), run the handoff skill to write the resume file while you still hold the details.'
+
+// Called from register.ts's one session.compact hook, for the main loop only.
+export const withHandoffInstructions = (e: SessionCompactInput): SessionCompactInput => ({
+  ...e,
+  instructions: e.instructions ? `${e.instructions}\n\n${compactInstructions}` : compactInstructions,
+})
+
+let sent = false
+// Called from register.ts each time the mod registers, so each session gets its one note.
+export const resetHandoffNote = () => { sent = false }
+
+// Called from register.ts's one unmatched tool.call hook, for the main loop only.
+export async function withHandoffNote($: EngineInterface, ran: ToolCallResult): Promise<ToolCallResult> {
+  if (sent || ran.deny !== undefined) return ran
+  const usage = await $.session.usage().catch(toastFailure($, 'Reading the context fill for the handoff note'))
+  // One toast per session, not one per tool call: a failed read stops the checks.
+  if (!usage) {
+    sent = true
+    return ran
+  }
+  const percent = usage.context.percent ?? 0
+  if (percent < HANDOFF_THRESHOLD_PERCENT) return ran
+  sent = true
+  return { ...ran, context: [...(ran.context ?? []), handoffNote(percent)] }
+}

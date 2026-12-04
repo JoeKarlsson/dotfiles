@@ -1,4 +1,4 @@
-import type { EngineInterface, On } from 'claude-code'
+import type { EngineInterface } from 'claude-code'
 
 import { git } from './git'
 
@@ -18,16 +18,8 @@ export const decisionsNote = (path: string, text: string) =>
   `("I hate X", "always Y", "we agreed Z"), add one dated line to that file right away.\n\n${text.slice(0, MAX_CHARS)}`
 
 let needsDecisions = true
-// Called from register.ts's one session.end hook on /clear.
+// Called from register.ts's one session.end hook on /clear and its one session.compact hook.
 export const resendDecisions = () => { needsDecisions = true }
-
-export function registerDecisions(on: On) {
-  on('session.compact', async ($, e, next) => {
-    const compacted = await next(e)
-    if (e.agentId === undefined) needsDecisions = true
-    return compacted
-  })
-}
 
 // Called from marketing.ts's one prompt.submit hook, for each prompt Joe types.
 export async function decisionsForPrompt($: EngineInterface): Promise<string | undefined> {
