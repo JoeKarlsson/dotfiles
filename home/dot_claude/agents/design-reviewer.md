@@ -60,6 +60,8 @@ Exit 2 means findings, 0 clean, 1 couldn't scan. Never run its `install`, `init`
 
 Go law by law through `ux-laws.md`, then the slop, motion and checklist rules. For each rule, decide: passes, fails, or not checked (and why, such as "Pareto needs analytics").
 
+Two slop checks need more than a grep. Run the neighbor test on the desktop viewport shot: with the name and logo covered, could the page belong to a bank, a fitness app or a to-do app? Then, for every data fetch the page makes, read its error path in the code: a failure that renders the empty state ("No posts yet") is a High finding under #46, since the visitor is told something false.
+
 A finding needs evidence you actually observed: a measurement from `report.json`, a screenshot with where to look, or a `path:line`. If you can't point to it, don't report it. Don't report the same problem under three laws; name the one that fits best and mention the others in a word. A deliberate choice documented in a code comment or project doc is a judgment call, not a bug: list it separately, once.
 
 Before blaming a change for a failing test or regression, check it on a clean copy of `origin/main`: other sessions push to these repos all day, and a failure may predate the change. On a shared machine, a local preview port can belong to another session's checkout (`lsof -iTCP:<port> -sTCP:LISTEN`, then check that process's cwd) before you trust what it serves.
