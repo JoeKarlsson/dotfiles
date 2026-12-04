@@ -114,6 +114,13 @@ test('the refusal offers a fence-free worktree for a session with background age
   expect(how).toContain('git -C /r worktree add .claude/worktrees/<name>')
 })
 
+test('a subagent is never told to call EnterWorktree, which it cannot (2026-11-30)', async () => {
+  const how = worktreeHow('/r', true)
+  expect(how).toContain("Subagents can't call EnterWorktree")
+  expect(how).not.toContain('Call EnterWorktree')
+  expect(how).toContain('git -C /r worktree add .claude/worktrees/<name>')
+})
+
 test('a shell command that changes files counts as an edit in the directory it cds to', async () => {
   // 2026-12-02: the edit that got past the guard
   expect(writeDirectory("cd /site && python3 - <<'EOF'\ns=open(p).read()\nopen(p,'w').write(s)\nEOF")).toBe('/site')

@@ -173,14 +173,19 @@ export async function peersIn($: EngineInterface, co: Checkout): Promise<Peer[]>
 // EnterWorktree fences the whole session, background agents included: on 2026-12-02 two agents already
 // working in other repos lost Bash the moment their parent entered one, and a run_in_background Bash job
 // (a wait-then-restart watcher) died silently the same evening. A plain `git worktree add` has no fence.
-export const worktreeHow = (main: string) =>
-  `Call EnterWorktree, unless this session has background agents or background Bash jobs running (it would kill or fence them); ` +
-  `then instead \`git -C ${main} worktree add .claude/worktrees/<name> -b <name> origin/main\` and work by ` +
+// Subagents can't call EnterWorktree at all, so they get only the plain way (11 sessions told to, week to 2026-12-04).
+const plainWorktree = (main: string) =>
+  `\`git -C ${main} worktree add .claude/worktrees/<name> -b <name> origin/main\` and work by ` +
   `absolute path there, committing with git -C <that worktree>`
+export const worktreeHow = (main: string, inAgent = false) =>
+  inAgent
+    ? `Subagents can't call EnterWorktree: run ${plainWorktree(main)}`
+    : `Call EnterWorktree, unless this session has background agents or background Bash jobs running (it would kill or fence them); ` +
+      `then instead ${plainWorktree(main)}`
 
 const names = (peers: Peer[]) => `${peers.map(p => p.name).join(', ')} ${peers.length === 1 ? 'is' : 'are'}`
 
-async function editDenial($: EngineInterface, path: string): Promise<string | null> {
+async function editDenial($: EngineInterface, path: string, inAgent: boolean): Promise<string | null> {
   const co = await checkout($, path)
   if (!co || !inMain(path, co)) return null
   const ignored = await $.process.run(['git', '-C', co.main, 'check-ignore', '-q', path])
@@ -191,12 +196,12 @@ async function editDenial($: EngineInterface, path: string): Promise<string | nu
     return null
   }
   return (
-    `${names(peers)} also working in ${co.main}. ${worktreeHow(co.main)}, and make this edit there ` +
+    `${names(peers)} also working in ${co.main}. ${worktreeHow(co.main, inAgent)}, and make this edit there ` +
     `(how to ship from it: ~/.claude/knowledge/worktree-workflow.md).`
   )
 }
 
-async function shellDenial($: EngineInterface, command: string): Promise<string | null> {
+async function shellDenial($: EngineInterface, command: string, inAgent: boolean): Promise<string | null> {
   const commitDir = commitDirectory(command)
   // null is the session's cwd, so these chain on undefined, not ??
   const buildDir = commitDir === undefined ? buildDirectory(command) : undefined
@@ -218,19 +223,19 @@ async function shellDenial($: EngineInterface, command: string): Promise<string 
   }
   if (writeOnly) {
     return (
-      `${names(peers)} also working in ${co.main}, and this command changes files there. ${worktreeHow(co.main)}, ` +
+      `${names(peers)} also working in ${co.main}, and this command changes files there. ${worktreeHow(co.main, inAgent)}, ` +
       `and make the change there (how to ship from it: ~/.claude/knowledge/worktree-workflow.md).`
     )
   }
   if (commitDir === undefined) {
     return (
       `${names(peers)} also in ${co.main}, so a build or test run here can delete or overwrite their dist/ and ` +
-      `test output mid-run. ${worktreeHow(co.main)}, and run it there (~/.claude/knowledge/worktree-workflow.md).`
+      `test output mid-run. ${worktreeHow(co.main, inAgent)}, and run it there (~/.claude/knowledge/worktree-workflow.md).`
     )
   }
   return (
     `${names(peers)} also in ${co.main}, so a commit here waits on their index.lock and can sweep in their ` +
-    `staged files, even with -- <paths>. ${worktreeHow(co.main)}; redo the change there, and commit and push ` +
+    `staged files, even with -- <paths>. ${worktreeHow(co.main, inAgent)}; redo the change there, and commit and push ` +
     `from it (~/.claude/knowledge/worktree-workflow.md).`
   )
 }
@@ -275,13 +280,13 @@ export async function sharedLabel($: EngineInterface, cwd: string): Promise<stri
 
 export function registerParallelSessions(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    const denial = (await shellDenial($, e.command)) ?? (await heldPushDenial($, e.command))
+    const denial = (await shellDenial($, e.command, e.agentId !== undefined)) ?? (await heldPushDenial($, e.command))
     return denial ? { deny: denial } : next(e)
   })
 
   on('tool.call', { tool: ['Edit', 'Write', 'NotebookEdit'] }, async ($, e, next) => {
     const path = e.tool === 'NotebookEdit' ? e.notebook_path : e.file_path
-    const denial = path ? await editDenial($, path) : null
+    const denial = path ? await editDenial($, path, e.agentId !== undefined) : null
     return denial ? { deny: denial } : next(e)
   })
 
