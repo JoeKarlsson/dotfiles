@@ -32,6 +32,6 @@ test('no scheduled jobs: what passes', async () => {
 })
 
 test('no scheduled jobs: prompts that get the automation note', async () => {
-  for (const p of ['Okay, yeah, you can automate it', 'schedule a nightly backup', 'run it every week', 'set up a cron job']) expect(SCHEDULING.test(p)).toBe(true)
-  for (const p of ['fix the deploy pipeline', 'clean everything up', 'what is in that work tree']) expect(SCHEDULING.test(p)).toBe(false)
+  for (const p of ['Okay, yeah, you can automate it', 'schedule a nightly backup', 'run it every week', 'set up a cron job', 'can we automate the Plex cleanup', 'schedule it as a weekly job', 'schedule the backup script']) expect(SCHEDULING.test(p)).toBe(true)
+  for (const p of ['fix the deploy pipeline', 'clean everything up', 'what is in that work tree', 'Will any of these get triggered automatically?', 'the garage HA automation fires twice', 'schedule the newsletter for Tuesday', 'a scheduling reply like "Tuesday doesn\'t work"']) expect(SCHEDULING.test(p)).toBe(false)
 })
