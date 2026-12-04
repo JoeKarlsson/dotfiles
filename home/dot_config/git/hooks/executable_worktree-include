@@ -7,7 +7,7 @@
 # 1. Gitignored files listed in .worktreeinclude. Claude Code copies them only into
 #    worktrees it creates; a plain `git worktree add` got none, so scripts run from one
 #    went out without their credentials (2026-12-03).
-# 2. node_modules, as a real folder holding one relative link per package. Sessions built
+# 2. node_modules beside each tracked package.json, as a real folder holding one relative link per package. Sessions built
 #    this by hand in about 46 worktrees in the week to 2026-12-04. Never one link to the
 #    whole folder: its dot folders (.cache, .astro, .vite) are build caches, and sharing
 #    them made one checkout's build fail on another's thumbnail (joekarlsson.com,
@@ -31,16 +31,21 @@ fi
 
 # Session worktrees only: scripts that make their own temporary copy link node_modules themselves
 # (joekarlsson.com's deploy.sh), and links already there would fail their `ln -s` with "File exists".
-if [[ "$worktree" == "$main/.claude/worktrees/"* && -d "$main/node_modules" && ! -L "$main/node_modules" &&
-    -f "$worktree/package.json" && ! -e "$worktree/node_modules" ]]; then
-    mkdir "$worktree/node_modules"
+# Every tracked package.json, not only the root one: dotfiles keeps its mod's in claude-mods/global,
+# so its worktrees had no tsc (2026-12-04).
+[[ "$worktree" == "$main/.claude/worktrees/"* ]] || exit 0
+while IFS= read -r -d '' manifest; do
+    dir=$(dirname "$manifest")
+    from="$main/$dir/node_modules" to="$worktree/$dir/node_modules"
+    [[ -d "$from" && ! -L "$from" && ! -e "$to" ]] || continue
+    mkdir "$to"
     # relative links: the no-absolute-symlinks rule, and a moved home folder keeps them working
-    rel=$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$main/node_modules" "$worktree/node_modules")
+    rel=$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$from" "$to")
     linked=0
-    for entry in "$main"/node_modules/* "$main"/node_modules/.bin; do
+    for entry in "$from"/* "$from"/.bin; do
         [[ -e "$entry" ]] || continue
-        ln -s "$rel/$(basename "$entry")" "$worktree/node_modules/"
+        ln -s "$rel/$(basename "$entry")" "$to/"
         linked=$((linked + 1))
     done
-    echo "[post-checkout] linked $linked package(s) from $main/node_modules (caches like .cache and .astro stay per checkout)" >&2
-fi
+    echo "[post-checkout] linked $linked package(s) from $from (caches like .cache and .astro stay per checkout)" >&2
+done < <(git -C "$worktree" ls-files -z -- ':(glob)**/package.json')

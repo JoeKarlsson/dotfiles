@@ -41,6 +41,12 @@ check "node_modules is a real folder, not one link" "$(test -d $NM && ! test -L 
 check "a package resolves through its link" "$(cat $NM/astro/index.js 2>/dev/null)" "1"
 check "scoped packages and .bin are linked" "$(ls -A $NM | sort | tr '\n' ' ')" ".bin @scope astro "
 check "links are relative" "$(readlink $NM/astro)" "../../../../node_modules/astro"
+# a package.json below the root (dotfiles' claude-mods/global) gets its own node_modules
+mkdir -p mods/global/node_modules/typescript && echo '{}' > mods/global/package.json && git add mods/global/package.json && git commit -qm nested
+echo 2 > mods/global/node_modules/typescript/tsc.js
+git worktree add -q .claude/worktrees/seven -b seven 2>/dev/null
+check "a nested package's modules resolve through its link" "$(cat .claude/worktrees/seven/mods/global/node_modules/typescript/tsc.js 2>/dev/null)" "2"
+check "the root node_modules is still linked beside it" "$(cat .claude/worktrees/seven/node_modules/astro/index.js 2>/dev/null)" "1"
 git worktree add -q --no-checkout .claude/worktrees/six -b six 2>/dev/null
 check "a no-checkout worktree gets nothing" "$(test -e .claude/worktrees/six/node_modules && echo yes || echo no)" "no"
 # deploy.sh-style temporary copy outside .claude/worktrees links its own node_modules
