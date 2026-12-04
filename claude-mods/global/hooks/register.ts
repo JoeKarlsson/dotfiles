@@ -31,6 +31,7 @@ import { startPrivateSync, toastLastSyncFailure } from './private-sync'
 import { registerRepeatFailure } from './repeat-failure'
 import { registerSensitiveShell } from './sensitive-shell'
 import { notifyUnpushedAtEnd, unpushedLabel, unpushedUnderAnswer } from './unpushed'
+import { registerStashGuard } from './stash-guard'
 import { registerVerification } from './verification'
 import { registerWordGuard } from './word-guard'
 import { registerWorktreeRefusal } from './worktree-refusal'
@@ -75,6 +76,7 @@ export const register: Register = on => {
   registerWorktreeRefusal(on)
   registerExitWorktree(on)
   registerGitSerial(on)
+  registerStashGuard(on)
   registerOpenOutputs(on)
   registerOutboundText(on)
   registerDecisions(on)
