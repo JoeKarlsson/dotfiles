@@ -28,7 +28,12 @@ else
     drift=$(chezmoi status --exclude scripts 2>&1)
     if [ -z "$drift" ]; then ok "every managed file matches the repo"
     else
-        while IFS= read -r l; do fail "drift: ~/${l:3} (chezmoi diff ~/${l:3})"; done <<<"$drift"
+        # Status lines are two status letters and a space; anything else is a message, such as
+        # age's post-quantum warning when it decrypts an encrypted file, not a drifted path.
+        while IFS= read -r l; do
+            if [[ $l =~ ^[\ ADMR]{2}\  ]]; then fail "drift: ~/${l:3} (chezmoi diff ~/${l:3})"
+            else warn "chezmoi status said: $l"; fi
+        done <<<"$drift"
         echo "        keep the local version: chezmoi add <file> && chezmoi apply <file>"
         echo "        discard it:             chezmoi apply <file>"
     fi
