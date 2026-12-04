@@ -141,6 +141,7 @@ test('finish check: an answer that already ends on "Anything else:" or a questio
   expect(await endTurn($, 'Pushed as abc123.\n\nAnything else:\n- Watch the next deploy.')).toBe(undefined)
   await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Footer too"' })
   expect(await endTurn($, 'Done.\n\n**Anything else:** nothing from me.')).toBe(undefined)
+  expect(await endTurn($, 'Done.\n\n**Anything else:**\n1. **Bug:** the footer link 404s.\n   I\'d fix it in one line.\n2. **Security:** nothing found.')).toBe(undefined)
   await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Nav too"' })
   expect(await endTurn($, 'Found two stale branches. Delete both?')).toBe(undefined)
   // Mentioning the section mid-answer is not ending on it.
