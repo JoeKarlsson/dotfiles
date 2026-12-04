@@ -12,6 +12,7 @@ sources:
   - {resource: "https://www.w3.org/TR/WCAG22/"}
   - {resource: "nutlope/hallmark v2.0.0 gates 34, 50, 62 (MIT), adopted by Joe 2026-11-13"}
   - {resource: "Joe, 2026-11-18: domain cleanup, 'make sure notes about how to set these up in Cloudflare are captured for our web standards so that we do this automatically moving forward for any new site'"}
+  - {resource: "Joe, 2026-12-04: 'test passing isn't the goal. The goal is, like, having empathy for our users' and 'Why do we have to shrink the text down? That feels bad'"}
 generated: {by: claude-code, at: "2026-11-06T08:30:00-06:00"}
 stale_after: "2027-11-06T00:00:00-06:00"
 ---
@@ -19,6 +20,14 @@ stale_after: "2027-11-06T00:00:00-06:00"
 # Website launch checklist
 
 Use this for every new site, and again before a big redesign ships. Check each item against the built output (view source, fetch the files, screenshot at phone width), not from memory. Report each section as pass, fail, not tested, or doesn't apply (with the reason). Anything you can automate goes in the site's tests so it stays true after launch; see "Tests".
+
+## Done means the live site
+
+The goal is a good experience for the people visiting the site; a green test is evidence of that, never the goal. A change to a live site is done when it has been checked where visitors meet it:
+
+- **On the live URL**, after the deploy has finished (not a local server, not `astro preview`), at the widths and in the browsers the change touches. Local servers load files differently: on 2026-12-04 linger's fonts arrived before first paint locally (HTTP/1.0 delayed the stylesheet) and 30 ms after it live (HTTP/2 loaded everything at once), so the fix "worked" twice before it did.
+- **In Linux Chromium too, for layout near a width limit** (text that must fit a box, a row of links): Linux draws the same font about 9% wider than macOS, so a fit measured on the Mac breaks in CI and on some phones. Run the check in the CI's Playwright image (`mcr.microsoft.com/playwright:<version>`) before pushing.
+- **By looking at it as a visitor**: is the page better at that width? A fix that turns the test green by making the page worse (smaller text, cramped columns) is the wrong fix.
 
 ## Head metadata (every page)
 
@@ -133,6 +142,7 @@ The page should look like one system: every page shares the same building blocks
 - Screenshot every page type at 390px and 320px wide, full length, and look at it. Also check landscape.
 - No sideways scroll (`scrollWidth === innerWidth`). Anything wider scrolls in its own frame and says so. Set `overflow-x: clip` (not `hidden`, which breaks `position: sticky`) on both `html` and `body`, and never size anything in `100vw` (it includes the scrollbar); use `width: 100%`.
 - Display headings carry `overflow-wrap: break-word; min-width: 0` so one long word can't push the page sideways at 320px.
+- When text doesn't fit on a small phone, change the layout before the text: fewer grid columns (`repeat(auto-fill, minmax(<min>, 1fr))`, capped with `max(<min>, (100% - gaps) / 3)`), a deliberate wrap (four nav links as a 2-by-2 grid), or stacking. Smaller text is the last resort. Bechdel shrank its tape titles to 13px and its nav to 15px at 320px to pass a layout test; the fix that stuck lets the shelf drop to two columns below about 385px and keeps every title at 17px.
 - Tap targets of at least 24px (WCAG 2.2), 44px for primary actions, with space between them
 - Copy works for touch: "tap", not "click" or "drop" on its own; nothing that only works on hover
 - Text at least 16px; form inputs at least 16px so iOS Safari doesn't zoom on focus
@@ -206,7 +216,7 @@ Automate what can drift, so the checklist stays true after launch. Run them in C
 - **Images in content:** Markdown and CMS images get `width`/`height` too, not just images from components. Unsized images in post bodies are the usual source of CLS on a blog.
 - **CI runs the browser tests:** the e2e, axe and header tests run in CI, not only on a laptop. A suite that only runs locally stops running.
 - **Header consistency:** a test that loads each major page at one viewport and asserts the same `h1` font size, the same `h1` top offset and the same nav position
-- **Visual regression:** `toHaveScreenshot` for each page type at phone and desktop width, with animations disabled, changing content masked, a small `maxDiffPixelRatio`, and baselines from one pinned browser. Prefer element screenshots (header, a card, the footer) to whole pages, so one change fails one test.
+- **Visual regression:** `toHaveScreenshot` for each page type at phone and desktop width, with animations disabled, changing content masked, a small `maxDiffPixelRatio`, and baselines from one pinned browser. Prefer element screenshots (header, a card, the footer) to whole pages, so one change fails one test. Commit every baseline: with `updateSnapshots: 'missing'` a baseline that isn't in the repo is drawn fresh on each CI run and the test always passes (Bechdel ran ten such tests for weeks). Check a new baseline catches a change by breaking the style once (a red background, not a near-black one: the per-pixel `threshold` ignores small shade shifts).
 - **Accessibility:** the axe test above
 - **Links:** a link checker over the built site (lychee, or a crawl in Playwright) for broken internal and external links
 - **Phones:** the no-sideways-scroll test on every page type at 390px and 320px
