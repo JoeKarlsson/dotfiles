@@ -14,8 +14,10 @@ export const STUCK_SHELL_SECONDS = 30 * 60
 // $PPID of the probe's shell is this Claude process; $$ is the probe's own shell. The full ps is
 // over 200 KB, which the Bash tool saves to a file instead of returning, so awk keeps only the rows
 // leftovers() can flag: children of this Claude, and detached processes outside their own group.
+// Only Joe's own processes: a root daemon that happened to start during a shell call (GoogleUpdater's
+// crash handler, 2026-12-04) isn't this session's.
 export const PROBE =
-  'echo "probe $PPID $$"; ps -axo pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1)\''
+  'echo "probe $PPID $$"; ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1)\''
 
 // Helpers meant to outlive a shell call, each with its own exit: 1Password's `op daemon`, and the
 // continuous-learning observer, which quits once no session has been active for its idle timeout
@@ -56,10 +58,16 @@ export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, win
   return probe.procs.filter(p => mine(p) && (stuckShell(p) || detached(p)))
 }
 
-export const leftoverNote = (procs: Proc[]) =>
+// An orphan's parent is launchd, so its process group (and who else is still in it) is the trail back to what started it
+const groupOf = (p: Proc, all: Proc[]) => {
+  const others = all.filter(o => o.pgid === p.pgid && o.pid !== p.pid).map(o => `${o.pid} ${o.command.slice(0, 60)}`)
+  return `group ${p.pgid}${others.length ? ` with ${others.join('; ')}` : ''}`
+}
+
+export const leftoverNote = (procs: Proc[], all: Proc[] = procs) =>
   'Before you report this done (global mod, leftover processes: Joe 2026-12-04, "unacceptable to leave something running ' +
   'like that all day long"): this session left these running:\n' +
-  procs.slice(0, 10).map(p => `- PID ${p.pid}, running ${Math.round(p.age / 60)} min: ${p.command.slice(0, 160)}`).join('\n') +
+  procs.slice(0, 10).map(p => `- PID ${p.pid}, running ${Math.round(p.age / 60)} min (${groupOf(p, all)}): ${p.command.slice(0, 160)}`).join('\n') +
   '\nStop each one now (`kill <PID>`; TaskStop for a background task or a finished agent), then check they are gone. ' +
   'Keep one only if Joe asked for it to keep running, and say which and why in your answer.'
 
@@ -83,7 +91,7 @@ export async function takeLeftoverNote($: EngineInterface): Promise<string | und
   }
   const fresh = leftovers(probe, windows).filter(p => !noted.has(`${p.pid}@${p.start}`))
   for (const p of fresh) noted.add(`${p.pid}@${p.start}`)
-  return fresh.length ? leftoverNote(fresh) : undefined
+  return fresh.length ? leftoverNote(fresh, probe.procs) : undefined
 }
 
 export function registerLeftovers(on: On) {

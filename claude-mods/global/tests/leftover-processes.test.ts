@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { etimeSeconds, leftoverNote, leftovers, parseProbe } from '../hooks/leftover-processes'
+import { etimeSeconds, leftoverNote, leftovers, parseProbe, PROBE } from '../hooks/leftover-processes'
 
 // Real rows from `ps -axo pid=,ppid=,pgid=,etime=,lstart=,command=` on Joe's Mac, 2026-12-04; this Claude is 91090
 const probeOutput = `probe 91090 35279
@@ -34,6 +34,17 @@ test('leftover processes: the note names each process and says to stop it', asyn
   const note = leftoverNote(parseProbe(probeOutput)!.procs.filter(p => p.pid === 35282))
   expect(note).toContain('PID 35282')
   expect(note).toContain('kill <PID>')
+})
+
+test('leftover processes: the note names the process group and who else is in it, since an orphan\'s parent is launchd', async () => {
+  const all = parseProbe(probeOutput)!.procs
+  const note = leftoverNote(all.filter(p => p.pid === 35282), all)
+  expect(note).toContain('group 35279 with')
+  expect(note).toContain('35290 op daemon')
+})
+
+test('leftover processes: the probe lists only Joe\'s own processes', async () => {
+  expect(PROBE).toContain('-U "$(id -u)"')
 })
 
 test('leftover processes: output without the probe line is not read as "nothing running"', async () => {
