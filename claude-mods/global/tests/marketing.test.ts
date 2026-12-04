@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { GRILL, HANDOFF, isAgentOutput, isCdata, note, REPURPOSE, repurposeNote, topicsFor } from '../hooks/marketing'
+import { DEBUG, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, REPURPOSE, repurposeNote, topicsFor } from '../hooks/marketing'
 
 test('a subagent report is not a prompt from Joe', async () => {
   expect(isAgentOutput('<task-notification>\n<summary>launch plan for the talk</summary>')).toBe(true)
@@ -59,4 +59,14 @@ test('handoff: closing or resuming a session loads the handoff skill', async () 
 test('grill: asking to stress-test a plan loads the grill-me skill', async () => {
   for (const t of ['grill me on the NAS migration plan', 'can you poke holes in this', 'stress test this plan before I start', 'run a pre-mortem on the site rebuild', 'what could go wrong with this plan?']) expect(GRILL.test(t)).toBe(true)
   for (const t of ['grill the burgers at 6', 'run the stress test on the UPS', 'what went wrong with the backup?']) expect(GRILL.test(t)).toBe(false)
+})
+
+test('debug: a broken thing loads the diagnosing-bugs skill', async () => {
+  for (const t of ['debug this', 'why is the Roku app crashing on launch?', 'the Plex scan keeps failing', 'Music Follows Me stopped working', "the garage sensor doesn't work anymore", 'why does the backup job hang at night']) expect(DEBUG.test(t)).toBe(true)
+  for (const t of ['restart the plex container', 'write a post about failing fast', 'why did we pick Loki?', 'add a debounce to the search box']) expect(DEBUG.test(t)).toBe(false)
+})
+
+test('wizard: manual setup walkthroughs load the wizard skill', async () => {
+  for (const t of ['make me a wizard for the Cloudflare setup', 'walk me through setting up the Stripe keys', 'guide me through the OAuth app config']) expect(WIZARD.test(t)).toBe(true)
+  for (const t of ['walk me through how the backup works', 'wizarr is down']) expect(WIZARD.test(t)).toBe(false)
 })

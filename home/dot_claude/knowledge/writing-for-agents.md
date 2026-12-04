@@ -1,0 +1,59 @@
+---
+type: Concept
+description: Read before writing or editing anything an agent reads (a skill, a CLAUDE.md, an agent, a slash command, a knowledge concept, a memory, a hook's note): trigger-first pointers wired to a hook, context vs cognitive load, steps vs disclosed reference, checkable done-conditions, leading words, positive targets over bans, a check instead of a prose rule for mechanical mistakes, and pruning no-ops and duplicates
+---
+# Writing for agents
+
+Adapted from Matt Pocock's `writing-for-agents` skill in [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). The agent should take the same *process* every run; these are the levers that make it do that.
+
+## Pointers
+
+A **pointer** is a line in an agent's context that names material elsewhere and says when to reach it: a skill's description, an index line in a knowledge bundle, a line in CLAUDE.md naming a concept. The pointer's wording, not its target, decides whether the agent reaches the material. A must-have target behind a weak pointer is a bug: sharpen the wording first, inline the material only if that fails.
+
+- **Front-load the trigger.** The first words do the triggering work ("Read before writing any HTML...").
+- **One trigger per branch.** Synonyms that rename one case are one case written twice; keep only cases that differ.
+- **Cut identity the body already carries.**
+- **A description alone rarely fires a skill.** Wire it to the moment its work starts: a prompt or tool-call hook in `~/dotfiles/claude-mods/global/hooks` (or the homelab mod), or a "load X" step in the command that owns that moment. Slash commands skip prompt hooks, so a command needs the step in its own text.
+
+## The two loads
+
+- **Context load**: always-loaded text (CLAUDE.md, every skill description, every index line) costs tokens and attention every turn whether or not it fires. Spend it only on pointers. The global CLAUDE.md is guarded: it may shrink, never grow.
+- **Cognitive load**: what Joe has to remember exists. A skill only he starts can set `disable-model-invocation: true`: zero context load, but he is the index.
+
+## What goes where
+
+A document holds **steps** (ordered actions) and **reference** (rules and facts consulted on demand). Rank each piece by how soon the agent needs it:
+
+1. In-file step: what the agent does, in order.
+2. In-file reference: consulted on demand. A flat list of rules is fine.
+3. Disclosed reference: a separate file behind a pointer, loaded only when the pointer fires.
+
+Inline what every case needs; push behind a pointer what only some cases reach. Keep a concept's definition, rules and caveats under one heading so reading one part brings the rest. A document too long even when every line is live is **sprawl**: split it by case or by sequence.
+
+## Done-conditions
+
+End every step on a condition that says it's done.
+
+- **Checkable**: the agent can tell done from not done. "Understanding reached" invites rushing to the next step; "one command you have already run that fails on this bug" doesn't.
+- **Demanding**: "every caller accounted for" drives the digging that "make a change list" doesn't.
+
+If a step is still rushed after its condition is sharp, hide the later steps behind a real context boundary (a subagent or a separate skill). An inline call clears nothing.
+
+## Leading words
+
+A **leading word** is a short concept the model already knows (*tight* loop, *red* test, *tracer bullet*, *relentless*) used as a token instead of a sentence. Repeated, it anchors the same behaviour each time it appears, and in a pointer it matches the words Joe uses in prompts. Replace triads and restated sentences with one; prefer an existing word to a coined one, which needs a definition.
+
+## Positive targets over bans
+
+Naming the forbidden thing puts it in context and makes it more likely. State the target behaviour ("write one-line comments"). Keep a ban only as a hard guardrail you can't phrase positively, and pair it with the target. NEVER and ALWAYS only when Joe said them.
+
+## Mechanical mistakes get a check, not a rule
+
+Before writing a prose rule against a mistake, classify it. A **mechanical** one (a fixed pattern, a banned API or phrase, a file location, a command shape) gets a deterministic check: a mod hook that denies or notes it, a lint rule, a pre-commit hook or a CI job, whichever the repo already has. Prose rules are for judgment calls no check could make. A repo with no pre-commit or CI running its lint and tests is itself a finding.
+
+## Pruning
+
+- **One home per fact.** The same meaning in two places costs maintenance and inflates its weight; link instead.
+- **The environment is a source of truth.** `package.json`, config files, `--help` and the directory layout answer themselves; a doc restating them is a cache that goes stale. Write down what looking can't find: the unwritten convention, the reason, the gotcha.
+- **Hunt no-ops.** A sentence the model already obeys by default ("be careful", "write clean code") pays load to say nothing: delete the whole sentence. A word too weak to beat the default is also a no-op: use a stronger one (*relentless*, not *thorough*).
+- **Sediment** is stale layers that settle because adding feels safe and removing feels risky. Each edit is a chance to remove one.

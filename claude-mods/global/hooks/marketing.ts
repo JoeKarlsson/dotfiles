@@ -78,6 +78,20 @@ export const GRILL =
 export const grillNote =
   'Grill (global mod): load the grill-me skill (Skill tool, skill "grill-me") and follow it: interview one question at a time, then a pre-mortem for big or hard-to-undo plans.'
 
+// diagnosing-bugs (2026-12-04, adapted from mattpocock/skills): a failing command before any theory.
+export const DEBUG =
+  /\b(debug|diagnos\w*|troubleshoot\w*)\b|\bwhy (is|are|does|do|did|isn'?t|aren'?t|doesn'?t|won'?t)\b[^.?!\n]{0,60}\b(broken|fail\w*|crash\w*|hang\w*|slow|not work\w*|stop\w* working|error\w*|flak\w*)\b|\b(is|are|keeps?|still)\s+(broken|failing|crashing|flaky|hanging)\b|\bstopped working\b|\bdoesn'?t work( anymore)?\b/i
+
+export const debugNote =
+  'Debug (global mod): load the diagnosing-bugs skill (Skill tool, skill "diagnosing-bugs") and follow it: known-fix search for devices and apps, then one command that fails on this bug before any theory.'
+
+// wizard (2026-12-04, adapted from mattpocock/skills): manual steps only Joe can do, as a guided script.
+export const WIZARD =
+  /\bwizard\b|\b(walk|guide|talk) me through\b[^.?!\n]{0,60}\b(set ?up|setting up|configur\w*|creat\w*|sign\w* up|connect\w*|migrat\w*|cutover|secrets?|tokens?|api keys?|oauth|dashboard)\b/i
+
+export const wizardNote =
+  'Wizard (global mod): load the wizard skill (Skill tool, skill "wizard"). Do every step you can yourself; only the steps that need Joe go in the wizard script.'
+
 export function registerMarketing(on: On) {
   const sent = new Set<string>()
   on('prompt.submit', async ($, e, next) => {
@@ -103,6 +117,14 @@ export function registerMarketing(on: On) {
     if (!sent.has('grill') && GRILL.test(e.text)) {
       notes.push(grillNote)
       sent.add('grill')
+    }
+    if (!sent.has('debug') && DEBUG.test(e.text)) {
+      notes.push(debugNote)
+      sent.add('debug')
+    }
+    if (!sent.has('wizard') && WIZARD.test(e.text)) {
+      notes.push(wizardNote)
+      sent.add('wizard')
     }
     if (!notes.length) return next(e)
     for (const t of [...video, ...fresh]) sent.add(t.key)
