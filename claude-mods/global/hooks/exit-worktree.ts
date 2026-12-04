@@ -1,0 +1,45 @@
+import type { On } from 'claude-code'
+
+import { toastFailure } from './failure'
+import { git } from './git'
+
+// ExitWorktree `remove` counts commits against the local main branch, which `git push origin HEAD:main` from a
+// worktree never moves (main-sync fast-forwards it only when the main checkout is clean). So it warns
+// "Removing will discard this work permanently" about pushed commits, 19 sessions in the week to 2026-12-04, and
+// sessions learned to pass discard_changes: true by reflex, which one day drops real work. When it refuses, this
+// checks where the commits really are and says which answer is right.
+const REFUSAL = /Worktree has (\d+) commits? on “([^”]+)”/
+
+/** What to do about a refused remove, from `git branch -r --contains HEAD` and `git status --porcelain` */
+export function exitNote(count: string, branch: string, remoteBranches: string, status: string): string {
+  const remotes = remoteBranches.split('\n').map(l => l.trim()).filter(l => l && !l.includes('->'))
+  const changes = status.split('\n').filter(Boolean)
+  const head = 'Exit worktree (global mod): '
+  if (remotes.length === 0) {
+    return `${head}the ${count} commit(s) on ${branch} are on no remote branch, so they exist only here. Push them ` +
+      `(\`git push origin HEAD:main\` in Joe's repos, a branch and draft PR elsewhere) or ask Joe; don't pass discard_changes.`
+  }
+  if (changes.length > 0) {
+    return `${head}the commits on ${branch} are on ${remotes[0]}, but the worktree has ${changes.length} uncommitted ` +
+      `change(s) (${changes.slice(0, 3).map(c => c.trim()).join(', ')}). Commit and push them, or ask Joe before discarding.`
+  }
+  return `${head}all ${count} commit(s) on ${branch} are already on ${remotes[0]} and nothing is uncommitted, so ` +
+    `nothing would be lost: re-run ExitWorktree with discard_changes: true.`
+}
+
+export function registerExitWorktree(on: On) {
+  on('tool.call', { tool: 'ExitWorktree' }, async ($, e, next) => {
+    const ran = await next(e)
+    if (ran.deny !== undefined) return ran
+    const m = ran.isError ? REFUSAL.exec(ran.text ?? '') : null
+    if (!m) return ran
+    const dir = await $.session.cwd()
+    const [contains, status] = (await Promise.all([
+      git($, dir, 'branch', '-r', '--contains', 'HEAD'),
+      git($, dir, 'status', '--porcelain'),
+    ]).catch(toastFailure($, `checking where ${dir}'s commits are`))) ?? []
+    if (contains?.exitCode !== 0 || status?.exitCode !== 0) return ran
+    const note = exitNote(m[1] ?? '?', m[2] ?? '?', contains.stdout, status.stdout)
+    return { ...ran, context: [...(ran.context ?? []), note] }
+  })
+}

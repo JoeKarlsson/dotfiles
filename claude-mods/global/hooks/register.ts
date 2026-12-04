@@ -11,6 +11,7 @@ import { registerCommitFormat } from './commit-format'
 import { registerDecisions, resendDecisions } from './decisions'
 import { registerDesignCheck } from './design-check'
 import { registerExcuseComments } from './excuse-comments'
+import { registerExitWorktree } from './exit-worktree'
 import { notifyFailure, toastFailure } from './failure'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { registerHomeClutter } from './home-clutter'
@@ -71,6 +72,7 @@ export const register: Register = on => {
   registerCdataMarkdown(on)
   registerChromeErrors(on)
   registerWorktreeRefusal(on)
+  registerExitWorktree(on)
   registerOpenOutputs(on)
   registerOutboundText(on)
   registerDecisions(on)
