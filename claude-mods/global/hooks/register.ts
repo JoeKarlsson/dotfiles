@@ -14,6 +14,7 @@ import { registerExcuseComments } from './excuse-comments'
 import { registerExitWorktree } from './exit-worktree'
 import { notifyFailure, toastFailure } from './failure'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
+import { registerGitSerial } from './git-serial'
 import { registerHomeClutter } from './home-clutter'
 import { registerHooksPath } from './hooks-path'
 import { registerLintConfig } from './lint-config'
@@ -73,6 +74,7 @@ export const register: Register = on => {
   registerChromeErrors(on)
   registerWorktreeRefusal(on)
   registerExitWorktree(on)
+  registerGitSerial(on)
   registerOpenOutputs(on)
   registerOutboundText(on)
   registerDecisions(on)
