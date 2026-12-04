@@ -29,4 +29,18 @@ check "an ordinary branch checkout copies nothing" "$(git -C .claude/worktrees/o
 rm .worktreeinclude
 git worktree add -q .claude/worktrees/four -b four 2>/dev/null
 check "a repo without .worktreeinclude is left alone" "$(test -e .claude/worktrees/four/secrets && echo yes || echo no)" "no"
+check "no package.json, no node_modules" "$(test -e .claude/worktrees/four/node_modules && echo yes || echo no)" "no"
+
+# node_modules: a real folder, one relative link per package, caches left out
+printf 'node_modules/\n' >> .gitignore && echo '{}' > package.json && git add .gitignore package.json && git commit -qm pkg
+mkdir -p node_modules/astro node_modules/@scope/pkg node_modules/.bin node_modules/.cache node_modules/.astro
+echo 1 > node_modules/astro/index.js
+git worktree add -q .claude/worktrees/five -b five 2>/dev/null
+NM=.claude/worktrees/five/node_modules
+check "node_modules is a real folder, not one link" "$(test -d $NM && ! test -L $NM && echo yes || echo no)" "yes"
+check "a package resolves through its link" "$(cat $NM/astro/index.js 2>/dev/null)" "1"
+check "scoped packages and .bin are linked" "$(ls -A $NM | sort | tr '\n' ' ')" ".bin @scope astro "
+check "links are relative" "$(readlink $NM/astro)" "../../../../node_modules/astro"
+git worktree add -q --no-checkout .claude/worktrees/six -b six 2>/dev/null
+check "a no-checkout worktree gets nothing" "$(test -e .claude/worktrees/six/node_modules && echo yes || echo no)" "no"
 echo "$fails failed"; exit $((fails > 0))

@@ -1,21 +1,43 @@
 #!/usr/bin/env bash
 # Global post-checkout hook (hook.worktree-include in ~/.gitconfig; runs beside each repo's
-# own hooks). Claude Code copies a repo's .worktreeinclude files only into worktrees it
-# creates; a plain `git worktree add` got none, so scripts run from one went out without
-# their credentials (2026-12-03). git runs post-checkout
-# after `worktree add` with an all-zero previous HEAD: copy the files from the main
-# checkout then, never overwriting. Tests: tests/test_worktree_include.sh
+# own hooks). git runs post-checkout after `worktree add` with an all-zero previous HEAD;
+# this sets the new worktree up from the main checkout then, never overwriting anything.
+# Tests: tests/test_worktree_include.sh
+#
+# 1. Gitignored files listed in .worktreeinclude. Claude Code copies them only into
+#    worktrees it creates; a plain `git worktree add` got none, so scripts run from one
+#    went out without their credentials (2026-12-03).
+# 2. node_modules, as a real folder holding one relative link per package. Sessions built
+#    this by hand in about 46 worktrees in the week to 2026-12-04. Never one link to the
+#    whole folder: its dot folders (.cache, .astro, .vite) are build caches, and sharing
+#    them made one checkout's build fail on another's thumbnail (joekarlsson.com,
+#    2026-12-02). .bin is the one dot folder linked, since npm scripts need it.
 set -euo pipefail
 [[ "${1:-}" =~ ^0+$ && "${3:-}" == 1 ]] || exit 0
 worktree=$(git rev-parse --show-toplevel)
 main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
-[[ "$worktree" != "$main" && -f "$main/.worktreeinclude" ]] || exit 0
+[[ "$worktree" != "$main" ]] || exit 0
 
-copied=0
-while IFS= read -r -d '' file; do
-    [[ "$file" == .claude/worktrees/* || -e "$worktree/$file" ]] && continue
-    mkdir -p "$worktree/$(dirname "$file")"
-    cp -p "$main/$file" "$worktree/$file"
-    copied=$((copied + 1))
-done < <(git -C "$main" ls-files -z --others --ignored --exclude-from="$main/.worktreeinclude")
-echo "[post-checkout] copied $copied gitignored file(s) listed in .worktreeinclude from $main" >&2
+if [[ -f "$main/.worktreeinclude" ]]; then
+    copied=0
+    while IFS= read -r -d '' file; do
+        [[ "$file" == .claude/worktrees/* || -e "$worktree/$file" ]] && continue
+        mkdir -p "$worktree/$(dirname "$file")"
+        cp -p "$main/$file" "$worktree/$file"
+        copied=$((copied + 1))
+    done < <(git -C "$main" ls-files -z --others --ignored --exclude-from="$main/.worktreeinclude")
+    echo "[post-checkout] copied $copied gitignored file(s) listed in .worktreeinclude from $main" >&2
+fi
+
+if [[ -d "$main/node_modules" && ! -L "$main/node_modules" && -f "$worktree/package.json" && ! -e "$worktree/node_modules" ]]; then
+    mkdir "$worktree/node_modules"
+    # relative links: the no-absolute-symlinks rule, and a moved home folder keeps them working
+    rel=$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$main/node_modules" "$worktree/node_modules")
+    linked=0
+    for entry in "$main"/node_modules/* "$main"/node_modules/.bin; do
+        [[ -e "$entry" ]] || continue
+        ln -s "$rel/$(basename "$entry")" "$worktree/node_modules/"
+        linked=$((linked + 1))
+    done
+    echo "[post-checkout] linked $linked package(s) from $main/node_modules (caches like .cache and .astro stay per checkout)" >&2
+fi
