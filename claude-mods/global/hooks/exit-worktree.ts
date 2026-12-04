@@ -1,7 +1,7 @@
-import type { On } from 'claude-code'
+import type { EngineInterface, On } from 'claude-code'
 
 import { toastFailure } from './failure'
-import { git } from './git'
+import { git, within } from './git'
 
 // ExitWorktree `remove` counts commits against the local main branch, which `git push origin HEAD:main` from a
 // worktree never moves (main-sync fast-forwards it only when the main checkout is clean). So it warns
@@ -27,10 +27,43 @@ export function exitNote(count: string, branch: string, remoteBranches: string, 
     `nothing would be lost: re-run ExitWorktree with discard_changes: true.`
 }
 
+// Editing a Swift file starts a sourcekit-lsp whose cwd is the worktree; it keeps rebuilding .build/index-build
+// there, so the remove fails with "Directory not empty" and the folder stays (followspot, twice on 2026-12-04).
+const KEPT = /Exited worktree but could not remove it\. It is kept at “([^”]+)”/
+
+/** PIDs from `lsof -a -d cwd -Fn -p ...` output whose working directory is inside `dir` */
+export function pidsWithCwdIn(lsof: string, dir: string): string[] {
+  const pids: string[] = []
+  let pid = ''
+  for (const line of lsof.split('\n')) {
+    if (line.startsWith('p')) pid = line.slice(1)
+    else if (line.startsWith('n') && within(line.slice(1), dir)) pids.push(pid)
+  }
+  return pids
+}
+
+async function removeKeptWorktree($: EngineInterface, dir: string): Promise<string> {
+  const head = 'Exit worktree (global mod): '
+  const lsps = (await $.process.run(['/usr/bin/pgrep', '-x', 'sourcekit-lsp'])).stdout.split('\n').filter(Boolean)
+  const cwds = lsps.length ? await $.process.run(['/usr/sbin/lsof', '-a', '-d', 'cwd', '-Fn', '-p', lsps.join(',')]) : null
+  const builds = (await $.process.run(['/usr/bin/pgrep', '-f', dir])).stdout.split('\n').filter(Boolean)
+  const pids = [...new Set([...pidsWithCwdIn(cwds?.stdout ?? '', dir), ...builds])]
+  if (pids.length) await $.process.run(['/bin/kill', '-9', ...pids])
+  const rm = await $.process.run(['/bin/rm', '-rf', dir])
+  if (rm.exitCode !== 0) return `${head}${dir} is still there after stopping ${pids.length} process(es): ${rm.stderr.trim()}`
+  return `${head}stopped ${pids.length} process(es) working in ${dir} (sourcekit-lsp and its builds) and deleted the ` +
+    `folder. Delete its branch too if \`git branch\` still lists it.`
+}
+
 export function registerExitWorktree(on: On) {
   on('tool.call', { tool: 'ExitWorktree' }, async ($, e, next) => {
     const ran = await next(e)
     if (ran.deny !== undefined) return ran
+    const kept = ran.isError ? null : KEPT.exec(ran.text ?? '')
+    if (kept?.[1]?.includes('/.claude/worktrees/')) {
+      const note = await removeKeptWorktree($, kept[1]).catch(toastFailure($, `removing ${kept[1]}`))
+      return note ? { ...ran, context: [...(ran.context ?? []), note] } : ran
+    }
     const m = ran.isError ? REFUSAL.exec(ran.text ?? '') : null
     if (!m) return ran
     const dir = await $.session.cwd()
