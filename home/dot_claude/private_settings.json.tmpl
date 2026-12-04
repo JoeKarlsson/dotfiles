@@ -241,8 +241,7 @@
   "enabledPlugins": {
 {{- if eq .machine "work" }}
     "swift-lsp@claude-plugins-official": true,
-    "cowork-plugin-management@synced": false,
-    "vercel@claude-plugins-official": true
+    "cowork-plugin-management@synced": false
 {{- else if eq .machine "claude-dev" }}
 {{- else }}
     "ai-commit-gen@claude-code-plugins-plus": true,
