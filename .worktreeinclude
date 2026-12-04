@@ -1,0 +1,3 @@
+# Gitignored files a new worktree copies from the main checkout (~/.config/git/hooks/worktree-include).
+# The mod types the engine writes on load: without them `tsc -p claude-mods/global` fails in a worktree.
+claude-mods/global/.claude-plugin/types/

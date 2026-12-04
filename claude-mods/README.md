@@ -47,4 +47,5 @@ folders straight from this checkout instead, so a `git pull` is the whole deploy
 **Checking a mod.** `claude plugin validate <folder>` and `claude plugin test <folder>`
 (the pre-commit hook runs the tests when a mod's files are staged), plus
 `tsc -p <folder>` once a session has loaded it (it writes the types into
-`.claude-plugin/types/`, which is gitignored).
+`.claude-plugin/types/`, which is gitignored; `.worktreeinclude` copies them into new worktrees).
+The engine's load and test-kit rules that cost failed rounds: [mod-hooks.md](../home/dot_claude/knowledge/mod-hooks.md).
