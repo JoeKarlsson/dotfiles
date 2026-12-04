@@ -1,0 +1,63 @@
+#!/bin/bash
+# printmd: print Markdown files nicely formatted on the default printer.
+#   printmd notes.md [more.md ...]          print each file
+#   printmd -o out.pdf notes.md             write the PDF instead of printing
+#   printmd -P Some_Printer notes.md        pick a printer (see lpstat -p)
+# Markdown -> HTML (pandoc) -> PDF (headless Chrome) -> lp.
+set -euo pipefail
+
+chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+output_pdf=""
+printer_args=()
+while getopts "o:P:" opt; do
+  case "$opt" in
+    o) output_pdf="$OPTARG" ;;
+    P) printer_args=(-d "$OPTARG") ;;
+    *) echo "usage: printmd [-o out.pdf] [-P printer] file.md [...]" >&2; exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+[ $# -ge 1 ] || { echo "usage: printmd [-o out.pdf] [-P printer] file.md [...]" >&2; exit 2; }
+[ -z "$output_pdf" ] || [ $# -eq 1 ] || { echo "printmd: -o takes one input file" >&2; exit 2; }
+command -v pandoc >/dev/null || { echo "printmd: pandoc not installed (brew install pandoc)" >&2; exit 1; }
+[ -x "$chrome" ] || { echo "printmd: Google Chrome not found at $chrome" >&2; exit 1; }
+
+work_dir="$(mktemp -d)"
+trap 'rm -rf "$work_dir"' EXIT
+
+cat > "$work_dir/print.css" <<'CSS'
+@page { size: Letter; margin: 0.75in 0.8in; }
+html { font-family: "Iowan Old Style", Charter, Georgia, serif; font-size: 11pt; line-height: 1.45; color: #111; }
+body { max-width: none; margin: 0; padding: 0; }
+h1, h2, h3 { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; line-height: 1.2; break-after: avoid; }
+h1 { font-size: 20pt; margin: 0 0 0.4em; padding-bottom: 0.25em; border-bottom: 2px solid #111; }
+h2 { font-size: 13.5pt; margin: 1.4em 0 0.4em; padding-bottom: 0.15em; border-bottom: 1px solid #bbb; }
+h3 { font-size: 11.5pt; margin: 1.1em 0 0.3em; }
+p { margin: 0 0 0.6em; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 0.7em; padding-left: 1.4em; }
+li { margin: 0.18em 0; break-inside: avoid; }
+blockquote { margin: 0.6em 0 0.9em; padding: 0.5em 0.9em; border-left: 3px solid #555; background: #f3f3f3; }
+blockquote p:last-child { margin-bottom: 0; }
+a { color: inherit; text-decoration: none; }
+code { font-family: Menlo, monospace; font-size: 9.5pt; }
+table { border-collapse: collapse; margin: 0.6em 0; }
+th, td { border: 1px solid #bbb; padding: 0.25em 0.5em; text-align: left; }
+input[type=checkbox] { margin-right: 0.4em; }
+CSS
+
+for markdown_file in "$@"; do
+  [ -f "$markdown_file" ] || { echo "printmd: no such file: $markdown_file" >&2; exit 1; }
+  name="$(basename "${markdown_file%.*}")"
+  html="$work_dir/$name.html"
+  pdf="${output_pdf:-$work_dir/$name.pdf}"
+  pandoc "$markdown_file" --from gfm --to html5 --standalone --embed-resources \
+    --css "$work_dir/print.css" --metadata pagetitle="$name" -o "$html"
+  "$chrome" --headless --disable-gpu --no-pdf-header-footer \
+    --print-to-pdf="$pdf" "file://$html" 2>/dev/null
+  [ -s "$pdf" ] || { echo "printmd: Chrome made no PDF for $markdown_file" >&2; exit 1; }
+  if [ -n "$output_pdf" ]; then
+    echo "wrote $pdf"
+  else
+    lp ${printer_args[@]+"${printer_args[@]}"} -t "$name" "$pdf"
+  fi
+done
