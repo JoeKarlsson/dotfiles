@@ -9,12 +9,11 @@ export function plumbingCommit(command: string): string | null {
   for (const seg of segments(command)) {
     // also inside $(…), where words() leaves `$(git` as one word
     if (/(?:^|[\s(`])git(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+commit-tree\b/.test(seg)) return '`git commit-tree`'
+    // an assignment ahead of the program, or anywhere after export/env (whose options like -i come first)
     const w = words(seg)
-    const start = w[0] === 'export' || w[0] === 'env' ? 1 : 0
-    for (const word of w.slice(start)) {
-      if (/^GIT_INDEX_FILE=/.test(word)) return 'a custom GIT_INDEX_FILE'
-      if (!/^[A-Za-z_]\w*=/.test(word)) break
-    }
+    const program = w.findIndex(x => !/^[A-Za-z_]\w*=/.test(x))
+    const prefix = w[0] === 'export' || w[0] === 'env' || program === -1 ? w : w.slice(0, program)
+    if (prefix.some(word => /^GIT_INDEX_FILE=/.test(word))) return 'a custom GIT_INDEX_FILE'
   }
   return null
 }

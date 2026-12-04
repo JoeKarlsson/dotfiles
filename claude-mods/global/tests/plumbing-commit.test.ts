@@ -8,6 +8,8 @@ test('commits built around the pre-commit hooks are refused', async () => {
   expect(plumbingCommit('GIT_DIR=.git GIT_INDEX_FILE=/tmp/idx git add -A')).toBe('a custom GIT_INDEX_FILE')
   expect(plumbingCommit('export GIT_INDEX_FILE=/tmp/idx')).toBe('a custom GIT_INDEX_FILE')
   expect(plumbingCommit('env GIT_INDEX_FILE=/tmp/idx git write-tree')).toBe('a custom GIT_INDEX_FILE')
+  expect(plumbingCommit('env -i HOME=/h GIT_INDEX_FILE=/tmp/idx git write-tree')).toBe('a custom GIT_INDEX_FILE')
+  expect(plumbingCommit('GIT_INDEX_FILE=/tmp/idx')).toBe('a custom GIT_INDEX_FILE')
   expect(plumbingCommit('git commit-tree -S abc123 -p origin/main -m "x"')).toBe('`git commit-tree`')
   expect(plumbingCommit('C=$(git commit-tree t -p HEAD -m x) && git push origin $C:main')).toBe('`git commit-tree`')
 })
