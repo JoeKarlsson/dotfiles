@@ -66,7 +66,7 @@ test('a kept worktree: stops its sourcekit-lsp and builds, then deletes the fold
     const out: Record<string, string> = {
       '/usr/bin/pgrep -x sourcekit-lsp': '10\n11\n',
       '/usr/sbin/lsof': 'p10\nfcwd\nn/elsewhere\np11\nfcwd\nn/r/.claude/worktrees/wt\n',
-      '/usr/bin/pgrep -f /r/.claude/worktrees/wt': '20\n',
+      '/usr/bin/pgrep -f ': '20\n',
     }
     const key = Object.keys(out).find(k => argv.join(' ').startsWith(k))
     return { value: { exitCode: 0, stdout: key ? out[key] : '', stderr: '' } } as never
@@ -75,4 +75,8 @@ test('a kept worktree: stops its sourcekit-lsp and builds, then deletes the fold
   expect(ran).toContainEqual(['/bin/kill', '-9', '11', '20'])
   expect(ran).toContainEqual(['/bin/rm', '-rf', '/r/.claude/worktrees/wt'])
   expect(result.context?.join()).toContain('stopped 2 process(es)')
+  const pattern = new RegExp(ran.find(a => a[1] === '-f')?.[2] ?? 'missing')
+  expect(pattern.test('swift-build --scratch-path /r/.claude/worktrees/wt/macos/.build/index-build')).toBe(true)
+  expect(pattern.test('code /r/.claude/worktrees/wt/README.md')).toBe(false)
+  expect(pattern.test('swift-build --scratch-path /r/xclaude/worktrees/wt/macos/.build/x')).toBe(false)
 })

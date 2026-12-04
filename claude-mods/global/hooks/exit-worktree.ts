@@ -46,7 +46,9 @@ async function removeKeptWorktree($: EngineInterface, dir: string): Promise<stri
   const head = 'Exit worktree (global mod): '
   const lsps = (await $.process.run(['/usr/bin/pgrep', '-x', 'sourcekit-lsp'])).stdout.split('\n').filter(Boolean)
   const cwds = lsps.length ? await $.process.run(['/usr/sbin/lsof', '-a', '-d', 'cwd', '-Fn', '-p', lsps.join(',')]) : null
-  const builds = (await $.process.run(['/usr/bin/pgrep', '-f', dir])).stdout.split('\n').filter(Boolean)
+  // only builds (their args name the worktree's .build folder), never an editor or shell open on a file there
+  const escaped = dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const builds = (await $.process.run(['/usr/bin/pgrep', '-f', `${escaped}/.*\\.build/`])).stdout.split('\n').filter(Boolean)
   const pids = [...new Set([...pidsWithCwdIn(cwds?.stdout ?? '', dir), ...builds])]
   if (pids.length) await $.process.run(['/bin/kill', '-9', ...pids])
   const rm = await $.process.run(['/bin/rm', '-rf', dir])
