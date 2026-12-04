@@ -16,8 +16,8 @@
 - Report briefly what you ran. Text-only edits need no test run.
 - New logic with a branch, loop, parser, money or security leaves one small test behind.
 - A regression test must fail without the fix: undo the fix, watch it fail, put it back.
-- A subagent's "done" is a claim: read its diff before reporting the work done.
-- Flaky or timing-out test: find the cause. Never just raise the timeout or add a retry; tell subagents fixing tests the same.
+- A subagent's "done" is a claim: read its diff. One sent to fix code leaves tests alone.
+- Flaky or timing-out test: find the cause. Never just raise the timeout or add a retry; tell subagents the same.
 - Suggest deleting low-value tests as readily as adding missing ones.
 
 ## Ownership
