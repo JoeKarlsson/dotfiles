@@ -29,7 +29,10 @@ if [[ -f "$main/.worktreeinclude" ]]; then
     echo "[post-checkout] copied $copied gitignored file(s) listed in .worktreeinclude from $main" >&2
 fi
 
-if [[ -d "$main/node_modules" && ! -L "$main/node_modules" && -f "$worktree/package.json" && ! -e "$worktree/node_modules" ]]; then
+# Session worktrees only: scripts that make their own temporary copy link node_modules themselves
+# (joekarlsson.com's deploy.sh), and links already there would fail their `ln -s` with "File exists".
+if [[ "$worktree" == "$main/.claude/worktrees/"* && -d "$main/node_modules" && ! -L "$main/node_modules" &&
+    -f "$worktree/package.json" && ! -e "$worktree/node_modules" ]]; then
     mkdir "$worktree/node_modules"
     # relative links: the no-absolute-symlinks rule, and a moved home folder keeps them working
     rel=$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$main/node_modules" "$worktree/node_modules")

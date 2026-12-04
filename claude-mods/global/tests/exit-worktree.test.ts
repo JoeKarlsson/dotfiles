@@ -1,3 +1,4 @@
+import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
 import { exitNote } from '../hooks/exit-worktree'
@@ -23,16 +24,28 @@ test('pushed but with uncommitted changes: names them', async () => {
   expect(note).not.toContain('re-run ExitWorktree')
 })
 
-test('the note rides along on the refusal, read from the session worktree', async ($, on) => {
-  const ran: string[][] = []
+function fakeRefusal(on: On, ran: string[][], fetchExit = 0) {
   on('session.cwd', async () => ({ value: '/r/.claude/worktrees/wt' }) as never)
   on('tool.call', { tool: 'ExitWorktree' }, async () => ({ result: { content: [], isError: true }, isError: true, text: REFUSED }) as never)
   on('process.run', async (_$, e) => {
     const argv = (e as { argv: string[] }).argv
     ran.push(argv)
-    return { value: { exitCode: 0, stdout: argv[3] === 'branch' ? '  origin/main\n' : '', stderr: '' } } as never
+    return { value: { exitCode: argv[3] === 'fetch' ? fetchExit : 0, stdout: argv[3] === 'branch' ? '  origin/main\n' : '', stderr: '' } } as never
   })
+  on('ui.toast', async () => ({ value: undefined }) as never)
+}
+
+test('the note rides along on the refusal, read from the session worktree after a prune', async ($, on) => {
+  const ran: string[][] = []
+  fakeRefusal(on, ran)
   const result = (await $.tool.call({ tool: 'ExitWorktree', action: 'remove' } as never)) as { context?: string[] }
   expect(result.context?.join()).toContain('all 2 commit(s) on worktree-script-vs-screen-charts are already on origin/main')
   expect(ran.every(a => a[2] === '/r/.claude/worktrees/wt')).toBe(true)
+  expect(ran[0]?.slice(3)).toEqual(['fetch', '--prune', '-q', 'origin'])
+})
+
+test('offline, the plain warning stands with no note', async ($, on) => {
+  fakeRefusal(on, [], 128)
+  const result = (await $.tool.call({ tool: 'ExitWorktree', action: 'remove' } as never)) as { context?: string[] }
+  expect(result.context ?? []).toEqual([])
 })

@@ -21,12 +21,15 @@ test('queued calls run one at a time, in the order sent, past a failure', async 
       finish[name] = ok => (ok ? resolve(name) : reject(new Error(name)))
     })
   const settle = async () => { for (let i = 0; i < 10; i++) await null }
-  const all = Promise.allSettled([inTurn(step('commit')), inTurn(step('fetch')), inTurn(step('push'))])
+  const all = Promise.allSettled([inTurn('main', step('commit')), inTurn('main', step('fetch')), inTurn('main', step('push'))])
+  const other = inTurn('agent-1', step('agent push'))
   await settle()
-  expect(started).toEqual(['commit'])
+  expect(started).toEqual(['commit', 'agent push'])
+  finish['agent push']?.(true)
+  await other
   finish.commit?.(false)
   await settle()
-  expect(started).toEqual(['commit', 'fetch'])
+  expect(started).toEqual(['commit', 'agent push', 'fetch'])
   finish.fetch?.(true)
   await settle()
   finish.push?.(true)

@@ -34,6 +34,9 @@ export function registerExitWorktree(on: On) {
     const m = ran.isError ? REFUSAL.exec(ran.text ?? '') : null
     if (!m) return ran
     const dir = await $.session.cwd()
+    // a PR branch deleted on GitHub unmerged would still be listed from a stale origin/<branch> and read as safe
+    const fetched = await git($, dir, 'fetch', '--prune', '-q', 'origin').catch(toastFailure($, `git fetch in ${dir}`))
+    if (fetched?.exitCode !== 0) return ran // offline: stale refs could call lost work safe, so the plain warning stands
     const [contains, status] = (await Promise.all([
       git($, dir, 'branch', '-r', '--contains', 'HEAD'),
       git($, dir, 'status', '--porcelain'),

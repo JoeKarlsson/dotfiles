@@ -43,4 +43,7 @@ check "scoped packages and .bin are linked" "$(ls -A $NM | sort | tr '\n' ' ')" 
 check "links are relative" "$(readlink $NM/astro)" "../../../../node_modules/astro"
 git worktree add -q --no-checkout .claude/worktrees/six -b six 2>/dev/null
 check "a no-checkout worktree gets nothing" "$(test -e .claude/worktrees/six/node_modules && echo yes || echo no)" "no"
+# deploy.sh-style temporary copy outside .claude/worktrees links its own node_modules
+git worktree add -q --detach "$T/build" 2>/dev/null
+check "a script's temporary worktree is left to the script" "$(test -e "$T/build/node_modules" && echo yes || echo no)" "no"
 echo "$fails failed"; exit $((fails > 0))
