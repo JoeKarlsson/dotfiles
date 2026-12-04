@@ -62,11 +62,11 @@ test('grill: asking to stress-test a plan loads the grill-me skill', async () =>
 })
 
 test('debug: a broken thing loads the diagnosing-bugs skill', async () => {
-  for (const t of ['debug this', 'why is the Roku app crashing on launch?', 'the Plex scan keeps failing', 'Music Follows Me stopped working', "the garage sensor doesn't work anymore", 'why does the backup job hang at night']) expect(DEBUG.test(t)).toBe(true)
-  for (const t of ['restart the plex container', 'write a post about failing fast', 'why did we pick Loki?', 'add a debounce to the search box']) expect(DEBUG.test(t)).toBe(false)
+  for (const t of ['debug this', 'can you debug the Plex scan', 'the HA dashboard is not working', 'why is the Roku app crashing on launch?', 'the Plex scan keeps failing', 'Music Follows Me stopped working', "the garage sensor doesn't work anymore", 'why does the backup job hang at night']) expect(DEBUG.test(t)).toBe(true)
+  for (const t of ['restart the plex container', 'write a post about failing fast', 'why did we pick Loki?', 'add a debounce to the search box', 'The debug trigger can fire on a scheduling reply like "Tuesday doesn\'t work"', 'have context-audit count how often diagnosing-bugs and wizard actually load']) expect(DEBUG.test(t)).toBe(false)
 })
 
 test('wizard: manual setup walkthroughs load the wizard skill', async () => {
   for (const t of ['make me a wizard for the Cloudflare setup', 'walk me through setting up the Stripe keys', 'guide me through the OAuth app config']) expect(WIZARD.test(t)).toBe(true)
-  for (const t of ['walk me through how the backup works', 'wizarr is down']) expect(WIZARD.test(t)).toBe(false)
+  for (const t of ['walk me through how the backup works', 'wizarr is down', 'have context-audit count how often diagnosing-bugs and wizard actually load', 'the wizard skill opened a Stripe tab']) expect(WIZARD.test(t)).toBe(false)
 })

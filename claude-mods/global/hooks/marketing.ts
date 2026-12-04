@@ -79,15 +79,16 @@ export const grillNote =
   'Grill (global mod): load the grill-me skill (Skill tool, skill "grill-me") and follow it: interview one question at a time, then a pre-mortem for big or hard-to-undo plans.'
 
 // diagnosing-bugs (2026-12-04, adapted from mattpocock/skills): a failing command before any theory.
+// A bare "debug" or "doesn't work" misfired on Joe quoting a reply ("the debug trigger", "Tuesday doesn't work"), 2026-12-04.
 export const DEBUG =
-  /\b(debug|diagnos\w*|troubleshoot\w*)\b|\bwhy (is|are|does|do|did|isn'?t|aren'?t|doesn'?t|won'?t)\b[^.?!\n]{0,60}\b(broken|fail\w*|crash\w*|hang\w*|slow|not work\w*|stop\w* working|error\w*|flak\w*)\b|\b(is|are|keeps?|still)\s+(broken|failing|crashing|flaky|hanging)\b|\bstopped working\b|\bdoesn'?t work( anymore)?\b/i
+  /\b(debug|diagnose|troubleshoot)\s+(this|it|that|the|my|why|what)\b|\bwhy (is|are|does|do|did|isn'?t|aren'?t|doesn'?t|won'?t)\b[^.?!\n]{0,60}\b(broken|fail\w*|crash\w*|hang\w*|slow|not work\w*|stop\w* working|error\w*|flak\w*)\b|\b(is|are|keeps?|still)\s+(broken|failing|crashing|flaky|hanging)\b|\bstopped working\b|\b(doesn'?t|don'?t) work anymore\b|\b(isn'?t|aren'?t|is not|are not) working\b/i
 
 export const debugNote =
   'Debug (global mod): load the diagnosing-bugs skill (Skill tool, skill "diagnosing-bugs") and follow it: known-fix search for devices and apps, then one command that fails on this bug before any theory.'
 
 // wizard (2026-12-04, adapted from mattpocock/skills): manual steps only Joe can do, as a guided script.
 export const WIZARD =
-  /\bwizard\b|\b(walk|guide|talk) me through\b[^.?!\n]{0,60}\b(set ?up|setting up|configur\w*|creat\w*|sign\w* up|connect\w*|migrat\w*|cutover|secrets?|tokens?|api keys?|oauth|dashboard)\b/i
+  /\b(a|make|build|write)( me)?( a)? wizard\b|\bwizard (for|to)\b|\b(walk|guide|talk) me through\b[^.?!\n]{0,60}\b(set ?up|setting up|configur\w*|creat\w*|sign\w* up|connect\w*|migrat\w*|cutover|secrets?|tokens?|api keys?|oauth|dashboard)\b/i
 
 export const wizardNote =
   'Wizard (global mod): load the wizard skill (Skill tool, skill "wizard"). Do every step you can yourself; only the steps that need Joe go in the wizard script.'
