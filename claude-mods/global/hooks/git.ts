@@ -14,8 +14,11 @@ export function parseWorktrees(porcelain: string): Checkout | null {
   return main ? { main, worktrees } : null
 }
 
+// GIT_OPTIONAL_LOCKS=0: these are background reads (the status bar runs `git status` after every git command), and
+// a `git status` that refreshes the index holds index.lock for about a second in a big worktree, failing the
+// session's next commit with "index.lock: File exists" (20 sessions in the week to 2026-12-04).
 export function git($: EngineInterface, dir: string, ...args: string[]) {
-  return $.process.run(['git', '-C', dir, ...args])
+  return $.process.run(['git', '-C', dir, ...args], { env: { GIT_OPTIONAL_LOCKS: '0' } })
 }
 
 // The checkout holding `path` (a file that may not exist yet), or null outside git. When

@@ -23,7 +23,8 @@ event=""; [[ -t 0 ]] || event=$(sed -n 's/.*"hook_event_name" *: *"\([A-Za-z]*\)
 
 ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}"
 [[ -n "$ROOT" && -d "$ROOT/.claude/worktrees" ]] || exit 0
-G() { /usr/bin/git -C "$1" "${@:2}"; }
+# --no-optional-locks: its `git status` must not take index.lock under a live session (2026-12-04)
+G() { /usr/bin/git --no-optional-locks -C "$1" "${@:2}"; }
 STALE_DAYS="${WORKTREE_STALE_DAYS:-7}"
 IDLE_MIN="${WORKTREE_IDLE_MIN:-60}"
 now=$(date +%s)
