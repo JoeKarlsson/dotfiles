@@ -13,11 +13,12 @@ export const STUCK_SHELL_SECONDS = 30 * 60
 
 // $PPID of the probe's shell is this Claude process; $$ is the probe's own shell. The full ps is
 // over 200 KB, which the Bash tool saves to a file instead of returning, so awk keeps only the rows
-// leftovers() can flag: children of this Claude, and detached processes outside their own group.
+// leftovers() can flag: children of this Claude, and detached processes outside their own group, plus
+// every Claude session's shell, so a detached process's live group leader shows which session it's from.
 // Only Joe's own processes: a root daemon that happened to start during a shell call (GoogleUpdater's
 // crash handler, 2026-12-04) isn't this session's.
 export const PROBE =
-  'echo "probe $PPID $$"; ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1)\''
+  'echo "probe $PPID $$"; ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1) || /shell-snapshots/\''
 
 // Helpers meant to outlive a shell call, each with its own exit: 1Password's `op daemon`, the
 // continuous-learning observer, which quits once no session has been active for its idle timeout, and
@@ -57,7 +58,10 @@ export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, win
   const mine = (p: Proc) => p.pid !== probe.probe && p.ppid !== probe.probe && !MEANT_TO_STAY.test(p.command)
   const stuckShell = (p: Proc) => p.ppid === probe.claude && /shell-snapshots/.test(p.command) && p.age >= STUCK_SHELL_SECONDS
   // lstart has whole seconds
-  const detached = (p: Proc) => p.ppid === 1 && p.pgid !== p.pid && windows.some(([from, to]) => p.start >= from - 1000 && p.start <= to + 1000)
+  // A group leader that's still alive names the session; once it has exited, the start time is all that's left
+  const leader = (p: Proc) => probe.procs.find(o => o.pid === p.pgid)
+  const otherSession = (p: Proc) => { const l = leader(p); return l !== undefined && l.ppid !== probe.claude }
+  const detached = (p: Proc) => p.ppid === 1 && p.pgid !== p.pid && !otherSession(p) && windows.some(([from, to]) => p.start >= from - 1000 && p.start <= to + 1000)
   return probe.procs.filter(p => mine(p) && (stuckShell(p) || detached(p)))
 }
 

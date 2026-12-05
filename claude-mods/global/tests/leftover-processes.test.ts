@@ -34,6 +34,20 @@ test('leftover processes: a detached server from a shell call and a stuck backgr
   expect(leftovers(probe, []).map(p => p.pid)).toEqual([91901])
 })
 
+test('leftover processes: a detached process whose group leader is another session\'s live shell is not flagged, even when it started during this session\'s shell call', async () => {
+  // 2026-12-05: another session's tofu queue test detached a flock runner while one of this session's calls ran
+  const probe = parseProbe(`probe 91090 35279
+35562 80172 35562       00:04 Fri Dec  4 16:29:32 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-2.sh && eval 'bash test_pre_push_apply_chain.sh'
+35688     1 35562       00:04 Fri Dec  4 16:29:32 2026     /bin/bash flock tofu-auto-apply-runner.lock auto-apply-queue.sh --run
+`)!
+  const callRan: [number, number][] = [[Date.parse('Fri Dec  4 16:29:31 2026'), Date.parse('Fri Dec  4 16:29:33 2026')]]
+  expect(leftovers(probe, callRan).map(p => p.pid)).toEqual([])
+})
+
+test('leftover processes: the probe also lists every Claude shell, so a detached process\'s live group leader can be traced to its session', async () => {
+  expect(PROBE).toContain('/shell-snapshots/')
+})
+
 test('leftover processes: the note names each process and says to stop it', async () => {
   const note = leftoverNote(parseProbe(probeOutput)!.procs.filter(p => p.pid === 35282))
   expect(note).toContain('PID 35282')
