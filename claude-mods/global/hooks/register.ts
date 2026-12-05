@@ -39,6 +39,7 @@ import { registerWordGuard } from './word-guard'
 import { registerWorktreeRefusal } from './worktree-refusal'
 import { registerGhWatch } from './gh-watch'
 import { registerZshPath } from './zsh-path'
+import { registerShellTraps } from './shell-traps'
 import { registerPushThenRemove } from './push-then-remove'
 
 // Guards fail open on purpose: a hook that throws is skipped, so a bug here lets
@@ -57,6 +58,7 @@ export const register: Register = on => {
   registerCommitFormat(on)
   registerGhWatch(on)
   registerZshPath(on)
+  registerShellTraps(on)
   registerPushThenRemove(on)
   registerPytestWorkers(on)
   registerKeystrokeGuard(on)
