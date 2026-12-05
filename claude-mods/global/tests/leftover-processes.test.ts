@@ -8,6 +8,7 @@ const probeOutput = `probe 91090 35279
 35282     1 35279       00:01 Fri Dec  4 16:29:32 2026     sleep 302
 35290     1 35279       00:01 Fri Dec  4 16:29:32 2026     op daemon
 35291     1 35279       00:01 Fri Dec  4 16:29:32 2026     bash /Users/joekarlsson/.claude/skills/continuous-learning-v2/agents/observer-loop.sh
+35295     1 35294       00:01 Fri Dec  4 16:29:32 2026     /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/chrome_crashpad_handler --monitor-self-annotation=ptype=crashpad-handler --database=/Users/joekarlsson/Library/Application Support/Google/Chrome/Crashpad
 42826     1 42826    06:04:46 Fri Dec  4 10:24:47 2026     /Applications/Firefox.app/Contents/MacOS/firefox
 91901 91090 91901    01:00:28 Fri Dec  4 15:29:05 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'until gh run list ...'
 29881 91090 29881       01:21 Fri Dec  4 16:28:12 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'npm run build'

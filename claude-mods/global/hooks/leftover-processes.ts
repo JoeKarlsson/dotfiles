@@ -19,9 +19,12 @@ export const STUCK_SHELL_SECONDS = 30 * 60
 export const PROBE =
   'echo "probe $PPID $$"; ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1)\''
 
-// Helpers meant to outlive a shell call, each with its own exit: 1Password's `op daemon`, and the
-// continuous-learning observer, which quits once no session has been active for its idle timeout
-export const MEANT_TO_STAY = /\bop daemon\b|continuous-learning-v2\/agents\/observer-loop\.sh/
+// Helpers meant to outlive a shell call, each with its own exit: 1Password's `op daemon`, the
+// continuous-learning observer, which quits once no session has been active for its idle timeout, and
+// an app's chrome_crashpad_handler, which macOS Chrome and Electron apps detach to launchd by design and
+// which quits with its app. Killing Joe's Chrome's handler only made Chrome start another, flagged
+// again on every turn (2026-12-04, four rounds).
+export const MEANT_TO_STAY = /\bop daemon\b|continuous-learning-v2\/agents\/observer-loop\.sh|\/chrome_crashpad_handler /
 
 export type Proc = { pid: number; ppid: number; pgid: number; age: number; start: number; command: string }
 
