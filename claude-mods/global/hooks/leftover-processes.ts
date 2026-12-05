@@ -17,8 +17,14 @@ export const STUCK_SHELL_SECONDS = 30 * 60
 // every Claude session's shell, so a detached process's live group leader shows which session it's from.
 // Only Joe's own processes: a root daemon that happened to start during a shell call (GoogleUpdater's
 // crash handler, 2026-12-04) isn't this session's.
+// Then every Claude's pid and the working directory of each Claude and each detached row: once an
+// orphan's group leader has exited, the session whose directory holds the orphan's is the trail left
+// (another session's git push hook, 2026-12-05). pgrep -a: macOS leaves out the probe's ancestors, this
+// Claude among them. lsof -b: the NAS SMB mount hangs whatever stats it.
 export const PROBE =
-  'echo "probe $PPID $$"; ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1) || /shell-snapshots/\''
+  'echo "probe $PPID $$"; rows=$(ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1) || /shell-snapshots/\'); ' +
+  'echo "$rows"; claudes=$(pgrep -a -x claude | paste -sd, -); echo "claudes $claudes"; ' +
+  'lsof -b -w -a -d cwd -Fpn -p "$({ echo "$claudes" | tr , \'\\n\'; echo "$rows" | awk \'$2 == 1 {print $1}\'; } | paste -sd, -)"'
 
 // Helpers meant to outlive a shell call, each with its own exit: 1Password's `op daemon`, the
 // continuous-learning observer, which quits once no session has been active for its idle timeout, and
@@ -27,7 +33,7 @@ export const PROBE =
 // Chrome's handler only made Chrome start another, flagged again on every turn (2026-12-04, four rounds).
 export const MEANT_TO_STAY = /\bop daemon\b|continuous-learning-v2\/agents\/observer-loop\.sh|\/(chrome_)?crashpad_handler( |$)/
 
-export type Proc = { pid: number; ppid: number; pgid: number; age: number; start: number; command: string }
+export type Proc = { pid: number; ppid: number; pgid: number; age: number; start: number; command: string; cwd?: string }
 
 /** Seconds in a ps etime: [[dd-]hh:]mm:ss */
 export function etimeSeconds(etime: string): number {
@@ -35,7 +41,7 @@ export function etimeSeconds(etime: string): number {
   return Number(days) * 86400 + clock!.split(':').reduce((sum, part) => sum * 60 + Number(part), 0)
 }
 
-export function parseProbe(text: string): { claude: number; probe: number; procs: Proc[] } | null {
+export function parseProbe(text: string): { claude: number; probe: number; procs: Proc[]; claudeCwds: Map<number, string> } | null {
   const head = /^probe (\d+) (\d+)$/m.exec(text)
   if (!head) return null
   const procs: Proc[] = []
@@ -46,7 +52,27 @@ export function parseProbe(text: string): { claude: number; probe: number; procs
     if (!m) continue
     procs.push({ pid: +m[1]!, ppid: +m[2]!, pgid: +m[3]!, age: etimeSeconds(m[4]!), start: Date.parse(m[5]!), command: m[6]! })
   }
-  return { claude: +head[1]!, probe: +head[2]!, procs }
+  // lsof -Fpn: a "p<pid>" line, then "n<path>" for its cwd
+  const cwds = new Map<number, string>()
+  let pid = 0
+  for (const line of text.split('\n')) {
+    if (/^p\d+$/.test(line)) pid = +line.slice(1)
+    else if (line.startsWith('n/') && pid) cwds.set(pid, line.slice(1))
+  }
+  for (const p of procs) p.cwd = cwds.get(p.pid)
+  const claudes = (/^claudes ([\d,]*)$/m.exec(text)?.[1] ?? '').split(',').filter(Boolean).map(Number)
+  const claudeCwds = new Map(claudes.flatMap(c => (cwds.has(c) ? [[c, cwds.get(c)!] as [number, string]] : [])))
+  return { claude: +head[1]!, probe: +head[2]!, procs, claudeCwds }
+}
+
+/** The Claude whose working directory is the deepest one holding dir, or undefined */
+function sessionHolding(dir: string, claudeCwds: Map<number, string>): number | undefined {
+  let best: number | undefined
+  let depth = -1
+  for (const [pid, cwd] of claudeCwds) {
+    if ((dir === cwd || dir.startsWith(cwd + '/')) && cwd.length > depth) [best, depth] = [pid, cwd.length]
+  }
+  return best
 }
 
 /**
@@ -58,9 +84,15 @@ export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, win
   const mine = (p: Proc) => p.pid !== probe.probe && p.ppid !== probe.probe && !MEANT_TO_STAY.test(p.command)
   const stuckShell = (p: Proc) => p.ppid === probe.claude && /shell-snapshots/.test(p.command) && p.age >= STUCK_SHELL_SECONDS
   // lstart has whole seconds
-  // A group leader that's still alive names the session; once it has exited, the start time is all that's left
+  // A group leader that's still alive names the session; once it has exited, the session whose working
+  // directory holds the process's names it; failing both, the start time is all that's left
   const leader = (p: Proc) => probe.procs.find(o => o.pid === p.pgid)
-  const otherSession = (p: Proc) => { const l = leader(p); return l !== undefined && l.ppid !== probe.claude }
+  const otherSession = (p: Proc) => {
+    const l = leader(p)
+    if (l !== undefined) return l.ppid !== probe.claude
+    const holder = p.cwd === undefined ? undefined : sessionHolding(p.cwd, probe.claudeCwds)
+    return holder !== undefined && holder !== probe.claude
+  }
   const detached = (p: Proc) => p.ppid === 1 && p.pgid !== p.pid && !otherSession(p) && windows.some(([from, to]) => p.start >= from - 1000 && p.start <= to + 1000)
   return probe.procs.filter(p => mine(p) && (stuckShell(p) || detached(p)))
 }

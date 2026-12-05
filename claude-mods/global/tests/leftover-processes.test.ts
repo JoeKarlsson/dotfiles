@@ -44,8 +44,34 @@ test('leftover processes: a detached process whose group leader is another sessi
   expect(leftovers(probe, callRan).map(p => p.pid)).toEqual([])
 })
 
+test('leftover processes: a detached process whose group leader has exited is not flagged when another session\'s directory holds its working directory', async () => {
+  // 2026-12-05: the main-checkout session's git push left its pre-push hook running (leader gone) while
+  // a worktree session's call ran; the worktree session was told to kill it
+  const rows = `probe 91090 35279
+40111     1 39134       00:35 Fri Dec  4 16:29:32 2026     bash /Users/joekarlsson/claude-skills/.githooks/pre-push origin git@github.com:x/y.git
+40222     1 39200       00:35 Fri Dec  4 16:29:32 2026     sleep 300
+claudes 91090,44550
+p91090
+fcwd
+n/Users/joekarlsson/claude-skills/.claude/worktrees/spark
+p44550
+fcwd
+n/Users/joekarlsson/claude-skills
+p40111
+fcwd
+n/Users/joekarlsson/claude-skills
+p40222
+fcwd
+n/Users/joekarlsson/claude-skills/.claude/worktrees/spark/sub
+`
+  const callRan: [number, number][] = [[Date.parse('Fri Dec  4 16:29:31 2026'), Date.parse('Fri Dec  4 16:29:33 2026')]]
+  // 40222 sits in this session's (deeper) directory, so it's still this session's
+  expect(leftovers(parseProbe(rows)!, callRan).map(p => p.pid)).toEqual([40222])
+})
+
 test('leftover processes: the probe also lists every Claude shell, so a detached process\'s live group leader can be traced to its session', async () => {
   expect(PROBE).toContain('/shell-snapshots/')
+  expect(PROBE).toContain("pgrep -a -x claude")
 })
 
 test('leftover processes: the note names each process and says to stop it', async () => {
