@@ -72,6 +72,7 @@ n/Users/joekarlsson/claude-skills/.claude/worktrees/spark/sub
 test('leftover processes: the probe also lists every Claude shell, so a detached process\'s live group leader can be traced to its session', async () => {
   expect(PROBE).toContain('/shell-snapshots/')
   expect(PROBE).toContain("pgrep -a -x claude")
+  expect(PROBE).toMatch(/\|\| :$/) // lsof exits 1 when a listed process is already gone
 })
 
 test('leftover processes: the note names each process and says to stop it', async () => {

@@ -20,11 +20,12 @@ export const STUCK_SHELL_SECONDS = 30 * 60
 // Then every Claude's pid and the working directory of each Claude and each detached row: once an
 // orphan's group leader has exited, the session whose directory holds the orphan's is the trail left
 // (another session's git push hook, 2026-12-05). pgrep -a: macOS leaves out the probe's ancestors, this
-// Claude among them. lsof -b: the NAS SMB mount hangs whatever stats it.
+// Claude among them. lsof -b: the NAS SMB mount hangs whatever stats it. || :: lsof exits 1 when a
+// listed process exited after ps, yet prints the rest; a failed probe would skip the whole check.
 export const PROBE =
   'echo "probe $PPID $$"; rows=$(ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1) || /shell-snapshots/\'); ' +
   'echo "$rows"; claudes=$(pgrep -a -x claude | paste -sd, -); echo "claudes $claudes"; ' +
-  'lsof -b -w -a -d cwd -Fpn -p "$({ echo "$claudes" | tr , \'\\n\'; echo "$rows" | awk \'$2 == 1 {print $1}\'; } | paste -sd, -)"'
+  'lsof -b -w -a -d cwd -Fpn -p "$({ echo "$claudes" | tr , \'\\n\'; echo "$rows" | awk \'$2 == 1 {print $1}\'; } | paste -sd, -)" || :'
 
 // Helpers meant to outlive a shell call, each with its own exit: 1Password's `op daemon`, the
 // continuous-learning observer, which quits once no session has been active for its idle timeout, and
