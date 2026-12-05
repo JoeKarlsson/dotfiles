@@ -40,6 +40,7 @@ import { registerWorktreeRefusal } from './worktree-refusal'
 import { registerGhWatch } from './gh-watch'
 import { registerZshPath } from './zsh-path'
 import { registerShellTraps } from './shell-traps'
+import { registerSecretBackup } from './secret-backup'
 import { registerPushThenRemove } from './push-then-remove'
 
 // Guards fail open on purpose: a hook that throws is skipped, so a bug here lets
@@ -59,6 +60,7 @@ export const register: Register = on => {
   registerGhWatch(on)
   registerZshPath(on)
   registerShellTraps(on)
+  registerSecretBackup(on)
   registerPushThenRemove(on)
   registerPytestWorkers(on)
   registerKeystrokeGuard(on)
