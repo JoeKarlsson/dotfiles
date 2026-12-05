@@ -16,6 +16,7 @@ test('saving it, a no-1password reason, docs, tests and comments pass', async ()
   expect(generatesWithoutBackup('/r/README.md', 'run openssl rand -hex 16\n')).toBe(false)
   expect(generatesWithoutBackup('/r/tests/x.test.ts', 'openssl rand -hex 16\n')).toBe(false)
   expect(generatesWithoutBackup('/r/user.sh', '# Not `tr </dev/urandom | head -c`: SIGPIPE\n')).toBe(false)
+  expect(generatesWithoutBackup('/r/reip.sh', 'ssh-keygen -R "$ip" >/dev/null\nssh-keygen -lf /etc/ssh/k.pub\n')).toBe(false)
   // a commented-out save doesn't count
   expect(generatesWithoutBackup('/r/user.sh', 'pw=$(openssl rand -hex 16)\n# op-save-secret --title x\n')).toBe(true)
 })
