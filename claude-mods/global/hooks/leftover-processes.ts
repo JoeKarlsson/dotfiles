@@ -21,10 +21,10 @@ export const PROBE =
 
 // Helpers meant to outlive a shell call, each with its own exit: 1Password's `op daemon`, the
 // continuous-learning observer, which quits once no session has been active for its idle timeout, and
-// an app's chrome_crashpad_handler, which macOS Chrome and Electron apps detach to launchd by design and
-// which quits with its app. Killing Joe's Chrome's handler only made Chrome start another, flagged
-// again on every turn (2026-12-04, four rounds).
-export const MEANT_TO_STAY = /\bop daemon\b|continuous-learning-v2\/agents\/observer-loop\.sh|\/chrome_crashpad_handler /
+// an app's Crashpad crash handler (Chrome and Electron apps' chrome_crashpad_handler, Stream Deck's
+// crashpad_handler), which the app detaches to launchd by design and which quits with it. Killing Joe's
+// Chrome's handler only made Chrome start another, flagged again on every turn (2026-12-04, four rounds).
+export const MEANT_TO_STAY = /\bop daemon\b|continuous-learning-v2\/agents\/observer-loop\.sh|\/(chrome_)?crashpad_handler( |$)/
 
 export type Proc = { pid: number; ppid: number; pgid: number; age: number; start: number; command: string }
 

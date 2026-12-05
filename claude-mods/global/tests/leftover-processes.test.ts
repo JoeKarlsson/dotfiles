@@ -9,6 +9,8 @@ const probeOutput = `probe 91090 35279
 35290     1 35279       00:01 Fri Dec  4 16:29:32 2026     op daemon
 35291     1 35279       00:01 Fri Dec  4 16:29:32 2026     bash /Users/joekarlsson/.claude/skills/continuous-learning-v2/agents/observer-loop.sh
 35295     1 35294       00:01 Fri Dec  4 16:29:32 2026     /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/chrome_crashpad_handler --monitor-self-annotation=ptype=crashpad-handler --database=/Users/joekarlsson/Library/Application Support/Google/Chrome/Crashpad
+35297     1 35296       00:01 Fri Dec  4 16:29:32 2026     /Applications/Elgato Stream Deck.app/Contents/Helpers/crashpad_handler --monitor-self-annotation=ptype=crashpad-handler
+35299     1 35298       00:01 Fri Dec  4 16:29:32 2026     /Users/joekarlsson/bin/crashpad_handler_wrapper.sh
 42826     1 42826    06:04:46 Fri Dec  4 10:24:47 2026     /Applications/Firefox.app/Contents/MacOS/firefox
 91901 91090 91901    01:00:28 Fri Dec  4 15:29:05 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'until gh run list ...'
 29881 91090 29881       01:21 Fri Dec  4 16:28:12 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'npm run build'
@@ -26,7 +28,8 @@ test('leftover processes: a detached server from a shell call and a stuck backgr
   const probe = parseProbe(probeOutput)!
   expect(probe.claude).toBe(91090)
   const callRan: [number, number][] = [[Date.parse('Fri Dec  4 16:29:31 2026'), Date.parse('Fri Dec  4 16:29:33 2026')]]
-  expect(leftovers(probe, callRan).map(p => p.pid).sort()).toEqual([35282, 91901])
+  // 35299 only has crashpad_handler in its name, so it's still this session's
+  expect(leftovers(probe, callRan).map(p => p.pid).sort()).toEqual([35282, 35299, 91901])
   // Started outside every shell call of this session: another session's
   expect(leftovers(probe, []).map(p => p.pid)).toEqual([91901])
 })
