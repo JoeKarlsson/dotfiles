@@ -200,7 +200,7 @@ export const worktreeHow = (main: string, inAgent = false) =>
 
 const names = (peers: Peer[]) => `${peers.map(p => p.name).join(', ')} ${peers.length === 1 ? 'is' : 'are'}`
 
-// A refused edit retried as is gets refused again: in two sessions (2026-12-05 context audit) an Edit in a shared
+// A refused edit retried as is gets refused again: in two sessions (context audit 2026-12-06) an Edit in a shared
 // checkout was retried 12 and 6 times. The second refusal for the same file leads with the command that ends it.
 export const repeatEditDenial = (main: string, path: string, name: string) =>
   `Refused again, and every retry of this edit will be refused too while another session works in ${main}. Run ` +
@@ -309,13 +309,11 @@ export function registerParallelSessions(on: On) {
     return denial ? { deny: denial } : next(e)
   })
 
-  // files this session (main loop or a subagent) has had an edit refused in
-  const refusedEdits = new Map<string, Set<string>>()
+  // files this session has had an edit refused in
+  const refusedEdits = new Set<string>()
   on('tool.call', { tool: ['Edit', 'Write', 'NotebookEdit'] }, async ($, e, next) => {
     const path = e.tool === 'NotebookEdit' ? e.notebook_path : e.file_path
-    const caller = e.agentId ?? ''
-    const refused = refusedEdits.get(caller) ?? refusedEdits.set(caller, new Set()).get(caller)!
-    const denial = path ? await editDenial($, path, e.agentId !== undefined, refused) : null
+    const denial = path ? await editDenial($, path, e.agentId !== undefined, refusedEdits) : null
     return denial ? { deny: denial } : next(e)
   })
 }
