@@ -20,6 +20,12 @@ log() { printf '%s %s\\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" > ${STATUS}; }
 /usr/bin/find .git -maxdepth 1 -name index.lock -mmin +10 -delete
 if [ -x fix-skill-links.sh ]; then ./fix-skill-links.sh >/dev/null || { log "failed: fix-skill-links.sh"; exit 1; }; fi
 git add -A || { log "failed: git add"; exit 1; }
+# Any session's end runs this, so a file another session is still editing would be committed
+# half-done under this generic message (an observer fix on 2026-12-06). Leave files changed in
+# the last 10 min for a later sync.
+git diff --cached --name-only --diff-filter=d | while IFS= read -r f; do
+  if [ -n "$(/usr/bin/find "$f" -maxdepth 0 -mmin -10 2>/dev/null)" ]; then git reset -q -- "$f"; fi
+done
 if ! git diff --cached --quiet; then
   git commit -q -m "chore: Sync Claude memory and skills" || { log "failed: git commit"; exit 1; }
 fi

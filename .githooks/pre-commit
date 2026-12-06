@@ -57,4 +57,11 @@ if git diff --cached --name-only | grep -qE '^(home/dot_zshrc|tests/test_claude_
         exit 1
     fi
 fi
+if git diff --cached --name-only | grep -qE '^(claude-mods/global/hooks/private-sync\.ts|tests/test_private_sync_skips_recent\.sh)$'; then
+    if ! out=$(bash tests/test_private_sync_skips_recent.sh 2>&1); then
+        echo "$out"
+        echo "[pre-commit] private-sync tests failed, commit blocked (override with: git commit --no-verify)"
+        exit 1
+    fi
+fi
 exit 0
