@@ -1,0 +1,28 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Link the blog-* reviewer agents from joekarlsson.com into ~/.claude/agents, so a session
+# started in any repo can run them: one started in ~/claude-skills to review a post got
+# "Agent type not found" four times (2026-12-03). They stay in the site repo, which owns
+# the blog-writing core the CData repo adapts and drift-checks (.claude/blog-core.md there),
+# so they're linked, not copied. A real file is never replaced.
+set -u
+SITE="$HOME/Documents/dev/joe/joekarlsson.com"
+if [ ! -d "$SITE/.git" ]; then
+  echo "blog agents: $SITE is not cloned, so its blog-* agents are not linked" >&2
+  exit 0
+fi
+mkdir -p "$HOME/.claude/agents"
+# A link left behind by an agent the site renamed or removed
+for l in "$HOME"/.claude/agents/blog-*.md; do
+  [ -L "$l" ] && [ ! -e "$l" ] && case "$(readlink "$l")" in "$SITE"/*) rm "$l" ;; esac
+done
+for a in "$SITE"/.claude/agents/blog-*.md; do
+  l="$HOME/.claude/agents/$(basename "$a")"
+  if [ -L "$l" ] || [ ! -e "$l" ]; then
+    ln -sfn "$a" "$l"
+  else
+    echo "blog agents: $l is a real file, so it was not linked to $a" >&2
+  fi
+done
+exit 0
+{{ end -}}
