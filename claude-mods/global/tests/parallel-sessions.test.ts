@@ -226,3 +226,33 @@ test('a shell write into a git-ignored folder passes, since a worktree has no co
   // a commit from an ignored folder still commits the repo
   expect(await call('cd /Users/j/repo/drafts && git commit -m y')).toContain('index.lock')
 })
+
+test('the second refusal of an edit to the same file leads with the worktree command and says retries stay refused (2026-12-06)', async ($, on) => {
+  on('session.id', async () => ({ value: 'abcdef1234' }) as never)
+  on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
+  on('env.get', async () => ({ value: '/Users/j' }) as never)
+  on('fs.exists', async () => ({ value: true }) as never)
+  on('fs.stat', async (_$, e) => ({ value: { kind: (e as { path: string }).path.endsWith('.ts') ? 'file' : 'dir' } }) as never)
+  on('fs.read', async () => ({ value: JSON.stringify({ sessionId: 'peer', kind: 'interactive', name: 'dots-ab', cwd: '/Users/j/repo', pid: 42 }) }) as never)
+  on('fs.write', async () => ({ value: undefined }) as never)
+  on('fs.list', async () => ({ value: [{ name: '1.json' }] }) as never)
+  on('process.run', async (_$, e) => {
+    const argv = (e as { argv: string[] }).argv
+    const run = (exitCode: number, stdout = '') => ({ value: { exitCode, stdout, stderr: '' } }) as never
+    if (argv.includes('worktree')) return run(0, 'worktree /Users/j/repo\nHEAD a\nbranch refs/heads/main\n')
+    if (argv[0] === '/bin/ps') return run(0, '42\n')
+    return run(1)
+  })
+  on('tool.call', { tool: 'Edit' }, async () => ({ result: 'ok' }) as never)
+  const edit = async (file_path: string) =>
+    ((await $.tool.call({ tool: 'Edit', file_path, old_string: 'a', new_string: 'b' } as never)) as { deny?: string }).deny ?? ''
+  const first = await edit('/Users/j/repo/src/a.ts')
+  expect(first).toContain('dots-ab is also working in /Users/j/repo')
+  expect(first).not.toContain('Refused again')
+  const second = await edit('/Users/j/repo/src/a.ts')
+  expect(second.startsWith('Refused again, and every retry of this edit will be refused too')).toBe(true)
+  expect(second).toContain('Run `git -C /Users/j/repo worktree add /Users/j/repo/.claude/worktrees/edit-abcdef12 -b edit-abcdef12 origin/main`')
+  expect(second).toContain('make the edit in /Users/j/repo/.claude/worktrees/edit-abcdef12/src/a.ts')
+  // another file's first refusal is still the ordinary one
+  expect(await edit('/Users/j/repo/src/b.ts')).not.toContain('Refused again')
+})

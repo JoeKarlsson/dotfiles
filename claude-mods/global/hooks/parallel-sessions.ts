@@ -200,7 +200,15 @@ export const worktreeHow = (main: string, inAgent = false) =>
 
 const names = (peers: Peer[]) => `${peers.map(p => p.name).join(', ')} ${peers.length === 1 ? 'is' : 'are'}`
 
-async function editDenial($: EngineInterface, path: string, inAgent: boolean): Promise<string | null> {
+// A refused edit retried as is gets refused again: in two sessions (2026-12-05 context audit) an Edit in a shared
+// checkout was retried 12 and 6 times. The second refusal for the same file leads with the command that ends it.
+export const repeatEditDenial = (main: string, path: string, name: string) =>
+  `Refused again, and every retry of this edit will be refused too while another session works in ${main}. Run ` +
+  `\`git -C ${main} worktree add ${main}/.claude/worktrees/${name} -b ${name} origin/main\`, then make the edit in ` +
+  `${main}/.claude/worktrees/${name}${path.slice(main.length)} and commit and push from there ` +
+  `(~/.claude/knowledge/worktree-workflow.md).`
+
+async function editDenial($: EngineInterface, path: string, inAgent: boolean, refused: Set<string>): Promise<string | null> {
   const co = await checkout($, path)
   if (!co || !inMain(path, co)) return null
   const ignored = await $.process.run(['git', '-C', co.main, 'check-ignore', '-q', path])
@@ -210,6 +218,8 @@ async function editDenial($: EngineInterface, path: string, inAgent: boolean): P
     await recordTouch($, co.main).catch(toastFailure($, `recording this session's work in ${co.main}`))
     return null
   }
+  if (refused.has(path)) return repeatEditDenial(co.main, path, `edit-${(await $.session.id()).slice(0, 8)}`)
+  refused.add(path)
   return (
     `${names(peers)} also working in ${co.main}. ${worktreeHow(co.main, inAgent)}, and make this edit there ` +
     `(how to ship from it: ~/.claude/knowledge/worktree-workflow.md).`
@@ -299,10 +309,13 @@ export function registerParallelSessions(on: On) {
     return denial ? { deny: denial } : next(e)
   })
 
+  // files this session (main loop or a subagent) has had an edit refused in
+  const refusedEdits = new Map<string, Set<string>>()
   on('tool.call', { tool: ['Edit', 'Write', 'NotebookEdit'] }, async ($, e, next) => {
     const path = e.tool === 'NotebookEdit' ? e.notebook_path : e.file_path
-    const denial = path ? await editDenial($, path, e.agentId !== undefined) : null
+    const caller = e.agentId ?? ''
+    const refused = refusedEdits.get(caller) ?? refusedEdits.set(caller, new Set()).get(caller)!
+    const denial = path ? await editDenial($, path, e.agentId !== undefined, refused) : null
     return denial ? { deny: denial } : next(e)
   })
-
 }
