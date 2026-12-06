@@ -18,12 +18,16 @@ const SOURCE = /\/(node_modules|dist|build|src|public|components|assets|static|t
 // Places files go for Joe to look at.
 const HANDOFF = /\/(Downloads|Desktop|Movies|drafts)\/|^\/(private\/)?tmp\//
 const SCRATCH_SKIP = /\/(tool-results|memory)\//
+// Markdown Joe reads in VS Code: handoff folders, social and newsletter drafts, and joekarlsson.com
+// blog posts (in its checkout or a worktree), which he reviews there before they ship.
+const READ_MARKDOWN =
+  /\/(Downloads|Desktop|drafts\/social|drafts\/newsletter)\/|\/joekarlsson\.com\/(\.claude\/worktrees\/[^/]+\/)?src\/content\/blog\/[^/]+\.md$/
 
 export function isViewableOutput(path: string): boolean {
   if (SCRATCH_SKIP.test(path)) return false
   if (DOCS.test(path)) return !SOURCE.test(path) || HANDOFF.test(path)
   if (MEDIA.test(path)) return HANDOFF.test(path)
-  if (/\.md$/i.test(path)) return /\/(Downloads|Desktop|drafts\/social|drafts\/newsletter)\//.test(path)
+  if (/\.md$/i.test(path)) return READ_MARKDOWN.test(path)
   return false
 }
 

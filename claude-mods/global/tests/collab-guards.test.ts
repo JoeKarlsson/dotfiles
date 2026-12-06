@@ -16,6 +16,13 @@ test('viewable outputs: deliverables yes, source and scratch no', async () => {
   expect(isViewableOutput('/Users/j/Downloads/proposal.docx')).toBe(true)
   expect(isViewableOutput('/Users/j/Desktop/thumb.png')).toBe(true)
   expect(isViewableOutput('/Users/j/claude-skills/drafts/social/doom.md')).toBe(true)
+  expect(
+    isViewableOutput(
+      '/Users/joekarlsson/Documents/dev/joe/joekarlsson.com/.claude/worktrees/reframe-hackers-painters/src/content/blog/hackers-and-painters-ai-agents.md',
+    ),
+  ).toBe(true)
+  expect(isViewableOutput('/Users/j/joekarlsson.com/src/content/blog/post.md')).toBe(true)
+  expect(isViewableOutput('/Users/j/other-site/src/content/blog/post.md')).toBe(false)
   expect(isViewableOutput('/Users/j/site/public/og.png')).toBe(false)
   expect(isViewableOutput('/Users/j/site/src/pages/index.html')).toBe(false)
   expect(isViewableOutput('/Users/j/claude/knowledge/x.md')).toBe(false)
