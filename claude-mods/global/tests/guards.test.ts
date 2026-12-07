@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { firstLines, isPost, phraseFindings } from '../hooks/blog-check'
-import { commitSubject, formatDenial } from '../hooks/commit-format'
+import { commitSubject, fixedSubject, formatDenial } from '../hooks/commit-format'
 import { designFindings, isWebFile } from '../hooks/design-check'
 import { keystrokeDenial } from '../hooks/keystroke-guard'
 import { envReadDenial, isHomelabRepo, sensitiveShellAsk } from '../hooks/sensitive-shell'
@@ -23,6 +23,15 @@ test('commit format: prefix and an uppercase summary', async () => {
   expect(formatDenial('git commit -m "feat: add x"')).toContain('uppercase')
   expect(formatDenial('git commit -m "Add x"')).toContain('"Add x"')
   expect(formatDenial('git commit -m "feat(ui): Add x"')).not.toBe(null)
+})
+
+test('commit format: a lowercase summary gets the corrected subject to retry with', async () => {
+  expect(fixedSubject("fix: media-repair's drainer sends the key")).toBe("fix: Media-repair's drainer sends the key")
+  expect(fixedSubject('Add x')).toBe(null)
+  expect(fixedSubject('feat(ui): add x')).toBe(null)
+  expect(formatDenial('git commit -m "chore: tidy up"')).toContain('Retry with: "chore: Tidy up"')
+  expect(formatDenial('git commit -m "Add x"')).not.toContain('Retry with')
+  expect(formatDenial('git commit -m "Add x"')).toContain('check git status before pushing')
 })
 
 test('Word guard: writes to the open document, not reads', async () => {

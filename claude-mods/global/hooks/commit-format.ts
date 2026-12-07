@@ -39,10 +39,24 @@ const RULE =
 // "fix: lowercase…" or "memory: …" and paying a denied commit each (3 in one session, 2026-12-06).
 export const commitFormatNote = `Commit messages in every repo (global mod): ${RULE}`
 
+// The subject with only its first summary letter raised, when that alone fixes it.
+export function fixedSubject(subject: string): string | null {
+  const m = /^(feat|fix|chore): ([a-z])/.exec(subject)
+  return m ? `${m[1]}: ${(m[2] ?? '').toUpperCase()}${subject.slice(m[0].length)}` : null
+}
+
+// A denied commit doesn't stop the calls sent beside it: on 2026-12-07 a fetch, a
+// rebase (autostashing the staged files) and a push ran after "fix: media-repair…"
+// was refused, and the push went out without that commit.
 export function formatDenial(command: string): string | null {
   const subject = commitSubject(command)
   if (subject === null || FORMAT.test(subject) || GIT_MADE.test(subject)) return null
-  return `Commit message "${subject}" doesn't follow the format. ${RULE}`
+  const fixed = fixedSubject(subject)
+  return (
+    `Commit message "${subject}" doesn't follow the format. ${RULE}` +
+    (fixed ? ` Retry with: "${fixed}".` : '') +
+    ` Nothing was committed: a push or rebase sent alongside this still ran, so check git status before pushing.`
+  )
 }
 
 export function registerCommitFormat(on: On) {
