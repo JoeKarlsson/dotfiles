@@ -16,11 +16,13 @@ check() { if [[ "$2" == "$3" ]]; then echo "  PASS  $1"; else echo "  FAIL  $1 (
 
 git init -q -b main "$T/main" && cd "$T/main" || exit 1
 printf 'secrets/\nscratch.log\n.claude/worktrees/\n' > .gitignore
-printf 'secrets/*.env\n.claude/settings.local.json\n' > .worktreeinclude
+printf 'secrets/*.env\nsecrets/.gitignore\n.claude/settings.local.json\n' > .worktreeinclude
 git add .gitignore .worktreeinclude && git commit -qm init
-mkdir -p secrets .claude && echo token=abc > secrets/ha.env && echo noise > scratch.log && echo '{}' > .claude/settings.local.json
+mkdir -p secrets .claude && echo token=abc > secrets/ha.env && echo '*' > secrets/.gitignore && echo noise > scratch.log && echo '{}' > .claude/settings.local.json
 
 git worktree add -q .claude/worktrees/one -b one 2>/dev/null
+check "a listed .gitignore is copied, since git won't read a linked one" \
+    "$(test -f .claude/worktrees/one/secrets/.gitignore && ! test -L .claude/worktrees/one/secrets/.gitignore && echo copy)" "copy"
 check "listed secret readable in the new worktree" "$(cat .claude/worktrees/one/secrets/ha.env 2>/dev/null)" "token=abc"
 check "it is a relative link to the main checkout's file" "$(readlink .claude/worktrees/one/secrets/ha.env)" "../../../../secrets/ha.env"
 echo token=restored >> secrets/ha.env

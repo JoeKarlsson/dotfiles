@@ -30,6 +30,9 @@ if [[ -f "$main/.worktreeinclude" ]]; then
         [[ "$file" == .claude/worktrees/* || "$file" == .claude/settings.local.json ]] && continue
         [[ -e "$worktree/$file" || -L "$worktree/$file" ]] && continue
         mkdir -p "$worktree/$(dirname "$file")"
+        # git ignores a .gitignore or .gitattributes that is a link ("Too many levels of symbolic
+        # links"), so a linked one let dotfiles' mod types show as untracked (2026-12-07): copy those.
+        if [[ "$(basename "$file")" == .git* ]]; then cp -p "$main/$file" "$worktree/$file"; continue; fi
         # relative links: the no-absolute-symlinks rule, and a moved home folder keeps them working
         rel=$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$main/$file" "$worktree/$(dirname "$file")")
         ln -s "$rel" "$worktree/$file"
