@@ -21,6 +21,7 @@ test("a subagent's waits stop at 10 minutes in all; the main loop and non-sleepi
   expect((await call({ tool: 'Bash', command: 'while true; do sleep 30; done', agentId: 'a1', run_in_background: true })).deny).toContain('background command that sleeps')
   expect((await call({ tool: 'Bash', command: 'bash wait-age-out.sh', agentId: 'a1', run_in_background: true })).deny).toContain('background command that sleeps')
   expect((await call({ tool: 'Bash', command: 'make build', agentId: 'a1', run_in_background: true })).deny).toBe(undefined)
+  expect((await call({ tool: 'Bash', command: 'grep -rn sleep hooks/', agentId: 'a1', run_in_background: true })).deny).toBe(undefined)
 
   expect((await call({ tool: 'Bash', command: 'until ok; do sleep 5; done', agentId: 'a1', timeout: 600_000 })).result?.timeout).toBe(WAIT_LIMIT_MS)
   expect((await call({ tool: 'Bash', command: 'until ok; do sleep 5; done', agentId: 'a1', timeout: 600_000 })).result?.timeout).toBe(6 * 60_000)

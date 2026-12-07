@@ -22,10 +22,14 @@ const backgroundRefusal =
 const SLEEP_IN_SCRIPT = /(^|[\s;&|(])sleep\s|\bsleep\(/m
 const SCRIPT = /\.(sh|bash|zsh|py)$/
 
-/** True when a command sleeps: a `sleep`/`*.sleep(` in it, or in a script file it runs. */
+const LEADS = new Set(['do', 'then', 'else', 'while', 'until', 'if', '!', '{', '(', 'time', 'nice', 'exec'])
+
+/** True when a command sleeps: `sleep` run as a command or `*.sleep(` in it, or either in a script file it runs. */
 export async function sleeps($: EngineInterface, command: string): Promise<boolean> {
-  const all = segments(command).flatMap(words)
-  if (all.some(w => w === 'sleep' || /\bsleep\(/.test(w))) return true
+  const segs = segments(command).map(words)
+  if (segs.some(w => w.find(x => !LEADS.has(x)) === 'sleep')) return true
+  const all = segs.flat()
+  if (all.some(w => /\bsleep\(/.test(w))) return true
   const cwd = await $.session.cwd()
   for (const w of all.filter(x => SCRIPT.test(x))) {
     const file = w.startsWith('/') ? w : `${cwd}/${w}`
