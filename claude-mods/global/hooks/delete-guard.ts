@@ -1,0 +1,42 @@
+import type { On } from 'claude-code'
+
+import { segments, words } from './shell'
+
+// 2026-12-06: a session deleted Joe's secrets backup script and its hook because "Joe wasn't
+// running it"; he ran it twice that night ("I didn't mean to get rid of the backup script").
+// Deleting a script or hook from a repo needs a stated reason: code the session's own change
+// made dead, or Joe's OK. Scratch and temp paths pass.
+
+const SCRIPT = /\.(?:sh|bash|zsh|py|ts|js|mjs|tpl)$|(?:^|\/)(?:bin|hooks)\/[^/.]+$/
+const SCRATCH = /^(?:\/private)?\/tmp\/|\/scratchpad\/|(?:^|\/)node_modules\//
+const OK = /#\s*delete-ok:\s*\S/
+
+// The script paths a shell line would delete, minus scratch ones.
+export function deletedScripts(command: string): string[] {
+  if (OK.test(command)) return []
+  const hits: string[] = []
+  for (const segment of segments(command)) {
+    let w = words(segment)
+    while (w[0] === 'sudo') w = w.slice(1)
+    let args: string[] = []
+    if (w[0] === 'rm') args = w.slice(1)
+    else if (w[0] === 'git') {
+      const i = w.indexOf('rm')
+      if (i > 0 && w.slice(1, i).every((a, j, all) => a.startsWith('-') || all[j - 1] === '-C')) args = w.slice(i + 1)
+    }
+    for (const a of args) if (!a.startsWith('-') && SCRIPT.test(a) && !SCRATCH.test(a)) hits.push(a)
+  }
+  return hits
+}
+
+export const REASON = (paths: string[]) =>
+  `Delete guard (global mod): this deletes ${paths.join(', ')}. Ask Joe before deleting or retiring a script, hook ` +
+  'or tool he runs by hand; "he isn\'t running it" is a guess (2026-12-06: his secrets backup script was deleted that way). ' +
+  'If your own change made it dead, or Joe said yes, retry with a `# delete-ok: <reason>` comment at the end of the command.'
+
+export function registerDeleteGuard(on: On) {
+  on('tool.call', { tool: 'Bash' }, async (_$, e, next) => {
+    const paths = deletedScripts(e.command)
+    return paths.length ? { deny: REASON(paths) } : next(e)
+  })
+}

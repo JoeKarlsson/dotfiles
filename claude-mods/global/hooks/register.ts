@@ -23,6 +23,7 @@ import { registerMainSync } from './main-sync'
 import { registerKeystrokeGuard } from './keystroke-guard'
 import { registerMarketing } from './marketing'
 import { registerNoScheduledJobs } from './no-scheduled-jobs'
+import { registerDeleteGuard } from './delete-guard'
 import { clearPendingOnOpen, followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open-outputs'
 import { registerOutboundText, resetOutboundText } from './outbound-text'
 import { forgetTouches, registerParallelSessions, sharedLabel } from './parallel-sessions'
@@ -74,6 +75,7 @@ export const register: Register = on => {
   registerLintConfig(on)
   registerHomeClutter(on)
   registerNoScheduledJobs(on)
+  registerDeleteGuard(on)
   registerClaudeMdGuard(on)
   registerAgentDocs(on)
   registerRepeatFailure(on)
