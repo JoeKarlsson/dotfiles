@@ -53,6 +53,14 @@ test('Word guard: the docx skill wrapper runs its checks on an open document', a
   expect(writesDoc('$SKILL/scripts/py $SKILL/scripts/pack.py out/ "Q3 Plan.docx"', name)).toBe(true)
 })
 
+test('Word guard: a timeout or nice wrapper is skipped to find the real command (2026-12-07)', async () => {
+  const name = 'Q3 Plan.docx'
+  expect(writesDoc('timeout 120 python3 $S/word_guard.py close "Q3 Plan.docx"', name)).toBe(false)
+  expect(writesDoc('/usr/bin/timeout -k 5 60 osascript word_pdf.applescript "Q3 Plan.docx" out.pdf', name)).toBe(false)
+  expect(writesDoc('nice -n 10 python3 /s/unpack.py "Q3 Plan.docx" out/', name)).toBe(false)
+  expect(writesDoc('timeout 60 cp out.docx "Q3 Plan.docx"', name)).toBe(true)
+})
+
 test('Word guard: a path held in a shell variable is read through the variable, not blocked at the assignment', async () => {
   // 2026-11-30: `F=".../Plan.docx"; md5 -q "$F"` was denied at the bare assignment, which blocked md5, close and watch.
   const name = 'Q3 Plan.docx'

@@ -11,6 +11,7 @@ const READERS = new Set(['ls', 'stat', 'cat', 'file', 'md5', 'shasum', 'mdls', '
 // `py` is the docx skill's venv wrapper (scripts/py).
 const RUNNERS = /^(python3?(\.\d+)?|py|node|bash|sh|zsh|uv|uvx|ruby|bun|npx)$/
 // word_guard.py closes a document through Word itself, so it never writes the file on disk.
+const WRAPPERS = /^(\/usr\/bin\/)?(g?timeout|nice)$/
 const READ_SCRIPT = /unpack|read|validate|check|word_guard|inspect|extract|thumbnail|dump|list|to_?(md|text|markdown)/i
 const WRITE_SCRIPT = /(?<!un)pack|save|write|edit|apply|fix|update|insert|replace/i
 
@@ -43,6 +44,12 @@ export function writesDoc(command: string, name: string): boolean {
     if (!mentions(seg, name)) continue
     if (new RegExp(`>\\s*['"]?[^\\s|;&]*${escape(name)}`).test(seg)) return true
     while (w.length && (/^\w+=/.test(w[0] ?? '') || w[0] === 'sudo' || w[0] === 'env')) w = w.slice(1)
+    // `timeout 120 python3 word_guard.py close` runs word_guard.py: skip the wrapper, its flags and its duration.
+    if (WRAPPERS.test(w[0] ?? '')) {
+      w = w.slice(1)
+      while (w.length && (/^-/.test(w[0] ?? '') || /^\d+(\.\d+)?[smhd]?$/.test(w[0] ?? '')))
+        w = w.slice(/^-[sn]$|^--signal$/.test(w[0] ?? '') ? 2 : 1)
+    }
     const tool = w[0]?.split('/').pop() ?? ''
     if (READERS.has(tool)) continue
     if (RUNNERS.test(tool)) {
