@@ -6,6 +6,15 @@
 # Claude Code makes it absolute (EnterWorktree or `claude -w`, hooks/hooks-path.ts).
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 0
+# Git exports GIT_DIR and GIT_INDEX_FILE to hooks, so a test that builds a throwaway repo with them
+# still set writes into this one: on 2026-12-07 one set core.bare=true here and every session's git
+# writes failed. Cleared once for every child; this hook's own git calls keep the commit's index (a
+# temporary one for `git commit --only`) through the function, which children don't inherit.
+# Tests: tests/test_pre_commit_env_cleared.sh
+hook_index=${GIT_INDEX_FILE:-}
+case "$hook_index" in /* | '') ;; *) hook_index="$PWD/$hook_index" ;; esac
+unset $(command git rev-parse --local-env-vars)
+git() { if [[ -n "$hook_index" ]]; then GIT_INDEX_FILE="$hook_index" command git "$@"; else command git "$@"; fi; }
 # In a worktree, node_modules and the engine types (both gitignored) exist only in the main checkout.
 main_checkout=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
 
@@ -62,6 +71,13 @@ if git diff --cached --name-only | grep -qE '^(bin/change|tests/test_change\.sh)
     if ! out=$(bash tests/test_change.sh 2>&1); then
         echo "$out"
         echo "[pre-commit] bin/change tests failed, commit blocked (override with: git commit --no-verify)"
+        exit 1
+    fi
+fi
+if git diff --cached --name-only | grep -qE '^(\.githooks/pre-commit|tests/test_pre_commit_env_cleared\.sh)$'; then
+    if ! out=$(bash tests/test_pre_commit_env_cleared.sh 2>&1); then
+        echo "$out"
+        echo "[pre-commit] the hook no longer clears git's variables for its tests, commit blocked (override with: git commit --no-verify)"
         exit 1
     fi
 fi
