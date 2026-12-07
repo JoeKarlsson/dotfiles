@@ -7,7 +7,7 @@ import { git } from './git'
 // "use on any coding task" trigger never fired: 0 loads in 1,550 sessions
 // (2026-09-11 to 2026-11-10). So the first code edit in each agent loop gets a
 // note to load it, and a commit with real code changes gets a note to run
-// ponytail-review on it.
+// ponytail-review on it (not reverts or restored files).
 
 const CODE = /\.(py|ts|tsx|js|jsx|mjs|cjs|sh|bash|zsh|go|rs|swift|kt|java|rb|php|c|h|cc|cpp|hpp|cs|sql|tf|hcl|tpl|lua|astro|vue|svelte)$/i
 const SKIP = /\/(node_modules|dist|build|vendor|\.next|\.astro|\.terraform)\//
@@ -29,13 +29,15 @@ export function commitDir(command: string, cwd: string): string {
   return dir.startsWith('/') ? dir : `${cwd}/${dir}`
 }
 
-// Lines changed in code files, from `git show --numstat --format= HEAD`.
-export function codeLines(numstat: string): { lines: number; files: number } {
+// Lines changed in code files, from `git show --numstat --format= HEAD`. Paths in
+// `restored` (files re-added after a deletion) don't count: that code was reviewed
+// when it was first written (2026-12-06: restoring a deleted script asked for a review).
+export function codeLines(numstat: string, restored: ReadonlySet<string> = new Set()): { lines: number; files: number } {
   let lines = 0
   let files = 0
   for (const row of numstat.split('\n')) {
     const [added, deleted, path] = row.split('\t')
-    if (!path || !isCodeFile(`/${path}`) || added === '-') continue
+    if (!path || !isCodeFile(`/${path}`) || added === '-' || restored.has(path)) continue
     lines += Number(added) + Number(deleted)
     files += 1
   }
@@ -56,6 +58,21 @@ const LOAD_NOTE =
 const reviewNote = (lines: number, files: number, sha: string) =>
   `Commit ${sha} changed ${lines} lines of code in ${files} file${files > 1 ? 's' : ''} (global mod). ` +
   'Before you report this done, run the ponytail-review skill on it, then fix what it finds in a follow-up commit.'
+
+// A `git revert` commit puts back code that was already reviewed.
+export const isRevert = (subject: string) => /^Revert "/.test(subject)
+
+// Code files HEAD adds that existed before in HEAD's history: restores, not new code.
+async function restoredPaths($: EngineInterface, dir: string): Promise<Set<string>> {
+  const added = await git($, dir, 'show', '--format=', '--diff-filter=A', '--name-only', 'HEAD').catch(toastFailure($, `ponytail: git show --diff-filter=A in ${dir}`))
+  const restored = new Set<string>()
+  if (!added || added.exitCode !== 0) return restored
+  for (const path of added.stdout.split('\n').filter((p) => p && isCodeFile(`/${p}`)).slice(0, 20)) {
+    const prior = await git($, dir, 'log', '-1', '--format=%H', 'HEAD^', '--', path).catch(toastFailure($, `ponytail: git log ${path} in ${dir}`))
+    if (prior?.exitCode === 0 && prior.stdout.trim()) restored.add(path)
+  }
+  return restored
+}
 
 async function head($: EngineInterface, dir: string): Promise<string | null> {
   // A non-zero exit (not a repo, no commits yet) means no HEAD; a rejection means git itself failed.
@@ -88,9 +105,11 @@ export function registerPonytail(on: On) {
     const after = await head($, dir)
     const l = loop(e.agentId)
     if (ran.deny !== undefined || ran.isError || !after || after === before || l.reviewPending) return ran
-    const stat = await git($, dir, 'show', '--numstat', '--format=', 'HEAD').catch(toastFailure($, `ponytail: git show HEAD in ${dir}`))
+    const stat = await git($, dir, 'show', '--numstat', '--format=%s', 'HEAD').catch(toastFailure($, `ponytail: git show HEAD in ${dir}`))
     if (!stat || stat.exitCode !== 0) return ran
-    const { lines, files } = codeLines(stat.stdout)
+    const [subject = '', ...rows] = stat.stdout.split('\n')
+    if (isRevert(subject)) return ran
+    const { lines, files } = codeLines(rows.join('\n'), await restoredPaths($, dir))
     if (lines < REVIEW_MIN_LINES) return ran
     l.reviewPending = true
     return { ...ran, context: [...(ran.context ?? []), reviewNote(lines, files, after)] }

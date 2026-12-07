@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { codeLines, commitDir, isCodeFile, isCommit, skillName } from '../hooks/ponytail'
+import { codeLines, commitDir, isCodeFile, isCommit, isRevert, skillName } from '../hooks/ponytail'
 
 test('code files: source yes, docs, data and vendored code no', async () => {
   expect(isCodeFile('/r/scripts/newsletter.py')).toBe(true)
@@ -34,4 +34,11 @@ test('code lines count code files and skip binaries and docs', async () => {
 test('skill names drop a plugin prefix', async () => {
   expect(skillName('ponytail')).toBe('ponytail')
   expect(skillName('someplugin:ponytail-review')).toBe('ponytail-review')
+})
+
+test('restored files and reverts do not ask for a review', async () => {
+  const numstat = '120\t0\tscripts/backup.py\n3\t1\tsrc/a.py\n'
+  expect(codeLines(numstat, new Set(['scripts/backup.py']))).toEqual({ lines: 4, files: 1 })
+  expect(isRevert('Revert "feat: X"')).toBe(true)
+  expect(isRevert('fix: Revert the pin')).toBe(false)
 })
