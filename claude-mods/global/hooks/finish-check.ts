@@ -19,8 +19,10 @@ export const finishNote =
   '3) Triage for Joe, never hand him the pile (Joe, 2026-12-07: "if you spot a bug, fucking fix it ... help me triage ' +
   'these as opposed to just giving me all this information"). Sweep what you touched for what he didn\'t think to ask ' +
   'about (Joe, 2026-12-07: "things that were caught that I didn\'t think to ask about that would make this more secure ' +
-  'or more reliable, faster, better ... fill a gap that I didn\'t foresee"): bugs, security holes, reliability gaps, ' +
-  'slow paths, missing tests or monitoring, mess, outdated things, and the gaps nobody planned for. Keep the loop self-improving (Joe, 2026-12-07: "if you see ' +
+  'or more reliable, faster, better ... fill a gap that I didn\'t foresee"). Look as the owner who maintains this repo ' +
+  'and its hooks for years: bugs, security holes, reliability gaps, inconsistencies with the rest of the repo, code ' +
+  'that will be hard to maintain, slow paths, missing tests or monitoring, mess, outdated things, and the gaps nobody ' +
+  'planned for. A bigger improvement or new feature you\'d recommend, Big or Medium, goes under Needs you with your pick. Keep the loop self-improving (Joe, 2026-12-07: "if you see ' +
   'low-hanging like skill updates, just go ahead and do them"): every turn that hit friction fixes the skill, hook, ' +
   'memory or knowledge concept behind it. Reach wider each time (Joe, 2026-12-07: "expanding out the scope of what ' +
   'we\'re improving to improve the resiliency of every single project I\'m working on"): the same bug, gap or missing ' +
