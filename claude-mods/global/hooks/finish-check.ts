@@ -25,6 +25,9 @@ export const finishNote =
   'touched or saw for coverage (tests, monitoring, drills), reliability, security, performance, mess to clean up, and things ' +
   'to update or upgrade, plus bugs found along the way, skill, hook or process improvements from this session\'s struggles, ' +
   'extensions nobody discussed, things he missed or still pending, follow-ups, and the same bug elsewhere. ' +
+  'It\'s a self-improvement loop (Joe, 2026-12-06: "every single time you should be working on improving the loops and ' +
+  'flow and improving the apps ... widening larger and larger"): include items that improve the loop itself (skills, ' +
+  'hooks, checks, drills, this workflow) and items that improve the apps and services you touched, each sweep wider than the last. ' +
   'Do the ones that are clearly part of the task instead of listing them; ' +
   'offer the rest once. If none, write "Anything else: nothing from me." ' +
   'If this reply already did all of this, just stop.'
