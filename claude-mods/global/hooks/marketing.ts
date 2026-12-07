@@ -1,5 +1,6 @@
 import type { On } from 'claude-code'
 
+import { commitFormatNote } from './commit-format'
 import { CORRECTION, correctionNote } from './correction'
 import { decisionsForPrompt } from './decisions'
 import { SCHEDULING, schedulingNote } from './no-scheduled-jobs'
@@ -102,6 +103,10 @@ export function registerMarketing(on: On) {
     const notes: string[] = []
     const decisions = await decisionsForPrompt($)
     if (decisions) notes.push(decisions)
+    if (!sent.has('commit-format')) {
+      notes.push(commitFormatNote)
+      sent.add('commit-format')
+    }
     const video = videoTopicsFor(e.text).filter(t => !sent.has(t.key))
     if (video.length) notes.push(videoNote(video))
     const cdata = isCdata(await $.session.cwd())

@@ -31,13 +31,18 @@ export function commitSubject(command: string): string | null {
   return null
 }
 
+const RULE =
+  `Use feat: <Summary>, fix: <Summary> or chore: <Summary> (chore for changes that aren't user facing), ` +
+  `the summary starting with an uppercase letter.`
+
+// Sent once per session on Joe's first prompt (marketing.ts): sessions kept writing
+// "fix: lowercase…" or "memory: …" and paying a denied commit each (3 in one session, 2026-12-06).
+export const commitFormatNote = `Commit messages in every repo (global mod): ${RULE}`
+
 export function formatDenial(command: string): string | null {
   const subject = commitSubject(command)
   if (subject === null || FORMAT.test(subject) || GIT_MADE.test(subject)) return null
-  return (
-    `Commit message "${subject}" doesn't follow the format. Use feat: <Summary>, fix: <Summary> or ` +
-    `chore: <Summary> (chore for changes that aren't user facing), the summary starting with an uppercase letter.`
-  )
+  return `Commit message "${subject}" doesn't follow the format. ${RULE}`
 }
 
 export function registerCommitFormat(on: On) {
