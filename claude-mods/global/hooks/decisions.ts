@@ -21,7 +21,7 @@ let needsDecisions = true
 // Called from register.ts's one session.end hook on /clear and its one session.compact hook.
 export const resendDecisions = () => { needsDecisions = true }
 
-// Called from marketing.ts's one prompt.submit hook, for each prompt Joe types.
+// Called from session-notes.ts's one prompt.submit hook, for each prompt Joe types.
 export async function decisionsForPrompt($: EngineInterface): Promise<string | undefined> {
   if (!needsDecisions) return undefined
   needsDecisions = false

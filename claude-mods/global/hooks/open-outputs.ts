@@ -66,7 +66,7 @@ let followUpNotes: string[] = []
 export const followUpLabel = 'Finish check (global mod)'
 
 // All Joe sees of the follow-up: the checklist itself filled his screen after every turn (2026-11-27).
-// The checklist rides as context, read by the mod's one prompt.submit hook (marketing.ts).
+// The checklist rides as context, read by the mod's one prompt.submit hook (session-notes.ts).
 export function takeFollowUpContext(e: PromptSubmitInput): string[] {
   if (!followUpNotes.length || e.origin?.kind !== 'plugin') return []
   const notes = followUpNotes

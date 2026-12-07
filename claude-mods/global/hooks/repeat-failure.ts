@@ -1,6 +1,6 @@
 import type { On } from 'claude-code'
 
-import { debugNote } from './marketing'
+import { debugNote } from './session-notes'
 import { worktreeRefusalNote } from './worktree-refusal'
 
 // The same command failing twice means a fix didn't work: the moment for diagnosing-bugs

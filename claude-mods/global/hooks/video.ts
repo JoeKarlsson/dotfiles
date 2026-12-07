@@ -1,7 +1,7 @@
 // The video pipeline (~/.claude/skills: video, video-script-writer, video-clips) is
 // global. Slash commands skip prompt hooks, so /video needs nothing here; this
 // catches asking for a script or for clips in plain words, which otherwise starts
-// the work without loading the skill. marketing.ts's prompt hook adds the note,
+// the work without loading the skill. session-notes.ts's prompt hook adds the note,
 // since a mod gets one prompt.submit hook.
 
 export type VideoTopic = { key: string; re: RegExp }

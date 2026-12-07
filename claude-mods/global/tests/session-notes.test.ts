@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { DEBUG, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, REPURPOSE, repurposeNote, topicsFor } from '../hooks/marketing'
+import { DEBUG, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
 
 test('a subagent report is not a prompt from Joe', async () => {
   expect(isAgentOutput('<task-notification>\n<summary>launch plan for the talk</summary>')).toBe(true)

@@ -8,6 +8,9 @@ import { takeFollowUpContext } from './open-outputs'
 import { videoNote, videoTopicsFor } from './video'
 import { inWorktree, worktreeScriptNote } from './worktree-refusal'
 
+// The mod's one prompt.submit hook: the notes a prompt or a session start earns (commit
+// format, worktree scripts, decisions, skill pointers). Named marketing.ts until 2026-12-07.
+//
 // personal-marketing (~/.claude/skills/personal-marketing) merges six personal-brand
 // skills that were never loaded in 60 days (2026-09-11 to 2026-11-10). A prompt
 // about ideas, launches, talks, audience growth or positioning now gets a note
@@ -95,7 +98,7 @@ export const WIZARD =
 export const wizardNote =
   'Wizard (global mod): load the wizard skill (Skill tool, skill "wizard"). Do every step you can yourself; only the steps that need Joe go in the wizard script.'
 
-export function registerMarketing(on: On) {
+export function registerSessionNotes(on: On) {
   const sent = new Set<string>()
   on('prompt.submit', async ($, e, next) => {
     const followUp = takeFollowUpContext(e)

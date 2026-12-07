@@ -35,7 +35,7 @@ const RULE =
   `Use feat: <Summary>, fix: <Summary> or chore: <Summary> (chore for changes that aren't user facing), ` +
   `the summary starting with an uppercase letter.`
 
-// Sent once per session on Joe's first prompt (marketing.ts): sessions kept writing
+// Sent once per session on Joe's first prompt (session-notes.ts): sessions kept writing
 // "fix: lowercase…" or "memory: …" and paying a denied commit each (3 in one session, 2026-12-06).
 // A push sent beside a refused commit still ran and went out without it (2026-12-07).
 export const commitFormatNote =

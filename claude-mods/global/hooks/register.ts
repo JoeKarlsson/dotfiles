@@ -21,7 +21,7 @@ import { registerLeftovers } from './leftover-processes'
 import { registerLintConfig } from './lint-config'
 import { registerMainSync } from './main-sync'
 import { registerKeystrokeGuard } from './keystroke-guard'
-import { registerMarketing } from './marketing'
+import { registerSessionNotes } from './session-notes'
 import { registerNoScheduledJobs } from './no-scheduled-jobs'
 import { registerDeleteGuard } from './delete-guard'
 import { clearPendingOnOpen, followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open-outputs'
@@ -71,7 +71,7 @@ export const register: Register = on => {
   registerDesignCheck(on)
   registerPonytail(on)
   registerExcuseComments(on)
-  registerMarketing(on)
+  registerSessionNotes(on)
   registerLintConfig(on)
   registerHomeClutter(on)
   registerNoScheduledJobs(on)
