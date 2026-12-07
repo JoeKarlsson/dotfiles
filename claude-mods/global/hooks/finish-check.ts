@@ -18,7 +18,9 @@ export const finishNote =
   '2) Make sure the change is deployed, committed and pushed, and anything you restarted is back up. ' +
   '3) Triage for Joe, never hand him the pile (Joe, 2026-12-07: "if you spot a bug, fucking fix it ... help me triage ' +
   'these as opposed to just giving me all this information"). Sweep what you touched for bugs, reliability, security, ' +
-  'missing tests or monitoring, mess, outdated things and skill/hook fixes from this session\'s struggles. Anything safe ' +
+  'missing tests or monitoring, mess and outdated things. Keep the loop self-improving (Joe, 2026-12-07: "if you see ' +
+  'low-hanging like skill updates, just go ahead and do them"): every turn that hit friction fixes the skill, hook, ' +
+  'memory or knowledge concept behind it. Anything safe ' +
   'and reversible: do it now, without asking, and name it in one line ("Also fixed: ..."). Only what is truly his (taste, ' +
   'new features, sends to real people, money, other people\'s repos, deleting real data, hard to undo) goes to him. ' +
   'Drop FYIs, no-action items and niche ideas (Joe, 2026-12-07: "super niche ... I don\'t fucking need that"); don\'t mention them. ' +
@@ -51,14 +53,22 @@ export async function runningBackgroundWork($: EngineInterface): Promise<number>
   return agents.length + backgroundTasks.size
 }
 
-// The answer already ends on step 3: a "Needs you:" section (only its bullets after it) or
+// Joe (2026-12-07): "what's the level of impact on these things?" Each item he's asked about carries one.
+const isImpactTagged = (item: string) => /\*\*(Big|Medium)\b/.test(item)
+
+// The answer already ends on step 3: a "Needs you:" section (only its bullets after it, at most 3, each tagged) or
 // a question for Joe. Then the follow-up would only repeat it, an extra turn each time (2026-12-01).
 // A question may be followed by one recommendation sentence ("Apply all 9? My recommendation is yes.",
 // context audit 2026-12-07), which used to read as not ending on a question. A second sentence fails.
 export function endsOnStep3(answer: string): boolean {
   const lines = answer.trimEnd().split('\n')
   const at = lines.findLastIndex(l => /^\s*(\*\*)?Needs you\b/i.test(l))
-  if (at >= 0 && lines.slice(at + 1).every(l => /^(\s|[-*]\s|\d+\.\s|$)/.test(l))) return true
+  if (at >= 0) {
+    const after = lines.slice(at + 1)
+    // A list item starts a line; an indented continuation line doesn't.
+    const items = after.filter(l => /^([-*]|\d+\.)\s/.test(l))
+    return after.every(l => /^(\s|[-*]\s|\d+\.\s|$)/.test(l)) && items.length <= 3 && items.every(isImpactTagged)
+  }
   const lastLine = lines.at(-1) ?? ''
   if (!lastLine.includes('?')) return false
   const afterQuestion = lastLine.slice(lastLine.lastIndexOf('?') + 1).trim()

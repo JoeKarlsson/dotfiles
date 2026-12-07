@@ -20,9 +20,16 @@ test('finish check: a reply ending on a promise of more work gets the do-it-now 
 })
 
 test('finish check: a reply ending on "Needs you:" is done; the old "Anything else:" list is not', async () => {
-  expect(endsOnStep3('Done.\n\n**Needs you:**\n1. Pick the new header color; I recommend teal.')).toBe(true)
+  expect(endsOnStep3('Done.\n\n**Needs you:**\n1. **Medium:** pick the new header color; I recommend teal.')).toBe(true)
   expect(endsOnStep3('Done. Also fixed: a stale lockfile.\n\nNeeds you: nothing.')).toBe(true)
   expect(endsOnStep3('Done.\n\nAnything else:\n1. **Cleanup:** prune old branches; I recommend it.')).toBe(false)
+})
+
+// Joe (2026-12-07): too many items, and no sense of which mattered.
+test('finish check: a "Needs you:" list over 3 items or with an untagged item gets the note', async () => {
+  expect(endsOnStep3('Done.\n\nNeeds you:\n1. **Big:** a.\n2. **Medium:** b.\n3. **Medium:** c.\n4. **Medium:** d.')).toBe(false)
+  expect(endsOnStep3('Done.\n\nNeeds you:\n1. **Big:** backups fail.\n2. Rename the niche flag.')).toBe(false)
+  expect(endsOnStep3('Done.\n\nNeeds you:\n1. **Big:** backups fail.\n   Restore drill is red since Friday.\n2. **Medium:** tidy the menu.')).toBe(true)
 })
 
 test('finish check: commands that change things count, reads do not', async () => {
