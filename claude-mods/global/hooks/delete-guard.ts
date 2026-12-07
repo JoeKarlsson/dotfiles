@@ -35,6 +35,25 @@ export function deletedScripts(command: string, cwd = ''): string[] {
   return hits
 }
 
+// 2026-12-07: a session ran a plain `op item delete` on two archived NAS logins; Joe: "No, never
+// delete", "We need to be able to undo anything absolutely at any time". Archive is the ceiling for
+// 1Password items and documents, so there is no override comment.
+export function deletes1PasswordItem(command: string): boolean {
+  return segments(command).some(segment => {
+    const w = words(segment)
+    const op = w.indexOf('op')
+    if (op < 0) return false
+    const rest = w.slice(op + 1)
+    const kind = rest.findIndex(a => a === 'item' || a === 'document')
+    return kind >= 0 && rest[kind + 1] === 'delete' && !rest.includes('--archive')
+  })
+}
+
+export const OP_REASON =
+  'Delete guard (global mod): a plain `op item delete` or `op document delete` can\'t be undone from op. ' +
+  'Joe: "never delete", "We need to be able to undo anything absolutely at any time" (2026-12-07). ' +
+  'Archive instead: add `--archive`.'
+
 export const REASON = (paths: string[]) =>
   `Delete guard (global mod): this deletes ${paths.join(', ')}. Ask Joe before deleting or retiring a script, hook ` +
   'or tool he runs by hand; "he isn\'t running it" is a guess (2026-12-06: his secrets backup script was deleted that way). ' +
@@ -42,6 +61,7 @@ export const REASON = (paths: string[]) =>
 
 export function registerDeleteGuard(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    if (deletes1PasswordItem(e.command)) return { deny: OP_REASON }
     const paths = deletedScripts(e.command, await $.session.cwd())
     return paths.length ? { deny: REASON(paths) } : next(e)
   })
