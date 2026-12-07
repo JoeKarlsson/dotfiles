@@ -39,6 +39,8 @@ const typed = (text: string) => ({ text, wait: false, origin: { kind: 'composer'
 let followUps: string[] = []
 // What the chat shows of each follow-up: its text alone, without the context.
 let visible: string[] = []
+// The session's background agents, as $.agent.list() answers.
+let agents: { kind: string; taskStatus: string }[] = []
 // Ends a main-loop turn the way the engine does; returns the follow-up it caused, if any.
 const endTurn = async ($: { turn: { complete: (e: never) => Promise<unknown> } }, answer = 'done') => {
   const before = followUps.length
@@ -62,6 +64,8 @@ const sessionBase = (on: On) => {
     return { text } as never
   })
   on('process.run', async () => ({ value: { exitCode: 1, stdout: '', stderr: '' } }) as never)
+  agents = []
+  on('agent.list', async () => ({ value: agents }) as never)
 }
 
 test('a turn that wrote a page and never opened it gets one follow-up naming it', async ($, on) => {
@@ -138,6 +142,27 @@ test('finish check: a turn that committed gets one cleanup follow-up, a read-onl
   expect(visible.at(-1)).toBe(followUpLabel) // the checklist stays out of the chat
   expect(await endTurn($)).toBe(undefined) // the follow-up's own turn
   expect(await endTurn($)).toBe(undefined)
+})
+
+// 2026-12-07: the check asked for the final report at every turn end while background agents still ran.
+test('finish check: waits while background agents or shells run, then fires once they finish', async ($, on) => {
+  sessionBase(on)
+  agents = [{ kind: 'local_agent', taskStatus: 'running' }]
+  on('turn.start', async (_$, e) => ({ turnId: (e as { turnId: string }).turnId }) as never)
+  on('ui.status', async () => ({ value: undefined }) as never)
+  on('tool.call', { tool: 'Bash' }, async (_$, e) =>
+    ({ result: { stdout: '', stderr: '', interrupted: false, backgroundTaskId: (e as { run_in_background?: boolean }).run_in_background ? 'b1' : undefined } }) as never)
+  await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Header lines up with the grid"' })
+  await $.tool.call({ tool: 'Bash', command: 'sleep 30', run_in_background: true })
+  expect(await endTurn($, 'Two agents are running.')).toBe(undefined)
+
+  agents = [{ kind: 'local_agent', taskStatus: 'completed' }]
+  await $.turn.start({ text: '', turnId: 't2' } as never)
+  expect(await endTurn($, 'One agent reported.')).toBe(undefined) // the background shell still runs
+
+  await $.prompt.submit({ text: '<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n</task-notification>' } as never)
+  await $.turn.start({ text: '', turnId: 't3' } as never)
+  expect(await endTurn($, 'Everything reported.')).toContain('Anything else:') // this turn changed nothing itself
 })
 
 test('finish check: an answer that already ends on "Anything else:" or a question gets no follow-up', async ($, on) => {

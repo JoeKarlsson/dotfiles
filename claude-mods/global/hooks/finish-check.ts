@@ -1,4 +1,4 @@
-import type { On } from 'claude-code'
+import type { EngineInterface, On } from 'claude-code'
 
 // Joe (2026-11-13): when a task is finished, clean up everything (worktrees, temp files,
 // tabs, background jobs), then end on the open yes/no question when something needs him (2026-11-25), else
@@ -33,7 +33,23 @@ export const finishNote =
   'If this reply already did all of this, just stop.'
 
 let changed = false
-export const resetFinishCheck = () => { changed = false }
+// A changing turn that ended while background work ran: its check waits for the turn after it finishes.
+let deferred = false
+export const resetFinishCheck = () => { changed = deferred }
+
+// The check fired at every turn end while the session's background agents still ran, asking for
+// the final report each time (2026-12-07). So it waits for them and for background shells.
+const backgroundShells = new Set<string>()
+
+// A finished background task arrives as a <task-notification> prompt naming its id.
+export function noteTaskNotification(text: string) {
+  for (const [, id] of text.matchAll(/<task-id>([^<]+)<\/task-id>/g)) backgroundShells.delete(id ?? '')
+}
+
+export async function runningBackgroundWork($: EngineInterface): Promise<number> {
+  const agents = (await $.agent.list()).filter(a => a.parentId === undefined && a.kind === 'local_agent' && (a.taskStatus === 'running' || a.taskStatus === 'pending'))
+  return agents.length + backgroundShells.size
+}
 
 // The answer already ends on step 3: an "Anything else:" section (only its bullets after it) or
 // a question for Joe. Then the follow-up would only repeat it, an extra turn each time (2026-12-01).
@@ -62,10 +78,12 @@ export const promiseNote =
   'or, if it needs Joe, end on the one yes/no question instead.'
 
 // The one turn.complete hook lives in open-outputs.ts; it asks this.
-export function takeFinishNote(answer: string): string | undefined {
-  if (promisesMoreWork(answer)) { changed = false; return promiseNote }
+// running: background agents and shells the main loop started that are still going.
+export function takeFinishNote(answer: string, running = 0): string | undefined {
+  if (running) { deferred ||= changed; return undefined }
+  if (promisesMoreWork(answer)) { changed = deferred = false; return promiseNote }
   if (!changed) return undefined
-  changed = false
+  changed = deferred = false
   return endsOnStep3(answer) ? undefined : finishNote
 }
 
@@ -73,6 +91,8 @@ export function registerFinishCheck(on: On) {
   on('tool.call', { tool: ['Edit', 'Write', 'NotebookEdit', 'EnterWorktree', 'Bash'] }, async ($, e, next) => {
     const ran = await next(e)
     if (e.agentId || ran.isError || ran.deny !== undefined) return ran
+    const shell = e.tool === 'Bash' ? (ran.result as { backgroundTaskId?: string } | undefined)?.backgroundTaskId : undefined
+    if (shell) backgroundShells.add(shell)
     if (e.tool !== 'Bash' || isChangeCommand((e as { command: string }).command)) changed = true
     return ran
   })

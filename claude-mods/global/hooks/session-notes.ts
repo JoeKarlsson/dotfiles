@@ -3,6 +3,7 @@ import type { EngineInterface, On } from 'claude-code'
 import { commitFormatNote } from './commit-format'
 import { CORRECTION, correctionNote } from './correction'
 import { decisionsForPrompt, resendDecisions } from './decisions'
+import { noteTaskNotification } from './finish-check'
 import { resetHandoffNote } from './handoff-compact'
 import { SCHEDULING, schedulingNote } from './no-scheduled-jobs'
 import { takeFollowUpContext } from './open-outputs'
@@ -124,6 +125,7 @@ export function registerSessionNotes(on: On) {
   on('prompt.submit', async ($, e, next) => {
     const followUp = takeFollowUpContext(e)
     if (followUp.length) return next({ ...e, context: [...(e.context ?? []), ...followUp] })
+    if (isAgentOutput(e.text)) noteTaskNotification(e.text)
     if (e.command || e.isMeta || isAgentOutput(e.text)) return next(e)
     await resendIfCompacted($)
     const notes: string[] = []
