@@ -19,8 +19,9 @@ main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 [[ "$worktree" != "$main" ]] || exit 0
 
 # Linked, not copied (2026-12-07): a copy is a snapshot, so a secret restored into the main
-# checkout after the worktree was made (the Wazuh API password) was missing in it. Claude Code
-# skips an entry whose destination is a link, so its own copy step leaves these in place.
+# checkout after the worktree was made (the Wazuh API password) was missing in it. Claude Code's
+# own worktree creation runs no git hooks and copies these, so a repo that wants links in its
+# Claude worktrees sets a WorktreeCreate hook that runs `git worktree add` (claude-skills does).
 # .claude/settings.local.json is left out: Claude Code reads it from the main checkout, and a copy
 # brings back permissions revoked there.
 if [[ -f "$main/.worktreeinclude" ]]; then
