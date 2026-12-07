@@ -67,7 +67,7 @@ export function endsOnStep3(answer: string): boolean {
     const after = lines.slice(at + 1)
     // A list item starts a line; an indented continuation line doesn't.
     const items = after.filter(l => /^([-*]|\d+\.)\s/.test(l))
-    return after.every(l => /^(\s|[-*]\s|\d+\.\s|$)/.test(l)) && items.length <= 3 && items.every(isImpactTagged)
+    if (after.every(l => /^(\s|[-*]\s|\d+\.\s|$)/.test(l)) && items.length <= 3 && items.every(isImpactTagged)) return true
   }
   const lastLine = lines.at(-1) ?? ''
   if (!lastLine.includes('?')) return false

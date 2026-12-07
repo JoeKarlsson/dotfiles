@@ -29,6 +29,7 @@ test('finish check: a reply ending on "Needs you:" is done; the old "Anything el
 test('finish check: a "Needs you:" list over 3 items or with an untagged item gets the note', async () => {
   expect(endsOnStep3('Done.\n\nNeeds you:\n1. **Big:** a.\n2. **Medium:** b.\n3. **Medium:** c.\n4. **Medium:** d.')).toBe(false)
   expect(endsOnStep3('Done.\n\nNeeds you:\n1. **Big:** backups fail.\n2. Rename the niche flag.')).toBe(false)
+  expect(endsOnStep3('Done.\n\nNeeds you:\n1. **Big:** backups fail.\n\nRerun the drill now?')).toBe(true)
   expect(endsOnStep3('Done.\n\nNeeds you:\n1. **Big:** backups fail.\n   Restore drill is red since Friday.\n2. **Medium:** tidy the menu.')).toBe(true)
 })
 
