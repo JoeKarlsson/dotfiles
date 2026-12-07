@@ -59,6 +59,8 @@ test('Word guard: Word pointed at a temp folder is refused, its own folder and O
   expect(wordTempPath('osascript $SKILL/scripts/word_pdf.applescript "$HOME/Library/Containers/com.microsoft.Word/Data/claude-docx/out.docx" x.pdf')).toBe(null)
   expect(wordTempPath('open -g -a "Microsoft Word" "/Users/j/Library/CloudStorage/OneDrive-X/Plan.docx"')).toBe(null)
   expect(wordTempPath('cp /tmp/out.docx ~/Library/Containers/com.microsoft.Word/Data/claude-docx/')).toBe(null)
+  expect(wordTempPath('open -a "Microsoft Word" /tmp/x.docx')).toBe('/tmp/x.docx')
+  expect(wordTempPath('echo "Microsoft Word" /tmp/probe.docx')).toBe(null)   // mentions Word, doesn't drive it
 })
 
 test('Word guard: a timeout or nice wrapper is skipped to find the real command (2026-12-07)', async () => {

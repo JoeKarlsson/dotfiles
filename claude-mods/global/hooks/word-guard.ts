@@ -109,7 +109,8 @@ const denial = (name: string) =>
 // Word is sandboxed: a file it opens or saves outside its folders waits on a "Grant File Access" dialog, and the
 // AppleScript hangs (2026-12-07, a render into the scratchpad). The temp path Word is told to use, if any.
 export function wordTempPath(command: string): string | null {
-  if (!/Microsoft Word|word_pdf\.applescript/.test(command)) return null
+  const drivesWord = /\bosascript\b.*(Microsoft Word|word_pdf\.applescript)|\bopen\b.*-a\s+["']?Microsoft Word/s
+  if (!drivesWord.test(command)) return null
   return command.match(/(\/private)?\/(tmp|var\/folders)\/[^\s"'\\]+/)?.[0] ?? null
 }
 
