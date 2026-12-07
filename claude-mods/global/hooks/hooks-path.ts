@@ -12,7 +12,7 @@ import { checkout, git } from './git'
 // husky's generated `.husky/_` isn't tracked, and there the absolute path is the one that works.
 // --local: Claude Code runs a mod's git with `-c core.hooksPath=/dev/null`, which a plain
 // `git config --get` reports instead of the repo's value.
-export async function relativizeHooksPath($: EngineInterface, dir: string): Promise<void> {
+async function relativizeHooksPath($: EngineInterface, dir: string): Promise<void> {
   const main = (await checkout($, dir))?.main
   if (!main) return
   const current = (await git($, main, 'config', '--local', '--get', 'core.hooksPath')).stdout.trim()
