@@ -1,6 +1,20 @@
 import { expect, test } from 'claude-code/testing'
 
-import { isChangeCommand } from '../hooks/finish-check'
+import { endsOnStep3, isChangeCommand, promiseNote, takeFinishNote } from '../hooks/finish-check'
+
+test('finish check: a closing question with a one-line recommendation counts as ending on the question', async () => {
+  expect(endsOnStep3('Report.\n\nApply all 9? My recommendation is yes.')).toBe(true)
+  expect(endsOnStep3('Report.\n\nDeploy now?')).toBe(true)
+  expect(endsOnStep3('Report.\n\nDone. The tests pass.')).toBe(false)
+})
+
+test('finish check: a reply ending on a promise of more work gets the do-it-now note', async () => {
+  // a4531150 (2026-12-04): ended here, Joe typed "cont".
+  const a4531150 = 'Committed and pushed.\n\n**Anything else:**\n- **Plausible:** errors still open.\n- **Next:** I\'ll send UniFi syslog and CrowdSec decisions into Wazuh, then build the OpenCanary honeypot.'
+  expect(takeFinishNote(a4531150)).toBe(promiseNote)
+  expect(takeFinishNote('Scratch is cleaned up.\nI\'m waiting on the deploy (CI is still running).')).toBe(promiseNote)
+  expect(takeFinishNote('Done.\n\nAnything else:\n1. **Cleanup:** prune old branches; I recommend it.')).toBeUndefined()
+})
 
 test('finish check: commands that change things count, reads do not', async () => {
   for (const c of ['git commit -m "x"', 'git -C /r push', 'git worktree add ../w', 'make deploy-main-dashboard WORK=/t', 'tofu apply', 'scripts/utils/ha_git.sh commit "fix: x" dashboards/main', 'mkdir -p /tmp/x']) expect(isChangeCommand(c)).toBe(true)

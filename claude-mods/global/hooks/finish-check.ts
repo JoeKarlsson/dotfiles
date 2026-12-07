@@ -37,15 +37,28 @@ export const resetFinishCheck = () => { changed = false }
 
 // The answer already ends on step 3: an "Anything else:" section (only its bullets after it) or
 // a question for Joe. Then the follow-up would only repeat it, an extra turn each time (2026-12-01).
+// A question may be followed by one short recommendation line ("Apply all 9? My recommendation is yes.",
+// context audit 2026-12-07), which used to read as not ending on a question.
 export function endsOnStep3(answer: string): boolean {
   const lines = answer.trimEnd().split('\n')
   const at = lines.findLastIndex(l => /^\s*(\*\*)?Anything else\b/i.test(l))
   if (at >= 0 && lines.slice(at + 1).every(l => /^(\s|[-*]\s|\d+\.\s|$)/.test(l))) return true
-  return answer.trimEnd().endsWith('?')
+  const lastLine = lines.at(-1) ?? ''
+  return /\?\s*$/.test(lastLine) || /\?\s+[^?]{1,80}\.\s*$/.test(lastLine)
 }
+
+// The reply's last line promises work this turn didn't do ("**Next:** I'll send UniFi syslog into Wazuh",
+// a4531150; "I'm waiting on the deploy", 9147c138): Joe had to type "cont" both times (context audit 2026-12-07).
+export const promisesMoreWork = (answer: string): boolean =>
+  /(^|[\s*:])(I'll|I will|I'm waiting|Next:?\**\s+I)\b/.test(answer.trimEnd().split('\n').at(-1) ?? '')
+
+export const promiseNote =
+  'Before you stop (global mod, finish check): your reply ends by saying what you\'ll do next. Do it now in this turn, ' +
+  'or, if it needs Joe, end on the one yes/no question instead.'
 
 // The one turn.complete hook lives in open-outputs.ts; it asks this.
 export function takeFinishNote(answer: string): string | undefined {
+  if (promisesMoreWork(answer)) { changed = false; return promiseNote }
   if (!changed) return undefined
   changed = false
   return endsOnStep3(answer) ? undefined : finishNote
