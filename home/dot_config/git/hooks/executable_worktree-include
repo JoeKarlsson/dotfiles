@@ -4,9 +4,9 @@
 # this sets the new worktree up from the main checkout then, never overwriting anything.
 # Tests: tests/test_worktree_include.sh
 #
-# 1. Gitignored files listed in .worktreeinclude. Claude Code copies them only into
-#    worktrees it creates; a plain `git worktree add` got none, so scripts run from one
-#    went out without their credentials (2026-12-03).
+# 1. Gitignored files listed in .worktreeinclude, linked to the main checkout's copy. Claude
+#    Code copies them only into worktrees it creates; a plain `git worktree add` got none, so
+#    scripts run from one went out without their credentials (2026-12-03).
 # 2. node_modules beside each tracked package.json, as a real folder holding one relative link per package. Sessions built
 #    this by hand in about 46 worktrees in the week to 2026-12-04. Never one link to the
 #    whole folder: its dot folders (.cache, .astro, .vite) are build caches, and sharing
@@ -18,15 +18,23 @@ worktree=$(git rev-parse --show-toplevel)
 main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 [[ "$worktree" != "$main" ]] || exit 0
 
+# Linked, not copied (2026-12-07): a copy is a snapshot, so a secret restored into the main
+# checkout after the worktree was made (the Wazuh API password) was missing in it. Claude Code
+# skips an entry whose destination is a link, so its own copy step leaves these in place.
+# .claude/settings.local.json is left out: Claude Code reads it from the main checkout, and a copy
+# brings back permissions revoked there.
 if [[ -f "$main/.worktreeinclude" ]]; then
-    copied=0
+    linked=0
     while IFS= read -r -d '' file; do
-        [[ "$file" == .claude/worktrees/* || -e "$worktree/$file" ]] && continue
+        [[ "$file" == .claude/worktrees/* || "$file" == .claude/settings.local.json ]] && continue
+        [[ -e "$worktree/$file" || -L "$worktree/$file" ]] && continue
         mkdir -p "$worktree/$(dirname "$file")"
-        cp -p "$main/$file" "$worktree/$file"
-        copied=$((copied + 1))
+        # relative links: the no-absolute-symlinks rule, and a moved home folder keeps them working
+        rel=$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$main/$file" "$worktree/$(dirname "$file")")
+        ln -s "$rel" "$worktree/$file"
+        linked=$((linked + 1))
     done < <(git -C "$main" ls-files -z --others --ignored --exclude-from="$main/.worktreeinclude")
-    echo "[post-checkout] copied $copied gitignored file(s) listed in .worktreeinclude from $main" >&2
+    echo "[post-checkout] linked $linked gitignored file(s) listed in .worktreeinclude to $main" >&2
 fi
 
 # Session worktrees only: scripts that make their own temporary copy link node_modules themselves

@@ -16,12 +16,17 @@ check() { if [[ "$2" == "$3" ]]; then echo "  PASS  $1"; else echo "  FAIL  $1 (
 
 git init -q -b main "$T/main" && cd "$T/main" || exit 1
 printf 'secrets/\nscratch.log\n.claude/worktrees/\n' > .gitignore
-printf 'secrets/*.env\n' > .worktreeinclude
+printf 'secrets/*.env\n.claude/settings.local.json\n' > .worktreeinclude
 git add .gitignore .worktreeinclude && git commit -qm init
-mkdir -p secrets && echo token=abc > secrets/ha.env && echo noise > scratch.log
+mkdir -p secrets .claude && echo token=abc > secrets/ha.env && echo noise > scratch.log && echo '{}' > .claude/settings.local.json
 
 git worktree add -q .claude/worktrees/one -b one 2>/dev/null
-check "listed secret copied into the new worktree" "$(cat .claude/worktrees/one/secrets/ha.env 2>/dev/null)" "token=abc"
+check "listed secret readable in the new worktree" "$(cat .claude/worktrees/one/secrets/ha.env 2>/dev/null)" "token=abc"
+check "it is a relative link to the main checkout's file" "$(readlink .claude/worktrees/one/secrets/ha.env)" "../../../../secrets/ha.env"
+echo token=restored >> secrets/ha.env
+check "a secret added in the main checkout later shows in the worktree" "$(tail -1 .claude/worktrees/one/secrets/ha.env)" "token=restored"
+check "settings.local.json left to Claude Code, which reads the main checkout's" \
+    "$(test -e .claude/worktrees/one/.claude/settings.local.json && echo yes || echo no)" "no"
 check "ignored file not in .worktreeinclude left out" "$(test -e .claude/worktrees/one/scratch.log && echo yes || echo no)" "no"
 git worktree add -q .claude/worktrees/two -b two 2>/dev/null
 check "a second worktree doesn't pick up files from the first" "$(find .claude/worktrees/two -name ha.env | wc -l | tr -d ' ')" "1"
