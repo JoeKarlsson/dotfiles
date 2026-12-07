@@ -38,17 +38,21 @@ let deferred = false
 export const resetFinishCheck = () => { changed = deferred }
 
 // The check fired at every turn end while the session's background agents still ran, asking for
-// the final report each time (2026-12-07). So it waits for them and for background shells.
-const backgroundShells = new Set<string>()
+// the final report each time (2026-12-07). So it waits for them, background shells and monitors.
+const backgroundTasks = new Set<string>()
 
-// A finished background task arrives as a <task-notification> prompt naming its id.
+// A finished background task arrives as a <task-notification> prompt naming its id with a <status>.
+// A Monitor also sends one per output line ("Monitor event"), with no <status>: it's still running.
 export function noteTaskNotification(text: string) {
-  for (const [, id] of text.matchAll(/<task-id>([^<]+)<\/task-id>/g)) backgroundShells.delete(id ?? '')
+  for (const block of text.split('<task-notification>')) {
+    const id = /<task-id>([^<]+)<\/task-id>/.exec(block)?.[1]
+    if (id && block.includes('<status>')) backgroundTasks.delete(id)
+  }
 }
 
 export async function runningBackgroundWork($: EngineInterface): Promise<number> {
   const agents = (await $.agent.list()).filter(a => a.parentId === undefined && a.kind === 'local_agent' && (a.taskStatus === 'running' || a.taskStatus === 'pending'))
-  return agents.length + backgroundShells.size
+  return agents.length + backgroundTasks.size
 }
 
 // The answer already ends on step 3: an "Anything else:" section (only its bullets after it) or
@@ -91,7 +95,14 @@ export function registerFinishCheck(on: On) {
   // A stopped shell may send no notification, which would keep the check quiet for the rest of the session.
   on('tool.call', { tool: 'TaskStop' }, async ($, e, next) => {
     const ran = await next(e)
-    if (!ran.isError && ran.deny === undefined) backgroundShells.delete(e.task_id ?? e.shell_id ?? '')
+    if (!ran.isError && ran.deny === undefined) backgroundTasks.delete(e.task_id ?? e.shell_id ?? '')
+    return ran
+  })
+
+  // A persistent monitor runs until the session ends, so waiting for it would silence the check for good.
+  on('tool.call', { tool: 'Monitor' }, async ($, e, next) => {
+    const ran = await next(e)
+    if (!e.agentId && !ran.isError && ran.deny === undefined && ran.result && !ran.result.persistent) backgroundTasks.add(ran.result.taskId)
     return ran
   })
 
@@ -99,7 +110,7 @@ export function registerFinishCheck(on: On) {
     const ran = await next(e)
     if (e.agentId || ran.isError || ran.deny !== undefined) return ran
     const shell = e.tool === 'Bash' ? (ran.result as { backgroundTaskId?: string } | undefined)?.backgroundTaskId : undefined
-    if (shell) backgroundShells.add(shell)
+    if (shell) backgroundTasks.add(shell)
     if (e.tool !== 'Bash' || isChangeCommand((e as { command: string }).command)) changed = true
     return ran
   })

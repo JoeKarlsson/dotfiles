@@ -177,6 +177,31 @@ test('finish check: a background shell stopped with TaskStop no longer keeps it 
   expect(await endTurn($, 'Stopped it.')).toContain('Anything else:')
 })
 
+test('finish check: waits for a Monitor until its final notification, not its event lines; a persistent one never holds it', async ($, on) => {
+  sessionBase(on)
+  on('turn.start', async (_$, e) => ({ turnId: (e as { turnId: string }).turnId }) as never)
+  on('ui.status', async () => ({ value: undefined }) as never)
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: '' }) as never)
+  on('tool.call', { tool: 'Monitor' }, async (_$, e) =>
+    ({ result: { taskId: e.timeout_ms ? 'm1' : 'm2', timeoutMs: e.timeout_ms, persistent: e.timeout_ms ? undefined : true } }) as never)
+  await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Header lines up with the grid"' })
+  await $.tool.call({ tool: 'Monitor', description: 'apply', timeout_ms: 600000, command: 'until done; do sleep 5; done' })
+  expect(await endTurn($, 'Watching the apply.')).toBe(undefined)
+
+  await $.prompt.submit({ text: '<task-notification>\n<task-id>m1</task-id>\n<summary>Monitor event: "plan ok"</summary>\n</task-notification>' } as never)
+  await $.turn.start({ text: '', turnId: 't2' } as never)
+  expect(await endTurn($, 'Plan is fine.')).toBe(undefined) // an event line: still running
+
+  await $.prompt.submit({ text: '<task-notification>\n<task-id>m1</task-id>\n<status>completed</status>\n<summary>Monitor "apply" ended</summary>\n</task-notification>' } as never)
+  await $.turn.start({ text: '', turnId: 't3' } as never)
+  expect(await endTurn($, 'Applied.')).toContain('Anything else:')
+  expect(await endTurn($)).toBe(undefined) // the follow-up's own turn
+
+  await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Footer"' })
+  await $.tool.call({ tool: 'Monitor', description: 'tail logs', timeout_ms: 0, command: 'tail -f x' })
+  expect(await endTurn($, 'Done.')).toContain('Anything else:')
+})
+
 test('finish check: an answer that already ends on "Anything else:" or a question gets no follow-up', async ($, on) => {
   sessionBase(on)
   on('ui.status', async () => ({ value: undefined }) as never)
