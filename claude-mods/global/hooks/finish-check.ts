@@ -20,7 +20,9 @@ export const finishNote =
   'these as opposed to just giving me all this information"). Sweep what you touched for bugs, reliability, security, ' +
   'missing tests or monitoring, mess and outdated things. Keep the loop self-improving (Joe, 2026-12-07: "if you see ' +
   'low-hanging like skill updates, just go ahead and do them"): every turn that hit friction fixes the skill, hook, ' +
-  'memory or knowledge concept behind it. Anything safe ' +
+  'memory or knowledge concept behind it. Reach wider each time (Joe, 2026-12-07: "expanding out the scope of what ' +
+  'we\'re improving to improve the resiliency of every single project I\'m working on"): the same bug, gap or missing ' +
+  'guard in his other repos and services gets fixed too. The scope grows; what he reads doesn\'t. Anything safe ' +
   'and reversible: do it now, without asking, and name it in one line ("Also fixed: ..."). Only what is truly his (taste, ' +
   'new features, sends to real people, money, other people\'s repos, deleting real data, hard to undo) goes to him. ' +
   'Drop FYIs, no-action items and niche ideas (Joe, 2026-12-07: "super niche ... I don\'t fucking need that"); don\'t mention them. ' +
