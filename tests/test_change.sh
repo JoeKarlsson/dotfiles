@@ -5,7 +5,8 @@ set -uo pipefail
 # git call below at the repo being committed.
 unset $(git rev-parse --local-env-vars)
 SCRIPT="$(cd "$(dirname "$0")/.." && pwd)/bin/change"
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+# Resolved: git reports macOS's /var/folders as /private/var/folders
+T=$(cd "$(mktemp -d)" && pwd -P); trap 'rm -rf "$T"' EXIT
 export GIT_CONFIG_GLOBAL="$T/gitconfig" GIT_CONFIG_NOSYSTEM=1
 git config --global user.name t; git config --global user.email t@t; git config --global commit.gpgsign false
 git config --global init.defaultBranch main
@@ -39,6 +40,13 @@ bash "$C" finish two >/dev/null 2>&1
 check "a failed push exits non-zero" "$?" "128"
 check "and keeps the worktree with its commit" "$(git -C "$wt" log -1 --format=%s 2>/dev/null)" "add b"
 mv "$T/gone.git" "$T/remote.git"
+
+bash "$C" finish two >/dev/null 2>&1
+wt=$(bash "$C" start three)
+echo z > "$wt/c.txt"; git -C "$wt" add c.txt; git -C "$wt" commit -qm "add c"
+bash "$wt/bin/change" finish three >/dev/null
+check "the worktree's own copy finishes it too" "$(git -C "$T/remote.git" log -1 --format=%s main)" "add c"
+check "and removes it" "$(test -d "$wt" && echo yes || echo no)" "no"
 
 check "a bad name is refused" "$(bash "$C" start '../x' >/dev/null 2>&1; echo $?)" "2"
 

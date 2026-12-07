@@ -8,7 +8,8 @@
 # worktree from inside it. Tested by tests/test_change.sh.
 set -euo pipefail
 
-DOTFILES_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+# The main checkout, also when this copy runs from inside a worktree
+DOTFILES_DIR="$(dirname "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)")"
 [[ $# -eq 2 && "$1" =~ ^(start|finish)$ && "$2" =~ ^[A-Za-z0-9._-]+$ ]] || {
     echo "usage: $0 start|finish <name>" >&2; exit 2; }
 name=$2
