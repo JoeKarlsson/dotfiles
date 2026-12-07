@@ -33,6 +33,14 @@ finish)
     else
         git -C "$wt" push -q origin HEAD:main
         echo "change: pushed $(git -C "$wt" log -1 --format='%h %s')"
+        # The mods load from the main checkout, so it takes the push too; the global
+        # mod's own sync only sees a `git push` typed as a tool call.
+        if [[ "$(git -C "$DOTFILES_DIR" branch --show-current)" == main && -z "$(git -C "$DOTFILES_DIR" status --porcelain)" ]]; then
+            git -C "$DOTFILES_DIR" merge -q --ff-only "$(git -C "$wt" rev-parse HEAD)"
+            echo "change: fast-forwarded $DOTFILES_DIR"
+        else
+            echo "change: $DOTFILES_DIR is not a clean main, so it was left as is; pull it yourself" >&2
+        fi
     fi
     git -C "$DOTFILES_DIR" worktree remove "$wt"
     git -C "$DOTFILES_DIR" branch -q -D "$name"

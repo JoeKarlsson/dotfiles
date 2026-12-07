@@ -32,21 +32,29 @@ bash "$C" finish one >/dev/null
 check "finish pushes the commit to main" "$(git -C "$T/remote.git" log -1 --format=%s main)" "add a"
 check "and removes the worktree" "$(test -d "$wt" && echo yes || echo no)" "no"
 check "and the branch" "$(git -C "$T/dot" branch --list one)" ""
+check "and fast-forwards the clean main checkout" "$(git -C "$T/dot" log -1 --format=%s)" "add a"
 
+# The remote refuses the push itself (fetch and rebase still work)
 wt=$(bash "$C" start two)
 echo y > "$wt/b.txt"; git -C "$wt" add b.txt; git -C "$wt" commit -qm "add b"
-mv "$T/remote.git" "$T/gone.git"
+printf '#!/bin/sh\nexit 1\n' > "$T/remote.git/hooks/pre-receive"; chmod +x "$T/remote.git/hooks/pre-receive"
 bash "$C" finish two >/dev/null 2>&1
-check "a failed push exits non-zero" "$?" "128"
+check "a rejected push exits non-zero" "$?" "1"
 check "and keeps the worktree with its commit" "$(git -C "$wt" log -1 --format=%s 2>/dev/null)" "add b"
-mv "$T/gone.git" "$T/remote.git"
-
+check "and the branch" "$(git -C "$T/dot" rev-parse -q --verify refs/heads/two >/dev/null && echo kept)" "kept"
+check "and main stays where it was" "$(git -C "$T/remote.git" log -1 --format=%s main)" "add a"
+rm "$T/remote.git/hooks/pre-receive"
 bash "$C" finish two >/dev/null 2>&1
+
+# Run from the worktree's own copy, with the main checkout dirty
 wt=$(bash "$C" start three)
 echo z > "$wt/c.txt"; git -C "$wt" add c.txt; git -C "$wt" commit -qm "add c"
-bash "$wt/bin/change" finish three >/dev/null
+echo wip > "$T/dot/wip.txt"
+bash "$wt/bin/change" finish three >/dev/null 2>&1
 check "the worktree's own copy finishes it too" "$(git -C "$T/remote.git" log -1 --format=%s main)" "add c"
 check "and removes it" "$(test -d "$wt" && echo yes || echo no)" "no"
+check "a dirty main checkout is left where it was" "$(git -C "$T/dot" log -1 --format=%s)" "add b"
+check "with its work in place" "$(cat "$T/dot/wip.txt")" "wip"
 
 check "a bad name is refused" "$(bash "$C" start '../x' >/dev/null 2>&1; echo $?)" "2"
 
