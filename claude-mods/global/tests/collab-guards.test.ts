@@ -138,7 +138,7 @@ test('finish check: a turn that committed gets one cleanup follow-up, a read-onl
   await $.tool.call({ tool: 'Bash', command: 'git status' })
   expect(await endTurn($)).toBe(undefined)
   await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Header lines up with the grid"' })
-  expect(await endTurn($)).toContain('Anything else:')
+  expect(await endTurn($)).toContain('Needs you:')
   expect(visible.at(-1)).toBe(followUpLabel) // the checklist stays out of the chat
   expect(await endTurn($)).toBe(undefined) // the follow-up's own turn
   expect(await endTurn($)).toBe(undefined)
@@ -162,7 +162,7 @@ test('finish check: waits while background agents or shells run, then fires once
 
   await $.prompt.submit({ text: '<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n</task-notification>' } as never)
   await $.turn.start({ text: '', turnId: 't3' } as never)
-  expect(await endTurn($, 'Everything reported.')).toContain('Anything else:') // this turn changed nothing itself
+  expect(await endTurn($, 'Everything reported.')).toContain('Needs you:') // this turn changed nothing itself
 })
 
 test('finish check: a background shell stopped with TaskStop no longer keeps it quiet', async ($, on) => {
@@ -174,7 +174,7 @@ test('finish check: a background shell stopped with TaskStop no longer keeps it 
   await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Footer"', run_in_background: true })
   expect(await endTurn($, 'Running.')).toBe(undefined)
   await $.tool.call({ tool: 'TaskStop', task_id: 'b2' })
-  expect(await endTurn($, 'Stopped it.')).toContain('Anything else:')
+  expect(await endTurn($, 'Stopped it.')).toContain('Needs you:')
 })
 
 test('finish check: waits for a Monitor until its final notification, not its event lines; a persistent one never holds it', async ($, on) => {
@@ -194,28 +194,28 @@ test('finish check: waits for a Monitor until its final notification, not its ev
 
   await $.prompt.submit({ text: '<task-notification>\n<task-id>m1</task-id>\n<status>completed</status>\n<summary>Monitor "apply" ended</summary>\n</task-notification>' } as never)
   await $.turn.start({ text: '', turnId: 't3' } as never)
-  expect(await endTurn($, 'Applied.')).toContain('Anything else:')
+  expect(await endTurn($, 'Applied.')).toContain('Needs you:')
   expect(await endTurn($)).toBe(undefined) // the follow-up's own turn
 
   await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Footer"' })
   await $.tool.call({ tool: 'Monitor', description: 'tail logs', timeout_ms: 0, command: 'tail -f x' })
-  expect(await endTurn($, 'Done.')).toContain('Anything else:')
+  expect(await endTurn($, 'Done.')).toContain('Needs you:')
 })
 
-test('finish check: an answer that already ends on "Anything else:" or a question gets no follow-up', async ($, on) => {
+test('finish check: an answer that already ends on "Needs you:" or a question gets no follow-up', async ($, on) => {
   sessionBase(on)
   on('ui.status', async () => ({ value: undefined }) as never)
   on('tool.call', { tool: 'Bash' }, async () => ({ result: '' }) as never)
   await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Header lines up with the grid"' })
-  expect(await endTurn($, 'Pushed as abc123.\n\nAnything else:\n- Watch the next deploy.')).toBe(undefined)
+  expect(await endTurn($, 'Pushed as abc123.\n\nNeeds you:\n- Watch the next deploy.')).toBe(undefined)
   await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Footer too"' })
-  expect(await endTurn($, 'Done.\n\n**Anything else:** nothing from me.')).toBe(undefined)
-  expect(await endTurn($, 'Done.\n\n**Anything else:**\n1. **Bug:** the footer link 404s.\n   I\'d fix it in one line.\n2. **Security:** nothing found.')).toBe(undefined)
+  expect(await endTurn($, 'Done.\n\n**Needs you:** nothing from me.')).toBe(undefined)
+  expect(await endTurn($, 'Done.\n\n**Needs you:**\n1. **Bug:** the footer link 404s.\n   I\'d fix it in one line.\n2. **Security:** nothing found.')).toBe(undefined)
   await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Nav too"' })
   expect(await endTurn($, 'Found two stale branches. Delete both?')).toBe(undefined)
   // Mentioning the section mid-answer is not ending on it.
   await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Logo too"' })
-  expect(await endTurn($, 'The "Anything else:" rule applies here.\n\nPushed.')).toContain('Anything else:')
+  expect(await endTurn($, 'The "Needs you:" rule applies here.\n\nPushed.')).toContain('Needs you:')
 })
 
 test('/blog-check shows its findings once, sends the steps hidden, and starts the review', async ($, on) => {

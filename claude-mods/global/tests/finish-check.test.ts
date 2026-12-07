@@ -13,11 +13,16 @@ test('finish check: a closing question with a one-line recommendation counts as 
 
 test('finish check: a reply ending on a promise of more work gets the do-it-now note', async () => {
   // a4531150 (2026-12-04): ended here, Joe typed "cont".
-  const a4531150 = 'Committed and pushed.\n\n**Anything else:**\n- **Plausible:** errors still open.\n- **Next:** I\'ll send UniFi syslog and CrowdSec decisions into Wazuh, then build the OpenCanary honeypot.'
+  const a4531150 = 'Committed and pushed.\n\n**Needs you:**\n- **Plausible:** errors still open.\n- **Next:** I\'ll send UniFi syslog and CrowdSec decisions into Wazuh, then build the OpenCanary honeypot.'
   expect(takeFinishNote(a4531150)).toBe(promiseNote)
   expect(takeFinishNote('Scratch is cleaned up.\nI\'m waiting on the deploy (CI is still running).')).toBe(promiseNote)
   expect(takeFinishNote('Report.\n\nSay yes and I\'ll apply all 9?')).toBeUndefined()
-  expect(takeFinishNote('Done.\n\nAnything else:\n1. **Cleanup:** prune old branches; I recommend it.')).toBeUndefined()
+})
+
+test('finish check: a reply ending on "Needs you:" is done; the old "Anything else:" list is not', async () => {
+  expect(endsOnStep3('Done.\n\n**Needs you:**\n1. Pick the new header color; I recommend teal.')).toBe(true)
+  expect(endsOnStep3('Done. Also fixed: a stale lockfile.\n\nNeeds you: nothing.')).toBe(true)
+  expect(endsOnStep3('Done.\n\nAnything else:\n1. **Cleanup:** prune old branches; I recommend it.')).toBe(false)
 })
 
 test('finish check: commands that change things count, reads do not', async () => {
