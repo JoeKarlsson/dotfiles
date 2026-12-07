@@ -1,6 +1,13 @@
 import { expect, test } from 'claude-code/testing'
 
-import { worktreeRefusalNote } from '../hooks/worktree-refusal'
+import { inWorktree, worktreeRefusalNote } from '../hooks/worktree-refusal'
+
+test('a session in a worktree gets the script note, the main checkout does not', async () => {
+  expect(inWorktree('/Users/j/claude-skills/.claude/worktrees/synthetic-noodling-stearns')).toBe(true)
+  expect(inWorktree('/Users/j/claude-skills/.claude/worktrees/x/opentofu')).toBe(true)
+  expect(inWorktree('/Users/j/claude-skills')).toBe(false)
+  expect(inWorktree('/Users/j/claude-skills/.claude/worktrees')).toBe(false)
+})
 
 // The refusal agent-acb2999054a2a0c1f (cdata skills video-craft worktree) got, verbatim.
 const REFUSED = 'This session is isolated in the worktree /Users/j/skills/.claude/worktrees/video-craft, but this command is too complex to verify that it stays inside the worktree. Refusing to run it.'

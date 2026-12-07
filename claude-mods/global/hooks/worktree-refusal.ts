@@ -21,6 +21,16 @@ const WAYS: [RegExp, string][] = [
   [/too complex/, 'Write the script to a file with the Write tool (the session scratchpad works) and run it as one plain call, like `python3 -I <file> <args>` or `bash <file>`; a heredoc, loop or $(…) inline is what gets refused.'],
 ]
 
+// Sent once at the start of a worktree session (marketing.ts), so the first try is a script:
+// a session on 2026-12-07 still paid three refusals, one per new inline loop, before each script.
+export const worktreeScriptNote =
+  'Worktree session (global mod): a Bash call that wraps git in a loop, pipe, $(…), $VAR or heredoc is refused here. ' +
+  'Run each git command alone with literal paths; write anything bigger to a script file in the scratchpad and run `bash <file>`.'
+
+export function inWorktree(cwd: string): boolean {
+  return /\/\.claude\/worktrees\/[^/]+/.test(cwd)
+}
+
 export function worktreeRefusalNote(errorText: string): string | null {
   const m = REFUSAL.exec(errorText)
   if (!m) return null

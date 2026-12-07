@@ -6,6 +6,7 @@ import { decisionsForPrompt } from './decisions'
 import { SCHEDULING, schedulingNote } from './no-scheduled-jobs'
 import { takeFollowUpContext } from './open-outputs'
 import { videoNote, videoTopicsFor } from './video'
+import { inWorktree, worktreeScriptNote } from './worktree-refusal'
 
 // personal-marketing (~/.claude/skills/personal-marketing) merges six personal-brand
 // skills that were never loaded in 60 days (2026-09-11 to 2026-11-10). A prompt
@@ -107,9 +108,14 @@ export function registerMarketing(on: On) {
       notes.push(commitFormatNote)
       sent.add('commit-format')
     }
+    const cwd = await $.session.cwd()
+    if (!sent.has('worktree-scripts') && inWorktree(cwd)) {
+      notes.push(worktreeScriptNote)
+      sent.add('worktree-scripts')
+    }
     const video = videoTopicsFor(e.text).filter(t => !sent.has(t.key))
     if (video.length) notes.push(videoNote(video))
-    const cdata = isCdata(await $.session.cwd())
+    const cdata = isCdata(cwd)
     const fresh = cdata ? [] : topicsFor(e.text).filter(t => !sent.has(t.key))
     if (fresh.length) notes.push(note(fresh))
     const repurpose = !sent.has('repurpose') && !cdata && REPURPOSE.test(e.text)
