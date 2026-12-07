@@ -165,6 +165,18 @@ test('finish check: waits while background agents or shells run, then fires once
   expect(await endTurn($, 'Everything reported.')).toContain('Anything else:') // this turn changed nothing itself
 })
 
+test('finish check: a background shell stopped with TaskStop no longer keeps it quiet', async ($, on) => {
+  sessionBase(on)
+  on('ui.status', async () => ({ value: undefined }) as never)
+  on('tool.call', { tool: 'Bash' }, async (_$, e) =>
+    ({ result: { stdout: '', stderr: '', interrupted: false, backgroundTaskId: (e as { run_in_background?: boolean }).run_in_background ? 'b2' : undefined } }) as never)
+  on('tool.call', { tool: 'TaskStop' }, async () => ({ result: { message: 'stopped', task_id: 'b2', task_type: 'shell' } }) as never)
+  await $.tool.call({ tool: 'Bash', command: 'git commit -m "fix: Footer"', run_in_background: true })
+  expect(await endTurn($, 'Running.')).toBe(undefined)
+  await $.tool.call({ tool: 'TaskStop', task_id: 'b2' })
+  expect(await endTurn($, 'Stopped it.')).toContain('Anything else:')
+})
+
 test('finish check: an answer that already ends on "Anything else:" or a question gets no follow-up', async ($, on) => {
   sessionBase(on)
   on('ui.status', async () => ({ value: undefined }) as never)

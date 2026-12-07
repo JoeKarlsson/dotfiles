@@ -88,6 +88,13 @@ export function takeFinishNote(answer: string, running = 0): string | undefined 
 }
 
 export function registerFinishCheck(on: On) {
+  // A stopped shell may send no notification, which would keep the check quiet for the rest of the session.
+  on('tool.call', { tool: 'TaskStop' }, async ($, e, next) => {
+    const ran = await next(e)
+    if (!ran.isError && ran.deny === undefined) backgroundShells.delete(e.task_id ?? e.shell_id ?? '')
+    return ran
+  })
+
   on('tool.call', { tool: ['Edit', 'Write', 'NotebookEdit', 'EnterWorktree', 'Bash'] }, async ($, e, next) => {
     const ran = await next(e)
     if (e.agentId || ran.isError || ran.deny !== undefined) return ran
