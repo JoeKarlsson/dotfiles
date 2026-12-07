@@ -4,11 +4,11 @@
 # resolves on the machine that made it, and a link from a worktree back to the main
 # checkout's copy loops onto itself once merged (dotfiles 4008028, 2026-12-01).
 # Bypass: git commit --no-verify
-bad=$(git diff --cached --name-only --diff-filter=AMT | while IFS= read -r path; do
-    entry=$(git ls-files -s -- "$path")
-    [ "${entry%% *}" = 120000 ] || continue
-    rest=${entry#* }
-    target=$(git cat-file blob "${rest%% *}")
+# One diff gives every staged path's new mode and blob; a git call per path took 4.7 s
+# on a 724-file commit (2026-12-07).
+bad=$(git diff --cached --raw --no-abbrev --diff-filter=AMT | while read -r _ mode _ blob _ path; do
+    [ "$mode" = 120000 ] || continue
+    target=$(git cat-file blob "$blob")
     case $target in (/* | "~"*) printf '  %s -> %s\n' "$path" "$target" ;; esac
 done)
 [ -z "$bad" ] && exit 0
