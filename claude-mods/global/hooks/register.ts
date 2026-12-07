@@ -53,6 +53,16 @@ async function updateStatus($: EngineInterface) {
   $.ui.status(parts.length ? parts.join(' · ') : undefined)
 }
 
+// The main loop's compaction notice. Subagents compact their own conversations, which the notes don't ride.
+export const isCompactBoundary = (e: { message: { type: string; name?: string }; agentId?: string }) =>
+  e.agentId === undefined && e.message.type === 'system' && e.message.name === 'compact_boundary'
+
+function resendAfterCompaction() {
+  resendDecisions()
+  resendRuleNotes()
+  resetHandoffNote()
+}
+
 export const register: Register = on => {
   registerBareGuard(on)
   registerHooksPath(on)
@@ -132,10 +142,14 @@ export const register: Register = on => {
   on('session.compact', async ($, e, next) => {
     if (e.agentId !== undefined) return next(e)
     const compacted = await next(withHandoffInstructions(e))
-    resendDecisions()
-    resendRuleNotes()
-    resetHandoffNote()
+    if (e.trigger !== 'precompute') resendAfterCompaction()
     return compacted
+  })
+  // Claude Code's built-in cc-plugin-sec-default can answer a compaction without passing it on,
+  // which skipped the hook above on 2026-12-07; the boundary row is appended either way.
+  on('session.append', async ($, e, next) => {
+    if (isCompactBoundary(e)) resendAfterCompaction()
+    return next(e)
   })
 
   // The one unmatched tool.call hook: features that react to every main-loop call that ran.

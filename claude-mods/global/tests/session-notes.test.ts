@@ -2,6 +2,14 @@ import { expect, test } from 'claude-code/testing'
 
 import { DEBUG, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, resendRuleNotes, topicsFor } from '../hooks/session-notes'
 import { worktreeScriptNote } from '../hooks/worktree-refusal'
+import { isCompactBoundary } from '../hooks/register'
+
+test("the main loop's compaction notice re-sends the notes, even when session.compact never reached the mod", async () => {
+  expect(isCompactBoundary({ message: { type: 'system', name: 'compact_boundary' } })).toBe(true)
+  expect(isCompactBoundary({ message: { type: 'system', name: 'compact_boundary' }, agentId: 'a1' })).toBe(false)
+  expect(isCompactBoundary({ message: { type: 'system', name: 'local_command' } })).toBe(false)
+  expect(isCompactBoundary({ message: { type: 'user' } })).toBe(false)
+})
 
 test('the worktree script note goes out again after compaction, not on every prompt', async () => {
   let hook: any
