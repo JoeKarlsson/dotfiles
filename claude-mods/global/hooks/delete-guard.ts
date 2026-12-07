@@ -11,20 +11,26 @@ const SCRIPT = /\.(?:sh|bash|zsh|py|ts|js|mjs|tpl)$|(?:^|\/)(?:bin|hooks)\/[^/.]
 const SCRATCH = /^(?:\/private)?\/tmp\/|\/scratchpad\/|(?:^|\/)node_modules\//
 const OK = /#\s*delete-ok:\s*\S/
 
-// The script paths a shell line would delete, minus scratch ones.
-export function deletedScripts(command: string): string[] {
+// The script paths a shell line would delete, minus scratch ones. Relative paths resolve against
+// cwd and any `cd` earlier in the line (2026-12-06: `cd scratchpad && rm fix.py` was refused).
+export function deletedScripts(command: string, cwd = ''): string[] {
   if (OK.test(command)) return []
   const hits: string[] = []
+  let dir = cwd
   for (const segment of segments(command)) {
     let w = words(segment)
     while (w[0] === 'sudo') w = w.slice(1)
+    if (w[0] === 'cd' && w[1]) dir = w[1].startsWith('/') ? w[1] : `${dir}/${w[1]}`
     let args: string[] = []
     if (w[0] === 'rm') args = w.slice(1)
     else if (w[0] === 'git') {
       const i = w.indexOf('rm')
       if (i > 0 && w.slice(1, i).every((a, j, all) => a.startsWith('-') || all[j - 1] === '-C')) args = w.slice(i + 1)
     }
-    for (const a of args) if (!a.startsWith('-') && SCRIPT.test(a) && !SCRATCH.test(a)) hits.push(a)
+    for (const a of args) {
+      const full = a.startsWith('/') || !dir ? a : `${dir}/${a}`
+      if (!a.startsWith('-') && SCRIPT.test(a) && !SCRATCH.test(full)) hits.push(a)
+    }
   }
   return hits
 }
@@ -35,8 +41,8 @@ export const REASON = (paths: string[]) =>
   'If your own change made it dead, or Joe said yes, retry with a `# delete-ok: <reason>` comment at the end of the command.'
 
 export function registerDeleteGuard(on: On) {
-  on('tool.call', { tool: 'Bash' }, async (_$, e, next) => {
-    const paths = deletedScripts(e.command)
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const paths = deletedScripts(e.command, await $.session.cwd())
     return paths.length ? { deny: REASON(paths) } : next(e)
   })
 }

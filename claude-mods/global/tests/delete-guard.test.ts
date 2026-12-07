@@ -16,4 +16,8 @@ test('delete guard: what passes', async () => {
   expect(deletedScripts('rm -rf node_modules/foo/index.js docs/old.md data.json')).toEqual([])
   expect(deletedScripts('git rm --cached notes.md')).toEqual([])
   expect(deletedScripts('git log -- scripts/x.sh && echo rm scripts/x.sh')).toEqual([])
+  // Relative paths in the scratchpad, by a cd in the line or the session's cwd (2026-12-06 misfire)
+  expect(deletedScripts('cd /private/tmp/claude-502/s/1/scratchpad && rm -f fix.py probe.sh && ls')).toEqual([])
+  expect(deletedScripts('rm -f fix.py', '/private/tmp/claude-502/s/1/scratchpad')).toEqual([])
+  expect(deletedScripts('rm scripts/x.sh', '/Users/j/repo')).toEqual(['scripts/x.sh'])
 })
