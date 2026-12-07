@@ -37,7 +37,10 @@ const RULE =
 
 // Sent once per session on Joe's first prompt (marketing.ts): sessions kept writing
 // "fix: lowercase…" or "memory: …" and paying a denied commit each (3 in one session, 2026-12-06).
-export const commitFormatNote = `Commit messages in every repo (global mod): ${RULE}`
+// A push sent beside a refused commit still ran and went out without it (2026-12-07).
+export const commitFormatNote =
+  `Commit messages in every repo (global mod): ${RULE} ` +
+  `Push in a later call than the commit, never in the same parallel batch: a refused commit doesn't stop a push sent beside it.`
 
 // The subject with only its first summary letter raised, when that alone fixes it.
 export function fixedSubject(subject: string): string | null {
