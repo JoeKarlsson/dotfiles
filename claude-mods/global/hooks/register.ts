@@ -1,6 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { registerAgentDocs } from './agent-docs'
+import { registerAgentWaitLimit } from './agent-wait-limit'
 import { registerAgentWaiting } from './agent-waiting'
 import { registerBareGuard, toastBareCheckouts } from './bare-guard'
 import { BLOG_COMMAND, registerBlogCheck } from './blog-check'
@@ -78,6 +79,7 @@ export const register: Register = on => {
   registerDeleteGuard(on)
   registerClaudeMdGuard(on)
   registerAgentDocs(on)
+  registerAgentWaitLimit(on)
   registerRepeatFailure(on)
   registerCdataMarkdown(on)
   registerChromeErrors(on)
