@@ -41,7 +41,7 @@ export function deletedScripts(command: string, cwd = ''): string[] {
 export function deletes1PasswordItem(command: string): boolean {
   return segments(command).some(segment => {
     const w = words(segment)
-    const op = w.indexOf('op')
+    const op = w.findIndex(a => a === 'op' || a.endsWith('/op'))
     if (op < 0) return false
     const rest = w.slice(op + 1)
     const kind = rest.findIndex(a => a === 'item' || a === 'document')

@@ -27,6 +27,7 @@ test('delete guard: a 1Password item or document is archived, never deleted', as
   expect(deletes1PasswordItem('for i in a b; do op --account my.1password.com item delete $i && echo deleted $i; done')).toBe(true)
   expect(deletes1PasswordItem('op item delete abc --vault Personal')).toBe(true)
   expect(deletes1PasswordItem('op document delete abc')).toBe(true)
+  expect(deletes1PasswordItem('/opt/homebrew/bin/op item delete abc')).toBe(true)
   expect(deletes1PasswordItem('op --account my.1password.com item delete abc --archive && echo ok')).toBe(false)
   expect(deletes1PasswordItem('op item get abc --include-archive && op item list')).toBe(false)
   expect(deletes1PasswordItem('grep -n "op item delete" scripts/x.py')).toBe(false)
