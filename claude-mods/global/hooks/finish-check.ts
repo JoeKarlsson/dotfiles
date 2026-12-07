@@ -49,8 +49,11 @@ export function endsOnStep3(answer: string): boolean {
 
 // The reply's last line promises work this turn didn't do ("**Next:** I'll send UniFi syslog into Wazuh",
 // a4531150; "I'm waiting on the deploy", 9147c138): Joe had to type "cont" both times (context audit 2026-12-07).
-export const promisesMoreWork = (answer: string): boolean =>
-  /(^|[\s*:])(I'll|I will|I'm waiting|Next:?\**\s+I)\b/.test(answer.trimEnd().split('\n').at(-1) ?? '')
+// A question ("Say yes and I'll apply them?") is asking, not promising.
+export function promisesMoreWork(answer: string): boolean {
+  const lastLine = answer.trimEnd().split('\n').at(-1) ?? ''
+  return !lastLine.includes('?') && /(^|[\s*:])(I'll|I will|I'm waiting|Next:?\**\s+I)\b/.test(lastLine)
+}
 
 export const promiseNote =
   'Before you stop (global mod, finish check): your reply ends by saying what you\'ll do next. Do it now in this turn, ' +
