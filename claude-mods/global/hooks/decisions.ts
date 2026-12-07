@@ -18,7 +18,7 @@ export const decisionsNote = (path: string, text: string) =>
   `("I hate X", "always Y", "we agreed Z"), add one dated line to that file right away.\n\n${text.slice(0, MAX_CHARS)}`
 
 let needsDecisions = true
-// Called from register.ts's one session.end hook on /clear and its one session.compact hook.
+// Called from register.ts's one session.end hook on /clear, and from session-notes.ts at the first prompt after a compaction.
 export const resendDecisions = () => { needsDecisions = true }
 
 // Called from session-notes.ts's one prompt.submit hook, for each prompt Joe types.

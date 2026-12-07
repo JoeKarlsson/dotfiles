@@ -118,11 +118,11 @@ test("a repo's DECISIONS.md rides the first prompt and the first after a compact
     seen.push(((e as { context?: string[] }).context ?? []).join('\n'))
     return { text: (e as { text: string }).text } as never
   })
-  const summary = [{ role: 'user', text: 'summary', toolUses: [] }]
-  on('session.compact', async () => ({ messages: summary }) as never)
+  let first = 'fix the header'
+  on('session.messages', async () => ({ value: [{ role: 'user', content: first }] }) as never)
   await $.prompt.submit(typed('fix the header'))
   await $.prompt.submit(typed('now the footer'))
-  await $.session.compact({ trigger: 'auto', messages: summary } as never)
+  first = 'the summary' // compacted: the next request opens on the summary
   await $.prompt.submit(typed('and the nav'))
   expect(seen.map(c => c.includes('no blue corner bars'))).toEqual([true, false, true])
 })

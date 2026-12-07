@@ -21,7 +21,7 @@ import { registerLeftovers } from './leftover-processes'
 import { registerLintConfig } from './lint-config'
 import { registerMainSync } from './main-sync'
 import { registerKeystrokeGuard } from './keystroke-guard'
-import { registerSessionNotes, resendRuleNotes } from './session-notes'
+import { registerSessionNotes } from './session-notes'
 import { registerNoScheduledJobs } from './no-scheduled-jobs'
 import { registerDeleteGuard } from './delete-guard'
 import { clearPendingOnOpen, followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open-outputs'
@@ -51,16 +51,6 @@ async function updateStatus($: EngineInterface) {
   const cwd = await $.session.cwd()
   const parts = (await Promise.all([sharedLabel($, cwd), unpushedLabel($, cwd)])).filter(Boolean)
   $.ui.status(parts.length ? parts.join(' · ') : undefined)
-}
-
-// The main loop's compaction notice. Subagents compact their own conversations, which the notes don't ride.
-export const isCompactBoundary = (e: { message: { type: string; name?: string }; agentId?: string }) =>
-  e.agentId === undefined && e.message.type === 'system' && e.message.name === 'compact_boundary'
-
-function resendAfterCompaction() {
-  resendDecisions()
-  resendRuleNotes()
-  resetHandoffNote()
 }
 
 export const register: Register = on => {
@@ -138,19 +128,9 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // The one session.compact hook: what the main loop's compaction keeps, and what is re-sent after it.
-  on('session.compact', async ($, e, next) => {
-    if (e.agentId !== undefined) return next(e)
-    const compacted = await next(withHandoffInstructions(e))
-    if (e.trigger !== 'precompute') resendAfterCompaction()
-    return compacted
-  })
-  // Claude Code's built-in cc-plugin-sec-default can answer a compaction without passing it on,
-  // which skipped the hook above on 2026-12-07; the boundary row is appended either way.
-  on('session.append', async ($, e, next) => {
-    if (isCompactBoundary(e)) resendAfterCompaction()
-    return next(e)
-  })
+  // The one session.compact hook: what the main loop's compaction keeps. What is re-sent after
+  // it is detected by the prompt hook (session-notes.ts), since this hook can be skipped.
+  on('session.compact', async ($, e, next) => (e.agentId !== undefined ? next(e) : next(withHandoffInstructions(e))))
 
   // The one unmatched tool.call hook: features that react to every main-loop call that ran.
   resetHandoffNote()

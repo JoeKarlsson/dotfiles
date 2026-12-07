@@ -27,6 +27,9 @@ test('a filling context points the main loop at the handoff skill once per fill,
   const messages = [{ role: 'user' as const, text: 'the summary', toolUses: [] }]
   on('session.compact', async () => ({ messages }))
   on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
+  let first = 'the first prompt'
+  on('session.messages', async () => ({ value: [{ role: 'user', content: first }] }) as never)
+  on('prompt.submit', async (_$, e) => ({ text: (e as { text: string }).text }) as never)
   on('session.usage', async () => ({ value: { startedAt: 0, context: { tokens: percent * 1000, window: 100_000, percent }, rateLimits: {}, cost: {} } }) as never)
   on('tool.call', { tool: 'Bash' }, async () => ({ result: { content: [], isError: false }, isError: false, text: '' }) as never)
   const run = async (agentId?: string) => context(await $.tool.call({ tool: 'Bash', command: 'ls', agentId } as never))
@@ -37,6 +40,8 @@ test('a filling context points the main loop at the handoff skill once per fill,
   expect(await run()).toContain('handoff skill')
   expect(await run()).toBe('')
 
-  await $.session.compact({ trigger: 'auto', messages } as never)
+  await $.prompt.submit({ text: 'keep going' } as never)
+  first = 'the summary' // compacted: the next request opens on the summary
+  await $.prompt.submit({ text: 'and the nav' } as never)
   expect(await run()).toContain('handoff skill')
 })

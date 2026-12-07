@@ -1,21 +1,17 @@
 import { expect, test } from 'claude-code/testing'
 
-import { DEBUG, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, resendRuleNotes, topicsFor } from '../hooks/session-notes'
+import { DEBUG, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
 import { worktreeScriptNote } from '../hooks/worktree-refusal'
-import { isCompactBoundary } from '../hooks/register'
 
-test("the main loop's compaction notice re-sends the notes, even when session.compact never reached the mod", async () => {
-  expect(isCompactBoundary({ message: { type: 'system', name: 'compact_boundary' } })).toBe(true)
-  expect(isCompactBoundary({ message: { type: 'system', name: 'compact_boundary' }, agentId: 'a1' })).toBe(false)
-  expect(isCompactBoundary({ message: { type: 'system', name: 'local_command' } })).toBe(false)
-  expect(isCompactBoundary({ message: { type: 'user' } })).toBe(false)
-})
-
-test('the worktree script note goes out again after compaction, not on every prompt', async () => {
+test('the worktree script note goes out again when the conversation was compacted, seen from the prompt hook alone', async () => {
   let hook: any
   registerSessionNotes(((_event: string, fn: unknown) => { hook = fn }) as any)
+  let first = 'the first prompt'
   const $ = {
-    session: { cwd: async () => '/Users/j/claude-skills/.claude/worktrees/some-name' },
+    session: {
+      cwd: async () => '/Users/j/claude-skills/.claude/worktrees/some-name',
+      messages: async () => [{ role: 'user', content: first }],
+    },
     process: { run: async () => ({ exitCode: 1, stdout: '', stderr: '' }) },
     fs: { exists: async () => false },
   }
@@ -25,8 +21,9 @@ test('the worktree script note goes out again after compaction, not on every pro
   }
   expect(await prompt()).toBe(true)
   expect(await prompt()).toBe(false)
-  resendRuleNotes()
+  first = 'This session is being continued from a previous conversation'
   expect(await prompt()).toBe(true)
+  expect(await prompt()).toBe(false)
 })
 
 test('a subagent report is not a prompt from Joe', async () => {

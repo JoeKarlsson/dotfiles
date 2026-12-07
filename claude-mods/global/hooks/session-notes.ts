@@ -1,8 +1,9 @@
-import type { On } from 'claude-code'
+import type { EngineInterface, On } from 'claude-code'
 
 import { commitFormatNote } from './commit-format'
 import { CORRECTION, correctionNote } from './correction'
-import { decisionsForPrompt } from './decisions'
+import { decisionsForPrompt, resendDecisions } from './decisions'
+import { resetHandoffNote } from './handoff-compact'
 import { SCHEDULING, schedulingNote } from './no-scheduled-jobs'
 import { takeFollowUpContext } from './open-outputs'
 import { videoNote, videoTopicsFor } from './video'
@@ -100,16 +101,31 @@ export const wizardNote =
 
 // Notes already sent this session, by key.
 const sent = new Set<string>()
-// The working rules (commit format, worktree scripts) live only in the context compaction drops,
-// so they go out again with the next prompt. Called from register.ts's one session.compact hook:
-// on 2026-12-07 a worktree session hit three refusals after its summary, one per new inline loop.
-export const resendRuleNotes = () => { sent.delete('commit-format'); sent.delete('worktree-scripts') }
+// The notes compaction drops (decisions, the working rules, the handoff note) go out again with
+// the next prompt: on 2026-12-07 a worktree session hit three refusals after its summary.
+// Detected here, not from session.compact or session.append: Claude Code's built-in
+// cc-plugin-sec-default passed both on without running the mod's hooks, on two compactions.
+// The next request's first message is the summary after a compaction (or a new one after /clear).
+let firstMessage: string | undefined
+export async function resendIfCompacted($: EngineInterface) {
+  const messages = await $.session.messages({ as: 'api' })
+  if ('deny' in messages) return
+  const first = JSON.stringify(messages[0] ?? null)
+  if (firstMessage !== undefined && first !== firstMessage) {
+    resendDecisions()
+    resetHandoffNote()
+    sent.delete('commit-format')
+    sent.delete('worktree-scripts')
+  }
+  firstMessage = first
+}
 
 export function registerSessionNotes(on: On) {
   on('prompt.submit', async ($, e, next) => {
     const followUp = takeFollowUpContext(e)
     if (followUp.length) return next({ ...e, context: [...(e.context ?? []), ...followUp] })
     if (e.command || e.isMeta || isAgentOutput(e.text)) return next(e)
+    await resendIfCompacted($)
     const notes: string[] = []
     const decisions = await decisionsForPrompt($)
     if (decisions) notes.push(decisions)

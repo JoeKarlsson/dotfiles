@@ -28,7 +28,7 @@ export const withHandoffInstructions = (e: SessionCompactInput): SessionCompactI
 })
 
 let sent = false
-// Called from register.ts when the mod registers and after each main-loop compaction, so each fill gets its one note.
+// Called from register.ts when the mod registers, and from session-notes.ts at the first prompt after a compaction, so each fill gets its one note.
 export const resetHandoffNote = () => { sent = false }
 
 // Called from register.ts's one unmatched tool.call hook, for the main loop only.
