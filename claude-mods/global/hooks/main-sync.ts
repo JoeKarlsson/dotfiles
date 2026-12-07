@@ -45,7 +45,11 @@ export async function syncMainAfterPush($: EngineInterface, dir: string): Promis
   const commits = `${n} commit${n > 1 ? 's' : ''}`
   const merged = await git($, main, 'merge', '--ff-only', '-q', '@{u}')
   if (merged.exitCode === 0) {
-    return `Main checkout sync (global mod): fast-forwarded ${main} by ${commits} to match the push, so its skills and hooks run the new code.`
+    // With -q the merge prints nothing of its own, so any output is the checkout's post-merge hook (git sends a hook's
+    // stdout to stderr). A failing post-merge hook can't undo the merge; its output is the only report of the failure.
+    const hook = `${merged.stdout}${merged.stderr}`.trim().split('\n').slice(-15).join('\n')
+    return `Main checkout sync (global mod): fast-forwarded ${main} by ${commits} to match the push, so its skills and hooks run the new code.` +
+      (hook ? `\nIts post-merge hook said:\n${hook}` : '')
   }
   if (/would be overwritten/.test(merged.stderr)) {
     return `Main checkout sync (global mod): ${main} stays ${commits} behind for now: an incoming commit changes a file ` +
