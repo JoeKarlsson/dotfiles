@@ -55,9 +55,16 @@ const loop = (agentId?: string) => {
 const LOAD_NOTE =
   'Code change (global mod): load the ponytail skill now (Skill tool, skill "ponytail") and follow it for the rest of this coding work. Joe wants it on for all code.'
 
-const reviewNote = (lines: number, files: number, sha: string) =>
+// Under this many lines a full skill run costs more than the diff; an inline pass over
+// the same checklist is enough (2026-12-06, Joe approved after a 40-line hook commit).
+export const INLINE_REVIEW_MAX_LINES = 50
+
+export const reviewNote = (lines: number, files: number, sha: string) =>
   `Commit ${sha} changed ${lines} lines of code in ${files} file${files > 1 ? 's' : ''} (global mod). ` +
-  'Before you report this done, run the ponytail-review skill on it, then fix what it finds in a follow-up commit.'
+  (lines < INLINE_REVIEW_MAX_LINES
+    ? 'Before you report this done, review it inline against the ponytail-review checklist (logic and edge cases, safety, ' +
+      'tests for risky code, needless lines), say in one line what you checked, and fix what you find in a follow-up commit.'
+    : 'Before you report this done, run the ponytail-review skill on it, then fix what it finds in a follow-up commit.')
 
 // A `git revert` commit puts back code that was already reviewed.
 export const isRevert = (subject: string) => /^Revert "/.test(subject)

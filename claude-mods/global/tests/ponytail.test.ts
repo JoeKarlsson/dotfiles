@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { codeLines, commitDir, isCodeFile, isCommit, isRevert, skillName } from '../hooks/ponytail'
+import { codeLines, commitDir, isCodeFile, isCommit, isRevert, reviewNote, skillName } from '../hooks/ponytail'
 
 test('code files: source yes, docs, data and vendored code no', async () => {
   expect(isCodeFile('/r/scripts/newsletter.py')).toBe(true)
@@ -41,4 +41,10 @@ test('restored files and reverts do not ask for a review', async () => {
   expect(codeLines(numstat, new Set(['scripts/backup.py']))).toEqual({ lines: 4, files: 1 })
   expect(isRevert('Revert "feat: X"')).toBe(true)
   expect(isRevert('fix: Revert the pin')).toBe(false)
+})
+
+test('small commits get an inline review, large ones the skill', async () => {
+  expect(reviewNote(40, 2, 'abc')).toContain('review it inline')
+  expect(reviewNote(40, 2, 'abc')).not.toContain('run the ponytail-review skill')
+  expect(reviewNote(120, 3, 'abc')).toContain('run the ponytail-review skill')
 })
