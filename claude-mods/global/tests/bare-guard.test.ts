@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
+import { toastBareCheckouts } from '../hooks/bare-guard'
+
 test('a git write in a checkout whose config says core.bare=true is refused (2026-12-03)', async ($, on) => {
   const probed: string[] = []
   on('session.cwd', async () => ({ value: '/Users/j/skills' }) as never)
@@ -26,4 +28,22 @@ test('a git write in a checkout whose config says core.bare=true is refused (202
   expect(await call('git log --oneline -3')).toBe(undefined)
   expect(await call('git config --file /Users/j/skills/.git/config core.bare false')).toBe(undefined)
   expect(probed).toEqual(['/Users/j/skills', '/Users/j/skills', '/Users/j/site', '/srv/mirror.git'])
+})
+
+test('a session start tells Joe which shared checkout says core.bare=true (2026-12-07)', async () => {
+  const toasts: string[] = []
+  const $ = {
+    env: { get: async () => '/Users/j' },
+    process: {
+      run: async (argv: string[]) => ({
+        exitCode: 0,
+        stderr: '',
+        stdout: argv[2] === '/Users/j/dotfiles' ? 'true\n/Users/j/dotfiles/.git\n' : 'false\n/Users/j/claude-skills/.git\n',
+      }),
+    },
+    ui: { toast: (text: string) => void toasts.push(text) },
+  }
+  await toastBareCheckouts($ as never)
+  expect(toasts.length).toBe(1)
+  expect(toasts[0]).toContain('git config --file /Users/j/dotfiles/.git/config core.bare false')
 })

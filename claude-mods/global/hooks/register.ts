@@ -2,7 +2,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { registerAgentDocs } from './agent-docs'
 import { registerAgentWaiting } from './agent-waiting'
-import { registerBareGuard } from './bare-guard'
+import { registerBareGuard, toastBareCheckouts } from './bare-guard'
 import { BLOG_COMMAND, registerBlogCheck } from './blog-check'
 import { registerCdataMarkdown } from './cdata-markdown'
 import { registerChromeErrors } from './chrome-errors'
@@ -98,6 +98,7 @@ export const register: Register = on => {
     await $.command.register(BLOG_COMMAND)
     void updateStatus($)
     void relativizeHooksPathAtStart($)
+    void toastBareCheckouts($).catch(toastFailure($, 'Checking the shared checkouts for core.bare'))
     void toastLastSyncFailure($).catch(toastFailure($, 'Reading the last claude-private sync status'))
     $.clock.every(30_000, () => void updateStatus($))
     return started
