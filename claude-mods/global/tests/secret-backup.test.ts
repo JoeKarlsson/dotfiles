@@ -31,6 +31,15 @@ test('ssh-keygen that makes a key is caught; reading, listing and known_hosts ed
   expect(bareKeygen('grep ssh-keygen notes.txt')).toBe(false)
 })
 
+test('a throwaway key written into a temp dir passes; a key kept anywhere else is still caught', async () => {
+  expect(bareKeygen('ssh-keygen -q -t ed25519 -N "" -f /tmp/k')).toBe(false)
+  expect(bareKeygen('ssh-keygen -t ed25519 -N "" -f "$TMPDIR/k"')).toBe(false)
+  expect(bareKeygen('d=$(mktemp -d); ssh-keygen -q -t ed25519 -N "" -f "$d/k"')).toBe(false)
+  expect(generatesWithoutBackup('/x/test.sh', 'd=$(mktemp -d)\nssh-keygen -q -t ed25519 -N "" -f "$d/k"\nrm -rf "$d"')).toBe(false)
+  expect(bareKeygen('ssh-keygen -t ed25519 -N "" -f "$HOME/.ssh/k"')).toBe(true)
+  expect(bareKeygen('d=$HOME/keys; ssh-keygen -t ed25519 -N "" -f "$d/k"')).toBe(true)
+})
+
 test('the hooks refuse the command and the file', async ($, on) => {
   on('fs.exists', async () => ({ value: false }) as never)
   on('tool.call', { tool: 'Bash' }, async () => ({ result: 'ran' }) as never)

@@ -23,13 +23,26 @@ export function generatesWithoutBackup(filePath: string, content: string): boole
   if (!SCRIPT.test(filePath) || /\.test\.[jt]s$/.test(filePath)) return false
   const lines = content.split('\n').filter(line => !/^\s*(?:#|\/\/)/.test(line) || /no-1password:/.test(line))
   const code = lines.join('\n')
-  return (GENERATOR.test(code) || lines.some(bareKeygen)) && !SAVED.test(code)
+  const temp = mktempVars(code)
+  return (GENERATOR.test(code) || lines.some(line => bareKeygen(line, temp))) && !SAVED.test(code)
 }
 
-export function bareKeygen(command: string): boolean {
+// Shell variables assigned from mktemp (`d=$(mktemp -d)`).
+const mktempVars = (code: string) => new Set([...code.matchAll(/\b([A-Za-z_]\w*)=\$\(mktemp\b/g)].map(m => m[1] ?? ''))
+
+// A key written into a temp dir is a throwaway (a test's rejected key, 2026-12-07), not one to keep.
+const TEMP_DIR = /^["']?(?:\/tmp\/|\/private\/tmp\/|\/var\/folders\/|\$\{?TMPDIR\b)/
+function writesToTemp(args: string, temp: Set<string>): boolean {
+  const out = /\s-f\s*(\S+)/.exec(args)?.[1]
+  if (!out) return false
+  const v = /^["']?\$\{?([A-Za-z_]\w*)/.exec(out)?.[1]
+  return TEMP_DIR.test(out) || (v !== undefined && temp.has(v))
+}
+
+export function bareKeygen(command: string, temp: Set<string> = mktempVars(command)): boolean {
   for (const m of command.matchAll(/\bssh-keygen\b([^;&|\n]*)/g)) {
     const args = m[1] ?? ''
-    if (KEYGEN_MAKE.test(args) && !KEYGEN_READ.test(args) && !SAVED.test(command)) return true
+    if (KEYGEN_MAKE.test(args) && !KEYGEN_READ.test(args) && !writesToTemp(args, temp) && !SAVED.test(command)) return true
   }
   return false
 }
