@@ -106,8 +106,19 @@ const denial = (name: string) =>
   `(the 2026-09-25 loss). Make the change through Word itself (AppleScript or do Visual Basic) so Word is ` +
   `the writer, or follow the docx skill: read Word's copy, then close it with word_guard.py close (Joe's standing OK, 2026-10-26).`
 
+// Word is sandboxed: a file it opens or saves outside its folders waits on a "Grant File Access" dialog, and the
+// AppleScript hangs (2026-12-07, a render into the scratchpad). The temp path Word is told to use, if any.
+export function wordTempPath(command: string): string | null {
+  if (!/Microsoft Word|word_pdf\.applescript/.test(command)) return null
+  return command.match(/(\/private)?\/(tmp|var\/folders)\/[^\s"'\\]+/)?.[0] ?? null
+}
+
 export function registerWordGuard(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const temp = wordTempPath(e.command)
+    if (temp) return { deny: `Word can't open or save ${temp}: it's outside Word's sandbox, so Word waits on a hidden ` +
+      `"Grant File Access" dialog and the call hangs. Copy the file to ~/Library/Containers/com.microsoft.Word/Data/claude-docx/ ` +
+      `and render it there with the docx skill's word_pdf.applescript (its "Render and look" section).` }
     if (!/\.(docx|docm|doc|dotx)\b/i.test(e.command)) return next(e)
     const open = (await openDocuments($)).find(name => writesDoc(e.command, name))
     return open ? { deny: denial(open) } : next(e)
