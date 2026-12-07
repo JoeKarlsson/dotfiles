@@ -1,6 +1,25 @@
 import { expect, test } from 'claude-code/testing'
 
-import { DEBUG, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
+import { DEBUG, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, resendRuleNotes, topicsFor } from '../hooks/session-notes'
+import { worktreeScriptNote } from '../hooks/worktree-refusal'
+
+test('the worktree script note goes out again after compaction, not on every prompt', async () => {
+  let hook: any
+  registerSessionNotes(((_event: string, fn: unknown) => { hook = fn }) as any)
+  const $ = {
+    session: { cwd: async () => '/Users/j/claude-skills/.claude/worktrees/some-name' },
+    process: { run: async () => ({ exitCode: 1, stdout: '', stderr: '' }) },
+    fs: { exists: async () => false },
+  }
+  const prompt = async () => {
+    const out = await hook($, { text: 'fix the check' }, async (e: any) => e)
+    return (out.context ?? []).includes(worktreeScriptNote)
+  }
+  expect(await prompt()).toBe(true)
+  expect(await prompt()).toBe(false)
+  resendRuleNotes()
+  expect(await prompt()).toBe(true)
+})
 
 test('a subagent report is not a prompt from Joe', async () => {
   expect(isAgentOutput('<task-notification>\n<summary>launch plan for the talk</summary>')).toBe(true)

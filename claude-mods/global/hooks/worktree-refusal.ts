@@ -24,8 +24,10 @@ const WAYS: [RegExp, string][] = [
 // Sent once at the start of a worktree session (session-notes.ts), so the first try is a script:
 // a session on 2026-12-07 still paid three refusals, one per new inline loop, before each script.
 export const worktreeScriptNote =
-  'Worktree session (global mod): a Bash call that wraps git in a loop, pipe, $(…), $VAR or heredoc is refused here. ' +
-  'Run each git command alone with literal paths; write anything bigger to a script file in the scratchpad and run `bash <file>`.'
+  'Worktree session (global mod): a Bash call that wraps git in a loop, pipe, $(…), $VAR or heredoc is refused here, ' +
+  'and so is `cd` into another repo before git, or writing a file with `cat >> file <<EOF`. ' +
+  'Run each git command alone with literal paths (`git -C <path>` for another repo); edit files with Write/Edit; ' +
+  'write anything bigger to a script file in the scratchpad and run `bash <file>`.'
 
 export function inWorktree(cwd: string): boolean {
   return /\/\.claude\/worktrees\/[^/]+/.test(cwd)

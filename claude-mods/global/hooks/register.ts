@@ -21,7 +21,7 @@ import { registerLeftovers } from './leftover-processes'
 import { registerLintConfig } from './lint-config'
 import { registerMainSync } from './main-sync'
 import { registerKeystrokeGuard } from './keystroke-guard'
-import { registerSessionNotes } from './session-notes'
+import { registerSessionNotes, resendRuleNotes } from './session-notes'
 import { registerNoScheduledJobs } from './no-scheduled-jobs'
 import { registerDeleteGuard } from './delete-guard'
 import { clearPendingOnOpen, followUpAtTurnEnd, registerOpenOutputs, resetOpenOutputs } from './open-outputs'
@@ -133,6 +133,7 @@ export const register: Register = on => {
     if (e.agentId !== undefined) return next(e)
     const compacted = await next(withHandoffInstructions(e))
     resendDecisions()
+    resendRuleNotes()
     resetHandoffNote()
     return compacted
   })

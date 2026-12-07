@@ -98,8 +98,14 @@ export const WIZARD =
 export const wizardNote =
   'Wizard (global mod): load the wizard skill (Skill tool, skill "wizard"). Do every step you can yourself; only the steps that need Joe go in the wizard script.'
 
+// Notes already sent this session, by key.
+const sent = new Set<string>()
+// The working rules (commit format, worktree scripts) live only in the context compaction drops,
+// so they go out again with the next prompt. Called from register.ts's one session.compact hook:
+// on 2026-12-07 a worktree session hit three refusals after its summary, one per new inline loop.
+export const resendRuleNotes = () => { sent.delete('commit-format'); sent.delete('worktree-scripts') }
+
 export function registerSessionNotes(on: On) {
-  const sent = new Set<string>()
   on('prompt.submit', async ($, e, next) => {
     const followUp = takeFollowUpContext(e)
     if (followUp.length) return next({ ...e, context: [...(e.context ?? []), ...followUp] })
