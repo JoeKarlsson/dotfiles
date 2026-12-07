@@ -44,7 +44,10 @@ not with Claude Code's `/config`: `chezmoi apply` overwrites local edits, and
 ports) live in `encrypted_*.age` files, age-encrypted with chezmoi. Today that's
 just `~/.ssh/config.homelab`, which `~/.ssh/config` pulls in with `Include`.
 Each machine needs the key at `~/.config/chezmoi/key.txt`; it's in personal
-1Password as the document "chezmoi age key", and `install.sh` fetches it with `op`. Edit with
+1Password as the document "chezmoi age key", and `install.sh` fetches it with `op`.
+The key is a post-quantum hybrid one (ML-KEM-768 + X25519, `age-keygen` since age
+1.3). To rotate it, save the new key over that document and re-encrypt: a Mac
+holding an older key fetches the current one before its next apply. Edit with
 `chezmoi edit ~/.ssh/config.homelab`. Without the key, `chezmoi apply
 --exclude encrypted` applies everything else.
 
