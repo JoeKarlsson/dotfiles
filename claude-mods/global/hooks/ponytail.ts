@@ -60,7 +60,8 @@ const LOAD_NOTE =
 export const INLINE_REVIEW_MAX_LINES = 50
 
 export const reviewNote = (lines: number, files: number, sha: string) =>
-  `Commit ${sha} changed ${lines} lines of code in ${files} file${files > 1 ? 's' : ''} (global mod). ` +
+  // Tag first, like every other note: at the end it read as the commit's repo (2026-12-07).
+  `Code review (global mod): commit ${sha} changed ${lines} lines of code in ${files} file${files > 1 ? 's' : ''}. ` +
   (lines < INLINE_REVIEW_MAX_LINES
     ? 'Before you report this done, review it inline against the ponytail-review checklist (logic and edge cases, safety, ' +
       'tests for risky code, needless lines), say in one line what you checked, and fix what you find in a follow-up commit.'
