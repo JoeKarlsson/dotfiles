@@ -2,7 +2,8 @@
 # pre-commit: run a Claude Code mod's tests (claude-mods/<name>/) and, where it has a
 # package.json, its type check, when its files are staged. Needs the claude CLI; skipped where it isn't installed.
 # Activated by chezmoi (run_once_after_dotfiles-githooks). Bypass: git commit --no-verify
-# core.hooksPath is absolute (~/dotfiles/.githooks), so every worktree runs main's copy: test an edit with `bash .githooks/pre-commit`.
+# core.hooksPath is the relative .githooks, so each worktree runs its own copy; the global mod puts it back when
+# Claude Code makes it absolute (EnterWorktree or `claude -w`, hooks/hooks-path.ts).
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 0
 # In a worktree, node_modules and the engine types (both gitignored) exist only in the main checkout.

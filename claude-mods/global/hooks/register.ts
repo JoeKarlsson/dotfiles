@@ -16,7 +16,7 @@ import { notifyFailure, toastFailure } from './failure'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { resetHandoffNote, withHandoffInstructions, withHandoffNote } from './handoff-compact'
 import { registerHomeClutter } from './home-clutter'
-import { registerHooksPath } from './hooks-path'
+import { registerHooksPath, relativizeHooksPathAtStart } from './hooks-path'
 import { registerLeftovers } from './leftover-processes'
 import { registerLintConfig } from './lint-config'
 import { registerMainSync } from './main-sync'
@@ -97,6 +97,7 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register(BLOG_COMMAND)
     void updateStatus($)
+    void relativizeHooksPathAtStart($)
     void toastLastSyncFailure($).catch(toastFailure($, 'Reading the last claude-private sync status'))
     $.clock.every(30_000, () => void updateStatus($))
     return started
