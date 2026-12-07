@@ -37,14 +37,16 @@ export const resetFinishCheck = () => { changed = false }
 
 // The answer already ends on step 3: an "Anything else:" section (only its bullets after it) or
 // a question for Joe. Then the follow-up would only repeat it, an extra turn each time (2026-12-01).
-// A question may be followed by one short recommendation line ("Apply all 9? My recommendation is yes.",
-// context audit 2026-12-07), which used to read as not ending on a question.
+// A question may be followed by one recommendation sentence ("Apply all 9? My recommendation is yes.",
+// context audit 2026-12-07), which used to read as not ending on a question. A second sentence fails.
 export function endsOnStep3(answer: string): boolean {
   const lines = answer.trimEnd().split('\n')
   const at = lines.findLastIndex(l => /^\s*(\*\*)?Anything else\b/i.test(l))
   if (at >= 0 && lines.slice(at + 1).every(l => /^(\s|[-*]\s|\d+\.\s|$)/.test(l))) return true
   const lastLine = lines.at(-1) ?? ''
-  return /\?\s*$/.test(lastLine) || /\?\s+[^?]{1,80}\.\s*$/.test(lastLine)
+  if (!lastLine.includes('?')) return false
+  const afterQuestion = lastLine.slice(lastLine.lastIndexOf('?') + 1).trim()
+  return afterQuestion === '' || (/[.!]$/.test(afterQuestion) && !/[.!]\s/.test(afterQuestion))
 }
 
 // The reply's last line promises work this turn didn't do ("**Next:** I'll send UniFi syslog into Wazuh",

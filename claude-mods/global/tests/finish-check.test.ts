@@ -6,6 +6,9 @@ test('finish check: a closing question with a one-line recommendation counts as 
   expect(endsOnStep3('Report.\n\nApply all 9? My recommendation is yes.')).toBe(true)
   expect(endsOnStep3('Report.\n\nDeploy now?')).toBe(true)
   expect(endsOnStep3('Report.\n\nDone. The tests pass.')).toBe(false)
+  // 2026-12-07: a 140-character recommendation tripped the old 80-character limit
+  expect(endsOnStep3('Report.\n\nDo you want to run that restart now? I recommend it: otherwise the old prompt can keep teaching the tool-choice instinct until the loops restart on their own.')).toBe(true)
+  expect(endsOnStep3('Report.\n\nRestart now? I recommend it. Then I will check the logs.')).toBe(false)
 })
 
 test('finish check: a reply ending on a promise of more work gets the do-it-now note', async () => {
