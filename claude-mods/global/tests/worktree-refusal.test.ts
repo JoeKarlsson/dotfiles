@@ -31,6 +31,9 @@ test('subagent refusals and dotted paths get their own way around', async () => 
   expect(worktreeRefusalNote(branchD)).toContain('put the exact command')
   const sibling = `This session is isolated in the worktree ${R}/a, but this command's working directory (${R}/a) is in a different worktree (${R}/b). Refusing to run it there`
   expect(worktreeRefusalNote(sibling)).toContain('git diff origin/main...<branch>')
+  // Verbatim from 2026-12-06: the shared-checkout way (read through your worktree) doesn't fix a config.
+  const bare = `This session is isolated in the worktree ${R}/a, but this command sets core.bare in the configuration the shared checkout reads. Refusing to run it`
+  expect(worktreeRefusalNote(bare)).toContain('terminal outside Claude Code')
 })
 
 test('the note rides along on the refused call only', async ($, on) => {
