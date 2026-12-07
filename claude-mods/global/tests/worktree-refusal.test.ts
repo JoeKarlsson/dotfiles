@@ -21,6 +21,12 @@ test('a worktree refusal says what works instead of retrying', async () => {
 
 // Refusal reasons seen in the week to 2026-12-04, verbatim after "but ".
 const W = 'This session is isolated in the worktree /w/.claude/worktrees/x, but '
+test('a shell stuck in the shared checkout is told to use EnterWorktree, since even cd is refused', async () => {
+  // Verbatim, 2026-12-07, after a `cd` into the main checkout stuck.
+  const note = worktreeRefusalNote(`${W}this command's working directory resolved to the shared checkout (/Users/j/claude-skills). Refusing to run it there.`)!
+  expect(note).toContain('EnterWorktree')
+})
+
 test('each refusal reason gets its own way around', async () => {
   expect(worktreeRefusalNote(`${W}this command names git in a form too complex to verify that it stays inside the worktree. Refusing`)).toContain('its own Bash call')
   expect(worktreeRefusalNote(`${W}this command redirects git to the shared checkout via -C (/w). Refusing`)).toContain('git log <branch>')
