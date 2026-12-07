@@ -1,0 +1,40 @@
+#!/bin/bash
+# A one-off dotfiles change from another repo's session, in its own worktree.
+#   bin/change start <name>    worktree .claude/worktrees/<name> on branch <name> from origin/main; prints its path
+#   bin/change finish <name>   rebases onto origin/main, pushes to main, then removes the worktree and branch
+# finish stops before removing anything when the tree has uncommitted changes or the push
+# fails, so no commit is lost. Commit yourself first (the pre-commit runs the mod tests).
+# Why: on 2026-12-07 one session ran these steps by hand three times, once removing a
+# worktree from inside it. Tested by tests/test_change.sh.
+set -euo pipefail
+
+DOTFILES_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+[[ $# -eq 2 && "$1" =~ ^(start|finish)$ && "$2" =~ ^[A-Za-z0-9._-]+$ ]] || {
+    echo "usage: $0 start|finish <name>" >&2; exit 2; }
+name=$2
+wt="$DOTFILES_DIR/.claude/worktrees/$name"
+
+case $1 in
+start)
+    git -C "$DOTFILES_DIR" fetch -q origin main
+    git -C "$DOTFILES_DIR" worktree add -q -b "$name" "$wt" origin/main
+    echo "$wt"
+    ;;
+finish)
+    [[ -d "$wt" ]] || { echo "change: no worktree at $wt" >&2; exit 1; }
+    if [[ -n "$(git -C "$wt" status --porcelain)" ]]; then
+        echo "change: uncommitted changes in $wt; commit or drop them first" >&2; exit 1
+    fi
+    git -C "$wt" fetch -q origin main
+    git -C "$wt" rebase -q origin/main
+    if [[ -z "$(git -C "$wt" log --oneline origin/main..HEAD)" ]]; then
+        echo "change: nothing to push on $name"
+    else
+        git -C "$wt" push -q origin HEAD:main
+        echo "change: pushed $(git -C "$wt" log -1 --format='%h %s')"
+    fi
+    git -C "$DOTFILES_DIR" worktree remove "$wt"
+    git -C "$DOTFILES_DIR" branch -q -D "$name"
+    echo "change: removed $wt and branch $name"
+    ;;
+esac

@@ -58,6 +58,13 @@ if git diff --cached --name-only | grep -qE '^(home/dot_zshrc|tests/test_claude_
         exit 1
     fi
 fi
+if git diff --cached --name-only | grep -qE '^(bin/change|tests/test_change\.sh)$'; then
+    if ! out=$(bash tests/test_change.sh 2>&1); then
+        echo "$out"
+        echo "[pre-commit] bin/change tests failed, commit blocked (override with: git commit --no-verify)"
+        exit 1
+    fi
+fi
 if git diff --cached --name-only | grep -qE '^(claude-mods/global/hooks/private-sync\.ts|tests/test_private_sync_skips_recent\.sh)$'; then
     if ! out=$(bash tests/test_private_sync_skips_recent.sh 2>&1); then
         echo "$out"
