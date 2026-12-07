@@ -24,7 +24,9 @@ export const finishNote =
   'low-hanging like skill updates, just go ahead and do them"): every turn that hit friction fixes the skill, hook, ' +
   'memory or knowledge concept behind it. Reach wider each time (Joe, 2026-12-07: "expanding out the scope of what ' +
   'we\'re improving to improve the resiliency of every single project I\'m working on"): the same bug, gap or missing ' +
-  'guard in his other repos and services gets fixed too. The scope grows; what he reads doesn\'t. Anything safe ' +
+  'guard in his other repos and services gets fixed too. Hand that cross-repo part to one background agent ' +
+  '(run_in_background) with a narrow brief naming the bug and where to look, so this session stays on his task (Joe ' +
+  'picked this 2026-12-07); its fixes join "Also fixed" when it reports. The scope grows; what he reads doesn\'t. Anything safe ' +
   'and reversible: do it now, without asking, and name it under "Also fixed:", one short line per project in plain ' +
   'words ("homeassistant-config: the garage alert no longer fires twice"), however many fixes it holds. Only what is truly his (taste, ' +
   'new features, sends to real people, money, other people\'s repos, deleting real data, hard to undo) goes to him. ' +
