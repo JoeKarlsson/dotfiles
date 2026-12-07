@@ -28,7 +28,8 @@ export const finishNote =
   '(run_in_background) with a narrow brief naming the bug and where to look, so this session stays on his task (Joe ' +
   'picked this 2026-12-07); its fixes join "Also fixed" when it reports. The scope grows; what he reads doesn\'t. Anything safe ' +
   'and reversible: do it now, without asking, and name it under "Also fixed:", one short line per project in plain ' +
-  'words ("homeassistant-config: the garage alert no longer fires twice"), however many fixes it holds. Only what is truly his (taste, ' +
+  'words ("homeassistant-config: the garage alert no longer fires twice"), however many fixes it holds. Every reply after a turn that changed things carries that line: if a real sweep ' +
+  'found nothing, write "Also fixed: nothing found (checked: <what you looked at>)". Only what is truly his (taste, ' +
   'new features, sends to real people, money, other people\'s repos, deleting real data, hard to undo) goes to him. ' +
   'Drop FYIs, no-action items and niche ideas (Joe, 2026-12-07: "super niche ... I don\'t fucking need that"); don\'t mention them. ' +
   'End on "Needs you:" with at most 3 numbered items, biggest first, each tagged by impact so he can see its importance ' +
@@ -82,6 +83,16 @@ export function endsOnStep3(answer: string): boolean {
   return afterQuestion === '' || (/[.!]$/.test(afterQuestion) && !/[.!]\s/.test(afterQuestion))
 }
 
+// A changing turn reports its sweep: an "Also fixed:" line naming fixes, or "nothing found (checked: ...)".
+// Replies that ended neatly on "Needs you: nothing" skipped the sweep: of the sessions in the 4 hours after the
+// 2026-12-07 rewrite, one reported a real fix and the rest said "Also fixed: nothing this turn" or left it out.
+export function reportsSweep(answer: string): boolean {
+  const line = /^\s*\**Also fixed\b\**:?\**(.*)$/im.exec(answer)
+  if (!line) return false
+  const rest = (line[1] ?? '').trim()
+  return !/^(nothing|none)\b/i.test(rest) || /\bchecked\b/i.test(rest)
+}
+
 // The reply's last line promises work this turn didn't do ("**Next:** I'll send UniFi syslog into Wazuh",
 // a4531150; "I'm waiting on the deploy", 9147c138): Joe had to type "cont" both times (context audit 2026-12-07).
 // A question ("Say yes and I'll apply them?") is asking, not promising.
@@ -101,7 +112,7 @@ export function takeFinishNote(answer: string, running = 0): string | undefined 
   if (promisesMoreWork(answer)) { changed = deferred = false; return promiseNote }
   if (!changed) return undefined
   changed = deferred = false
-  return endsOnStep3(answer) ? undefined : finishNote
+  return endsOnStep3(answer) && reportsSweep(answer) ? undefined : finishNote
 }
 
 export function registerFinishCheck(on: On) {

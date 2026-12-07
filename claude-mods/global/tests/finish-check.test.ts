@@ -1,6 +1,15 @@
 import { expect, test } from 'claude-code/testing'
 
-import { endsOnStep3, isChangeCommand, promiseNote, takeFinishNote } from '../hooks/finish-check'
+import { endsOnStep3, isChangeCommand, promiseNote, reportsSweep, takeFinishNote } from '../hooks/finish-check'
+
+// 2026-12-07: replies ending neatly on "Needs you: nothing" skipped the sweep and said "Also fixed: nothing this turn".
+test('finish check: a changing turn must report its sweep, and a bare "nothing" is not a report', async () => {
+  expect(reportsSweep('Done.\nAlso fixed: dotfiles: the footer link.\n\nNeeds you: nothing.')).toBe(true)
+  expect(reportsSweep('Done.\nAlso fixed along the way: the refusal note names EnterWorktree.')).toBe(true)
+  expect(reportsSweep('Done.\n**Also fixed:** nothing found (checked: the hook and its tests).')).toBe(true)
+  expect(reportsSweep('Done.\nAlso fixed: nothing this turn.\n\nNeeds you: nothing.')).toBe(false)
+  expect(reportsSweep('Done.\n\nNeeds you: nothing.')).toBe(false)
+})
 
 test('finish check: a closing question with a one-line recommendation counts as ending on the question', async () => {
   expect(endsOnStep3('Report.\n\nApply all 9? My recommendation is yes.')).toBe(true)
