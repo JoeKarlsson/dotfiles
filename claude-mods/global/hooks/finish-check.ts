@@ -21,8 +21,11 @@ export const finishNote =
   'missing tests or monitoring, mess, outdated things and skill/hook fixes from this session\'s struggles. Anything safe ' +
   'and reversible: do it now, without asking, and name it in one line ("Also fixed: ..."). Only what is truly his (taste, ' +
   'new features, sends to real people, money, other people\'s repos, deleting real data, hard to undo) goes to him. ' +
-  'Drop FYIs and low-value ideas; don\'t mention them. End on "Needs you:" with at most 3 numbered items, each with your ' +
-  'recommendation, or "Needs you: nothing." Keep the reply to a few lines (Joe, 2026-12-07: "I have ADHD ... I need this ' +
+  'Drop FYIs, no-action items and niche ideas (Joe, 2026-12-07: "super niche ... I don\'t fucking need that"); don\'t mention them. ' +
+  'End on "Needs you:" with at most 3 numbered items, biggest first, each tagged by impact so he can see its importance ' +
+  '("what\'s the level of impact on these things?"): **Big** = breaks or risks something he uses, his data, security or money; ' +
+  '**Medium** = he\'d notice it in a normal week (saves time, fixes an annoyance). Anything smaller is dropped. Each item: the ' +
+  'tag, one line on why it matters to him, and your pick. Or "Needs you: nothing." Keep the reply to a few lines (Joe, 2026-12-07: "I have ADHD ... I need this ' +
   'to be like more concise, actionable"): what works now, no recap of how; do the obvious next step instead of offering it. If this reply already did all of this, just stop.'
 
 let changed = false
