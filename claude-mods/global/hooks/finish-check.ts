@@ -23,7 +23,8 @@ export const finishNote =
   'memory or knowledge concept behind it. Reach wider each time (Joe, 2026-12-07: "expanding out the scope of what ' +
   'we\'re improving to improve the resiliency of every single project I\'m working on"): the same bug, gap or missing ' +
   'guard in his other repos and services gets fixed too. The scope grows; what he reads doesn\'t. Anything safe ' +
-  'and reversible: do it now, without asking, and name it in one line ("Also fixed: ..."). Only what is truly his (taste, ' +
+  'and reversible: do it now, without asking, and name it under "Also fixed:", one short line per project in plain ' +
+  'words ("homeassistant-config: the garage alert no longer fires twice"), however many fixes it holds. Only what is truly his (taste, ' +
   'new features, sends to real people, money, other people\'s repos, deleting real data, hard to undo) goes to him. ' +
   'Drop FYIs, no-action items and niche ideas (Joe, 2026-12-07: "super niche ... I don\'t fucking need that"); don\'t mention them. ' +
   'End on "Needs you:" with at most 3 numbered items, biggest first, each tagged by impact so he can see its importance ' +
