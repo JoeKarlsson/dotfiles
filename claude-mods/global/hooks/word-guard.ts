@@ -114,7 +114,24 @@ export function wordTempPath(command: string): string | null {
   return command.match(/(\/private)?\/(tmp|var\/folders)\/[^\s"'\\]+/)?.[0] ?? null
 }
 
+// The docx skill holds the Word workflow (sandbox staging, render, word_guard), but a session that never loads it
+// improvises: on 2026-12-07 one hung Word rendering from the scratchpad. The first Word-file touch gets a note.
+export const namesWordFile = (text: string) => /\.(docx|docm|dotx)\b/i.test(text)
+const DOCX_NOTE = 'Word file (global mod): load the docx skill now (Skill tool, skill "docx") and follow it for this Word work: staging, rendering and closing documents.'
+const docxLoaded = new Set<string>()
+const withDocxNote = <R extends { deny?: unknown; context?: readonly string[] }>(agentId: string | undefined, ran: R): R => {
+  const key = agentId ?? 'main'
+  if (ran.deny !== undefined || docxLoaded.has(key)) return ran
+  docxLoaded.add(key) // once per agent loop, loaded or not
+  return { ...ran, context: [...(ran.context ?? []), DOCX_NOTE] }
+}
+
 export function registerWordGuard(on: On) {
+  on('tool.call', { tool: 'Skill' }, async ($, e, next) => {
+    if (e.skill.replace(/^.*:/, '') === 'docx') docxLoaded.add(e.agentId ?? 'main')
+    return next(e)
+  })
+
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const temp = wordTempPath(e.command)
     if (temp) return { deny: `Word can't open or save ${temp}: it's outside Word's sandbox, so Word waits on a hidden ` +
@@ -122,13 +139,16 @@ export function registerWordGuard(on: On) {
       `and render it there with the docx skill's word_pdf.applescript (its "Render and look" section).` }
     if (!/\.(docx|docm|doc|dotx)\b/i.test(e.command)) return next(e)
     const open = (await openDocuments($)).find(name => writesDoc(e.command, name))
-    return open ? { deny: denial(open) } : next(e)
+    if (open) return { deny: denial(open) }
+    const ran = await next(e)
+    return namesWordFile(e.command) ? withDocxNote(e.agentId, ran) : ran
   })
 
   on('tool.call', { tool: ['Edit', 'Write'] }, async ($, e, next) => {
     const name = e.file_path.split('/').pop() ?? ''
     if (!DOC.test(name)) return next(e)
     const stem = name.replace(DOC, '')
-    return (await openDocuments($)).some(open => open === name || open === stem) ? { deny: denial(name) } : next(e)
+    if ((await openDocuments($)).some(open => open === name || open === stem)) return { deny: denial(name) }
+    return withDocxNote(e.agentId, await next(e))
   })
 }

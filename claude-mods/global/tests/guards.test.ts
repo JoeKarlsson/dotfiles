@@ -6,7 +6,7 @@ import { designFindings, isWebFile } from '../hooks/design-check'
 import { keystrokeDenial } from '../hooks/keystroke-guard'
 import { envReadDenial, isHomelabRepo, sensitiveShellAsk } from '../hooks/sensitive-shell'
 import { unpushedText } from '../hooks/unpushed'
-import { openNames, wordTempPath, writesDoc } from '../hooks/word-guard'
+import { namesWordFile, openNames, wordTempPath, writesDoc } from '../hooks/word-guard'
 
 test('commit subjects come from -m, -am, --message= and heredocs', async () => {
   expect(commitSubject('git commit -m "feat: Add X"')).toBe('feat: Add X')
@@ -51,6 +51,13 @@ test('Word guard: the docx skill wrapper runs its checks on an open document', a
   expect(writesDoc('$SKILL/scripts/py $SKILL/scripts/word_guard.py close "Q3 Plan.docx"', name)).toBe(false)
   expect(writesDoc('$SKILL/scripts/py $SKILL/scripts/preserve_check.py orig.docx "Q3 Plan.docx"', name)).toBe(false)
   expect(writesDoc('$SKILL/scripts/py $SKILL/scripts/pack.py out/ "Q3 Plan.docx"', name)).toBe(true)
+})
+
+test('Word guard: the first .docx command or edit gets a note to load the docx skill (2026-12-07)', async () => {
+  expect(namesWordFile('node build.js brief.md "Projects/X/Brief - Excel.docx"')).toBe(true)
+  expect(namesWordFile('/Users/j/OneDrive/Plan.DOTX')).toBe(true)
+  expect(namesWordFile('pandoc notes.md -o notes.html')).toBe(false)
+  expect(namesWordFile('grep -r docx-skill notes.md')).toBe(false)
 })
 
 test('Word guard: Word pointed at a temp folder is refused, its own folder and OneDrive pass (2026-12-07)', async () => {
