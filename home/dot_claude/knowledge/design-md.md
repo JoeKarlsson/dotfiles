@@ -1,9 +1,9 @@
 ---
 type: Runbook
 title: "DESIGN.md: every UI repo's look, written for agents"
-description: "Read before writing, updating or relying on a repo's DESIGN.md, and when starting a new site or app with a UI: every one of Joe's repos with a UI keeps a root DESIGN.md describing the look as built (colors, type, layout, shapes, component states, motion, don'ts, example prompts, known gaps), every value read from the code with its file; DECISIONS.md outranks it; update it in the same commit as any visual change; no YAML token block"
+description: "Read before writing, updating or relying on a repo's DESIGN.md, and when starting a new site or app with a UI: every one of Joe's repos with a UI keeps a root DESIGN.md describing the look as built (colors, type, layout, responsive behavior, shapes, component states, motion, don'ts, example prompts, known gaps), every value read from the code with its file; DECISIONS.md outranks it; update it in the same commit as any visual change; no YAML token block"
 tags: [design, agents, docs]
-sources: [{resource: "Joe, 2026-12-08: 'yes add the DESIGN.md files to all my projects with a UI', after a review of github.com/VoltAgent/awesome-design-md"}, {resource: "Joe, 2026-12-08: approved the format pieces (component states, root DESIGN.md, example prompts) and skipping the YAML token block"}]
+sources: [{resource: "Joe, 2026-12-08: '1', adding a Responsive behavior section and a preview page"}, {resource: "Joe, 2026-12-08: 'yes add the DESIGN.md files to all my projects with a UI', after a review of github.com/VoltAgent/awesome-design-md"}, {resource: "Joe, 2026-12-08: approved the format pieces (component states, root DESIGN.md, example prompts) and skipping the YAML token block"}]
 generated: {by: claude-code, at: "2026-12-08T12:00:00-06:00"}
 stale_after: "2027-06-08T00:00:00-06:00"
 ---
@@ -27,12 +27,13 @@ A `DESIGN.md` at the repo root is the file coding agents and Google Stitch look 
 1. **Overview**: what the look is in two or three plain sentences, and what it is not.
 2. **Colors**: table of name, hex, role, source file. One line on how the accent is rationed.
 3. **Typography**: table of role, font, size, weight, line height, where used. Font files or loading source.
-4. **Layout**: max width, spacing scale, grid, breakpoints, how it behaves on a phone and at 2560 px.
-5. **Shapes and depth**: corner radii, borders, shadows (or "none").
-6. **Components**: a table per component type (button, link, card, input, nav, plus anything distinctive), one row per variant, columns for rest, hover, pressed, keyboard focus, disabled. For a native Mac app, use its controls and Apple's semantic colors instead ([macos-apps.md](/macos-apps.md)).
-7. **Motion**: durations, easing, what animates and what never does, reduced-motion behavior.
-8. **Do's and don'ts**: from DECISIONS.md with dates, plus the patterns the code deliberately avoids.
-9. **Example prompts**: three ready-to-paste prompts for this project's most common jobs, each naming the real values ("Add a section header: pink Anton caps, 2.5rem, crayon underline full width").
-10. **Known gaps**: what this file doesn't cover yet, states the code doesn't style, values that were guessed.
+4. **Layout**: max width, spacing scale, grid.
+5. **Responsive behavior**: each breakpoint and what changes there (nav, columns, type, what hides), how the main pages behave at 320 and 390 px and at 2560 px, tap target size and `(hover: hover)` / `(pointer: coarse)` rules. Check it headless at 320, 390 and 1440 px: no sideways scroll. Games: how the canvas scales; native Mac apps: minimum window sizes and what reflows; video: the output aspect ratios and safe areas (Joe, 2026-12-08).
+6. **Shapes and depth**: corner radii, borders, shadows (or "none").
+7. **Components**: a table per component type (button, link, card, input, nav, plus anything distinctive), one row per variant, columns for rest, hover, pressed, keyboard focus, disabled. For a native Mac app, use its controls and Apple's semantic colors instead ([macos-apps.md](/macos-apps.md)).
+8. **Motion**: durations, easing, what animates and what never does, reduced-motion behavior.
+9. **Do's and don'ts**: from DECISIONS.md with dates, plus the patterns the code deliberately avoids.
+10. **Example prompts**: three ready-to-paste prompts for this project's most common jobs, each naming the real values ("Add a section header: pink Anton caps, 2.5rem, crayon underline full width").
+11. **Known gaps**: what this file doesn't cover yet, states the code doesn't style, values that were guessed.
 
 Length: as long as the project's look needs; a one-page game gets a short file.
