@@ -70,6 +70,17 @@ test('Word guard: Word pointed at a temp folder is refused, its own folder and O
   expect(wordTempPath('echo "Microsoft Word" /tmp/probe.docx')).toBe(null)   // mentions Word, doesn't drive it
 })
 
+test('Word guard: only paths Word itself opens count, not temp paths elsewhere in the command (2026-12-08)', async () => {
+  const S = '~/Library/Containers/com.microsoft.Word/Data/claude-docx'
+  const pad = '/private/tmp/claude-502/s/1/scratchpad'
+  expect(wordTempPath(`S=${S}; osascript ~/.claude/skills/docx/scripts/word_pdf.applescript "$S/agenda.docx" "$S/agenda.pdf" && pdftoppm -jpeg -r 60 -f 1 -l 2 $S/agenda.pdf ${pad}/render/v2`)).toBe(null)
+  expect(wordTempPath(`rm -f ${S}/agenda.docx; rm -rf ${pad}/render && open -g -a "Microsoft Word" "/Users/j/Library/CloudStorage/OneDrive-X/Projects/P/X.docx"`)).toBe(null)
+  expect(wordTempPath(`osascript word_pdf.applescript ${S}/a.docx ${S}/a.pdf 2>${pad}/err.log`)).toBe(null)
+  // Still refused: Word itself pointed at a temp path, directly or through a variable.
+  expect(wordTempPath('osascript word_pdf.applescript /tmp/x.docx /tmp/x.pdf')).toBe('/tmp/x.docx')
+  expect(wordTempPath(`T=${pad}; osascript word_pdf.applescript ${S}/a.docx "$T/a.pdf"`)).toBe(`${pad}/a.pdf`)
+})
+
 test('Word guard: a timeout or nice wrapper is skipped to find the real command (2026-12-07)', async () => {
   const name = 'Q3 Plan.docx'
   expect(writesDoc('timeout 120 python3 $S/word_guard.py close "Q3 Plan.docx"', name)).toBe(false)

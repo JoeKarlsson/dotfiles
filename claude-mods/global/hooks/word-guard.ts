@@ -27,13 +27,13 @@ const ASSIGNMENT = /^(\w+)=(.*)$/s
 const expandVars = (seg: string, vars: Map<string, string>) =>
   seg.replace(/\$\{(\w+)\}|\$(\w+)/g, (m, a, b) => vars.get(a ?? b) ?? m)
 
-// Whether the command could write the document `name` (the file name Word shows).
-export function writesDoc(command: string, name: string): boolean {
+// Each segment of the command with earlier variables expanded, and its words. A bare
+// `F="/path/Plan.docx"` only sets a variable: it is remembered, not yielded, so a later `cp x "$F"` is still seen.
+function* expandedSegments(command: string): Generator<[string, string[]]> {
   const vars = new Map<string, string>()
   for (const raw of segments(command)) {
     const seg = expandVars(raw, vars)
-    let w = words(seg)
-    // A bare `F="/path/Plan.docx"` only sets a variable: remember it, so a later `cp x "$F"` is still caught.
+    const w = words(seg)
     if (w.length && w.every(x => ASSIGNMENT.test(x))) {
       for (const x of w) {
         const [, key, value] = x.match(ASSIGNMENT) ?? []
@@ -41,6 +41,14 @@ export function writesDoc(command: string, name: string): boolean {
       }
       continue
     }
+    yield [seg, w]
+  }
+}
+
+// Whether the command could write the document `name` (the file name Word shows).
+export function writesDoc(command: string, name: string): boolean {
+  for (const [seg, segWords] of expandedSegments(command)) {
+    let w = segWords
     if (!mentions(seg, name)) continue
     if (new RegExp(`>\\s*['"]?[^\\s|;&]*${escape(name)}`).test(seg)) return true
     while (w.length && (/^\w+=/.test(w[0] ?? '') || w[0] === 'sudo' || w[0] === 'env')) w = w.slice(1)
@@ -107,11 +115,47 @@ const denial = (name: string) =>
   `the writer, or follow the docx skill: read Word's copy, then close it with word_guard.py close (Joe's standing OK, 2026-10-26).`
 
 // Word is sandboxed: a file it opens or saves outside its folders waits on a "Grant File Access" dialog, and the
-// AppleScript hangs (2026-12-07, a render into the scratchpad). The temp path Word is told to use, if any.
+// AppleScript hangs (2026-12-07, a render into the scratchpad). Only the Word call's own arguments count: a
+// pdftoppm or rm on a scratchpad path in the same command is not Word's (2026-12-08 false positives).
+const TEMP = /(\/private)?\/(tmp|var\/folders)\/[^\s"'\\]+/
+const OPEN_VALUE_FLAGS = new Set(['-a', '-b', '--env', '--stdin', '--stdout', '--stderr'])
+const REDIRECT = /^\d*(>>?|<)/
+
+// What Word itself opens or saves in one segment: `open -a "Microsoft Word" <files>`,
+// `osascript .../word_pdf.applescript <in> <out>`, or an inline `osascript -e '...Microsoft Word...'` script.
+function wordArguments(w: string[]): string[] {
+  const at = w.findIndex(x => x === 'open' || x.split('/').pop() === 'osascript')
+  if (at < 0) return []
+  const args: string[] = []
+  for (let i = at + 1; i < w.length; i++) {
+    const x = w[i] ?? ''
+    if (!REDIRECT.test(x)) args.push(x)
+    else if (x.replace(REDIRECT, '') === '') i++ // `> file`: skip the target too
+  }
+  if (w[at] === 'open') {
+    const app = args.indexOf('-a')
+    if (app < 0 || args[app + 1] !== 'Microsoft Word') return []
+    const files: string[] = []
+    for (let i = 0; i < args.length && args[i] !== '--args'; i++) {
+      if (OPEN_VALUE_FLAGS.has(args[i] ?? '')) i++
+      else if (!args[i]?.startsWith('-')) files.push(args[i] ?? '')
+    }
+    return files
+  }
+  const script = args.findIndex(x => /(^|\/)word_\w+\.applescript$/.test(x))
+  if (script >= 0) return args.slice(script + 1)
+  return args.filter((x, i) => args[i - 1] === '-e' && x.includes('Microsoft Word'))
+}
+
+// The temp path Word is told to open or save, if any.
 export function wordTempPath(command: string): string | null {
-  const drivesWord = /\bosascript\b.*(Microsoft Word|word_pdf\.applescript)|\bopen\b.*-a\s+["']?Microsoft Word/s
-  if (!drivesWord.test(command)) return null
-  return command.match(/(\/private)?\/(tmp|var\/folders)\/[^\s"'\\]+/)?.[0] ?? null
+  for (const [, w] of expandedSegments(command)) {
+    for (const arg of wordArguments(w)) {
+      const temp = arg.match(TEMP)?.[0]
+      if (temp) return temp
+    }
+  }
+  return null
 }
 
 // The docx skill holds the Word workflow (sandbox staging, render, word_guard), but a session that never loads it
