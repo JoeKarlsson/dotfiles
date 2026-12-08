@@ -18,6 +18,20 @@ export function selfMatchingPgrep(command: string): string | undefined {
   return undefined
 }
 
+// The bracket only hides the pattern's own text. On 2026-12-08 a wait loop on
+// `pgrep -f "[a]uto-apply"` ran for an hour after its job ended: the same command
+// also read /tmp/tofu-auto-apply-*.log, so the shell's command line still held
+// "auto-apply" and matched.
+export function bracketedTextElsewhere(command: string): string | undefined {
+  for (const m of command.matchAll(PGREP)) {
+    const pattern = m[2] ?? m[3] ?? m[4] ?? ''
+    if (!/f/.test(m[1] ?? '') || !pattern.includes('[')) continue
+    const plain = pattern.replace(/\[([^\]])\]/g, '$1')
+    if (plain !== pattern && command.replace(m[0], '').includes(plain)) return pattern
+  }
+  return undefined
+}
+
 // `tr … </dev/urandom | head -c 20` under `set -o pipefail`: head exits once it
 // has its bytes, tr dies of SIGPIPE (exit 141), and pipefail plus `set -e` ends
 // the script without a word. The iDRAC user script did that before printing
@@ -33,6 +47,15 @@ export function urandomUnderPipefail(content: string): boolean {
 
 export function registerShellTraps(on: On) {
   on('tool.call', { tool: 'Bash' }, async (_$, e, next) => {
+    const bracketed = bracketedTextElsewhere(e.command)
+    if (bracketed !== undefined) {
+      return {
+        deny:
+          `pgrep/pkill -f '${bracketed}' still matches the shell running it: the same command also contains ` +
+          `'${bracketed.replace(/\[([^\]])\]/g, '$1')}' elsewhere, and the bracket only hides the pattern's own text. ` +
+          `Match a pattern whose text appears nowhere else in the command (or pgrep -x on the process name).`,
+      }
+    }
     const pattern = selfMatchingPgrep(e.command)
     if (pattern === undefined) return next(e)
     return {

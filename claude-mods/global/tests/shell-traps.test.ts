@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { selfMatchingPgrep, urandomUnderPipefail } from '../hooks/shell-traps'
+import { bracketedTextElsewhere, selfMatchingPgrep, urandomUnderPipefail } from '../hooks/shell-traps'
 
 test('pgrep -f and pkill -f without a bracketed character are caught', async () => {
   expect(selfMatchingPgrep('while pgrep -f "services/wazuh" >/dev/null; do sleep 10; done')).toBe('services/wazuh')
@@ -14,6 +14,14 @@ test('a bracketed pattern, plain pgrep and other tools pass', async () => {
   expect(selfMatchingPgrep('pgrep -x sshd')).toBe(undefined)
   expect(selfMatchingPgrep('pgrep nginx')).toBe(undefined)
   expect(selfMatchingPgrep('grep -f patterns.txt file')).toBe(undefined)
+})
+
+test("a bracketed pattern whose plain text appears elsewhere in the command is caught", async () => {
+  expect(bracketedTextElsewhere(
+    'while pgrep -f "[a]uto-apply" >/dev/null; do sleep 30; done; for f in /tmp/tofu-auto-apply-*.log; do :; done',
+  )).toBe('[a]uto-apply')
+  expect(bracketedTextElsewhere("pgrep -f '[s]ervices/wazuh' && echo waiting")).toBe(undefined)
+  expect(bracketedTextElsewhere('pgrep -f services/wazuh; cat /opt/services/wazuh')).toBe(undefined)
 })
 
 test('/dev/urandom through head under pipefail is caught', async () => {
