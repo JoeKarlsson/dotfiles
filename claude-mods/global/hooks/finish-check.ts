@@ -37,7 +37,10 @@ export const finishNote =
   'End on "Needs you:" with at most 3 numbered items, biggest first, each tagged by impact so he can see its importance ' +
   '("what\'s the level of impact on these things?"): **Big** = breaks or risks something he uses, his data, security or money; ' +
   '**Medium** = he\'d notice it in a normal week (saves time, fixes an annoyance). Anything smaller is dropped. Each item: the ' +
-  'tag, one line on why it matters to him, and your pick. Or "Needs you: nothing." Keep the reply to a few lines (Joe, 2026-12-07: "I have ADHD ... I need this ' +
+  'tag, what the thing is in plain words (never only a commit or shorthand), one line on why it matters to him, and your pick. ' +
+  'If the facts already settle it, decide it yourself instead of asking; an item carried from an earlier reply is restated in ' +
+  'full or answered, never dropped without a word (Joe, 2026-12-08: "you didn\'t tell me what they were ... and then you just ' +
+  'dropped it"). Or "Needs you: nothing." Keep the reply to a few lines (Joe, 2026-12-07: "I have ADHD ... I need this ' +
   'to be like more concise, actionable"): what works now, no recap of how; do the obvious next step instead of offering it. If this reply already did all of this, just stop.'
 
 let changed = false
