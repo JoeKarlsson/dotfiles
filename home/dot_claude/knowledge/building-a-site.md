@@ -39,7 +39,7 @@ Joe picks by label. Record each verdict in the repo's `DECISIONS.md` (and in the
 
 ## 5. Build
 
-Build the approved mockup, not a reinterpretation of it. Follow [modern-web-guidance.md](/modern-web-guidance.md) for the HTML, CSS and JS, [web-motion.md](/web-motion.md) for any motion, [ux-laws.md](/ux-laws.md) for layout and forms, and [project-readmes.md](/project-readmes.md) for the README. Write the tests from the launch checklist's "Tests" section as you go, not at the end.
+Build the approved mockup, not a reinterpretation of it. Follow [modern-web-guidance.md](/modern-web-guidance.md) for the HTML, CSS and JS, [web-motion.md](/web-motion.md) for any motion, [ux-laws.md](/ux-laws.md) for layout and forms, [project-readmes.md](/project-readmes.md) for the README, and [design-md.md](/design-md.md) for the root DESIGN.md written from the approved mockup. Write the tests from the launch checklist's "Tests" section as you go, not at the end.
 
 Before the first push of a new repo (most of Joe's are public), search the files and the full history for secrets and for anything about his homelab: Plex, SABnzbd, usenet, the *arr apps, NAS paths, Proxmox, CT IDs, LAN IPs, and where media comes from. Run `gitleaks detect` over the history. Infrastructure detail belongs in claude-skills, never in a project repo; if it's already in a commit, rewrite that commit before pushing. The repo also gets its README and a license before the first push. If it has GitHub Actions, it also gets the zizmor workflow and the workflow rules in the launch checklist's Security section before the first push. If the build has to drift from the mockup, show Joe the difference before moving on.
 
