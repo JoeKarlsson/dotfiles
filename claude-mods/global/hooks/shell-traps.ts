@@ -32,6 +32,19 @@ export function bracketedTextElsewhere(command: string): string | undefined {
   return undefined
 }
 
+// A wait loop run over ssh outlives its session: the remote `bash -c` gets no SIGHUP
+// when the local ssh dies. On 2026-12-07 `until grep -q APPLY_RC <log>; do sleep 10;
+// done` on prxbox1 waited 23 h on a manual apply log that never got that line. A
+// `timeout <seconds>` in front bounds it whatever it waits for.
+const SSH = /\bssh\b/
+const WAIT_LOOP = /\b(?:until|while)\b[^\n]*?;\s*do\b[^\n]*?\bsleep\b/
+const TIMEOUT = /\btimeout\s+\d/
+
+export function unboundedRemoteWait(command: string): boolean {
+  return SSH.test(command) && WAIT_LOOP.test(command) && !TIMEOUT.test(command)
+}
+
+// no-1password: this hook only recognizes secret-generating commands; it makes none.
 // `tr … </dev/urandom | head -c 20` under `set -o pipefail`: head exits once it
 // has its bytes, tr dies of SIGPIPE (exit 141), and pipefail plus `set -e` ends
 // the script without a word. The iDRAC user script did that before printing
@@ -54,6 +67,15 @@ export function registerShellTraps(on: On) {
           `pgrep/pkill -f '${bracketed}' still matches the shell running it: the same command also contains ` +
           `'${bracketed.replace(/\[([^\]])\]/g, '$1')}' elsewhere, and the bracket only hides the pattern's own text. ` +
           `Match a pattern whose text appears nowhere else in the command (or pgrep -x on the process name).`,
+      }
+    }
+    if (unboundedRemoteWait(e.command)) {
+      return {
+        deny:
+          `This wait loop runs over ssh with no time limit. If what it waits for never happens, the remote ` +
+          `shell keeps polling after this session ends (no SIGHUP over ssh): one ran 23 h on prxbox1. Put ` +
+          `\`timeout <seconds>\` in front of the loop (e.g. ssh host 'timeout 1800 bash -c "until …; do sleep 10; done"'), ` +
+          `or wait for a tofu apply with scripts/wait-tofu-apply.sh.`,
       }
     }
     const pattern = selfMatchingPgrep(e.command)

@@ -1,6 +1,19 @@
 import { expect, test } from 'claude-code/testing'
 
-import { bracketedTextElsewhere, selfMatchingPgrep, urandomUnderPipefail } from '../hooks/shell-traps'
+import { bracketedTextElsewhere, selfMatchingPgrep, unboundedRemoteWait, urandomUnderPipefail } from '../hooks/shell-traps'
+
+test('a wait loop over ssh with no timeout is caught', async () => {
+  expect(unboundedRemoteWait(
+    "ssh root@192.168.0.236 'f=$(ls -t /var/log/tofu-apply/prowlarr-* | head -1); until grep -q APPLY_RC $f; do sleep 10; done'",
+  )).toBe(true)
+  expect(unboundedRemoteWait("ssh host 'while pgrep -x tofu >/dev/null; do sleep 15; done; echo done'")).toBe(true)
+})
+
+test('a bounded remote wait, a local loop and a plain ssh pass', async () => {
+  expect(unboundedRemoteWait("ssh host 'timeout 1800 bash -c \"until grep -q APPLY_RC f; do sleep 10; done\"'")).toBe(false)
+  expect(unboundedRemoteWait('until curl -sf localhost:8080; do sleep 2; done')).toBe(false)
+  expect(unboundedRemoteWait("ssh host 'tail -5 /var/log/x.log'")).toBe(false)
+})
 
 test('pgrep -f and pkill -f without a bracketed character are caught', async () => {
   expect(selfMatchingPgrep('while pgrep -f "services/wazuh" >/dev/null; do sleep 10; done')).toBe('services/wazuh')
