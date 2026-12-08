@@ -78,6 +78,8 @@ test('Word guard: only paths Word itself opens count, not temp paths elsewhere i
   expect(wordTempPath(`osascript word_pdf.applescript ${S}/a.docx ${S}/a.pdf 2>${pad}/err.log`)).toBe(null)
   // Still refused: Word itself pointed at a temp path, directly or through a variable.
   expect(wordTempPath('osascript word_pdf.applescript /tmp/x.docx /tmp/x.pdf')).toBe('/tmp/x.docx')
+  expect(wordTempPath('/usr/bin/open -a "/Applications/Microsoft Word.app" /tmp/a.docx')).toBe('/tmp/a.docx')
+  expect(wordTempPath('open -b com.microsoft.Word /tmp/b.docx')).toBe('/tmp/b.docx')
   expect(wordTempPath(`T=${pad}; osascript word_pdf.applescript ${S}/a.docx "$T/a.pdf"`)).toBe(`${pad}/a.pdf`)
 })
 

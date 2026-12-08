@@ -124,7 +124,7 @@ const REDIRECT = /^\d*(>>?|<)/
 // What Word itself opens or saves in one segment: `open -a "Microsoft Word" <files>`,
 // `osascript .../word_pdf.applescript <in> <out>`, or an inline `osascript -e '...Microsoft Word...'` script.
 function wordArguments(w: string[]): string[] {
-  const at = w.findIndex(x => x === 'open' || x.split('/').pop() === 'osascript')
+  const at = w.findIndex(x => ['open', 'osascript'].includes(x.split('/').pop() ?? ''))
   if (at < 0) return []
   const args: string[] = []
   for (let i = at + 1; i < w.length; i++) {
@@ -132,9 +132,12 @@ function wordArguments(w: string[]): string[] {
     if (!REDIRECT.test(x)) args.push(x)
     else if (x.replace(REDIRECT, '') === '') i++ // `> file`: skip the target too
   }
-  if (w[at] === 'open') {
+  if (w[at]?.endsWith('open')) {
     const app = args.indexOf('-a')
-    if (app < 0 || args[app + 1] !== 'Microsoft Word') return []
+    const bundle = args.indexOf('-b')
+    const word = (app >= 0 && /^(\/Applications\/)?Microsoft Word(\.app)?\/?$/.test(args[app + 1] ?? '')) ||
+      (bundle >= 0 && args[bundle + 1] === 'com.microsoft.Word')
+    if (!word) return []
     const files: string[] = []
     for (let i = 0; i < args.length && args[i] !== '--args'; i++) {
       if (OPEN_VALUE_FLAGS.has(args[i] ?? '')) i++
