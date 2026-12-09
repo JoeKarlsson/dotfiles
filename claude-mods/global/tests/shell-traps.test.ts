@@ -1,6 +1,19 @@
 import { expect, test } from 'claude-code/testing'
 
-import { bracketedTextElsewhere, selfMatchingPgrep, unboundedRemoteWait, urandomUnderPipefail } from '../hooks/shell-traps'
+import { bracketedTextElsewhere, findFromRoot, selfMatchingPgrep, unboundedRemoteWait, urandomUnderPipefail } from '../hooks/shell-traps'
+
+test('find from the filesystem root is caught', async () => {
+  expect(findFromRoot("cd /x && find / -path '*node_modules/claude-code*' -name '*.d.ts' 2>/dev/null | head")).toBe(true)
+  expect(findFromRoot('sudo find -L / -name foo')).toBe(true)
+  expect(findFromRoot('/usr/bin/find /* -maxdepth 1')).toBe(true)
+})
+
+test('find under a folder, mdfind and a / in the expression pass', async () => {
+  expect(findFromRoot('find ~/.claude -name "*.jsonl"')).toBe(false)
+  expect(findFromRoot('find . -path / -prune')).toBe(false)
+  expect(findFromRoot('mdfind -name foo')).toBe(false)
+  expect(findFromRoot('grep -rn find / x')).toBe(false)
+})
 
 test('a wait loop over ssh with no timeout is caught', async () => {
   expect(unboundedRemoteWait(

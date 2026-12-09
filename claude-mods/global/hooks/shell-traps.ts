@@ -1,5 +1,7 @@
 import type { On } from 'claude-code'
 
+import { segments, words } from './shell'
+
 // Two shell traps that each cost a round on 2026-12-05.
 //
 // pgrep -f / pkill -f match the full command line of every process, including the
@@ -58,8 +60,39 @@ export function urandomUnderPipefail(content: string): boolean {
   return content.split('\n').some(line => !line.trimStart().startsWith('#') && URANDOM_HEAD.test(line))
 }
 
+// `find /` walks every mounted disk, and Defender scans each file it opens. On
+// 2026-12-09 a subagent's `find / -path '*node_modules/claude-code*' | head` hit the
+// Bash timeout; the shell died but the find did not, and it ran orphaned at ~300% CPU
+// (plus ~220% Defender) until Joe killed it, slowing every page load on the Mac.
+const FINDERS = new Set(['find', 'gfind', 'bfs'])
+const PREFIXES = new Set(['sudo', 'command', 'exec', 'time', 'nice', 'nohup'])
+
+export function findFromRoot(command: string): boolean {
+  return segments(command).some(seg => {
+    const w = words(seg)
+    const at = w.findIndex(x => !PREFIXES.has(x) && !/^\w+=/.test(x))
+    if (at === -1 || !FINDERS.has(w[at]!.split('/').pop() ?? '')) return false
+    // Start paths sit between the option flags (-L, -H...) and the first expression word.
+    const starts: string[] = []
+    for (const x of w.slice(at + 1)) {
+      if (!starts.length && /^-[HLPEXdsx]+$/.test(x)) continue
+      if (/^[-(!]/.test(x)) break
+      starts.push(x)
+    }
+    return starts.some(x => x === '/' || x === '/*')
+  })
+}
+
 export function registerShellTraps(on: On) {
   on('tool.call', { tool: 'Bash' }, async (_$, e, next) => {
+    if (findFromRoot(e.command)) {
+      return {
+        deny:
+          "`find /` walks every disk and Defender scans each file it opens; if the Bash timeout kills the shell, " +
+          "the find keeps running orphaned (one ran at 300% CPU on 2026-12-09). Search a specific folder " +
+          "(~/.claude, /opt/homebrew/lib/node_modules, the repo), or use `mdfind -name <name>` for a whole-disk lookup.",
+      }
+    }
     const bracketed = bracketedTextElsewhere(e.command)
     if (bracketed !== undefined) {
       return {
