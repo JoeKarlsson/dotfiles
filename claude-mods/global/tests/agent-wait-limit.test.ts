@@ -38,6 +38,7 @@ test("a subagent's waits stop at 10 minutes in all; the main loop and non-sleepi
   expect((await call({ tool: 'Bash', command: 'wc -l wait-age-out.sh', agentId: 'a1' })).deny).toBe(undefined)
   expect((await call({ tool: 'Bash', command: 'bash -x wait-age-out.sh', agentId: 'a1' })).deny).toContain('used your 10 minutes')
   expect((await call({ tool: 'Bash', command: 'FOO=1 /w/wait-age-out.sh', agentId: 'a1' })).deny).toContain('used your 10 minutes')
+  expect((await call({ tool: 'Bash', command: 'timeout 600 bash wait-age-out.sh', agentId: 'a1' })).deny).toContain('used your 10 minutes')
 
   // Another agent has its own 10 minutes; the main loop has none.
   expect((await call({ tool: 'Monitor', command: 'x', agentId: 'a2', timeout_ms: 60_000 })).result?.timeout_ms).toBe(60_000)

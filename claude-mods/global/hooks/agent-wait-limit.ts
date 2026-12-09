@@ -28,9 +28,16 @@ const SCRIPT = /\.(sh|bash|zsh|py)$/
 const LEADS = new Set(['do', 'then', 'else', 'while', 'until', 'if', '!', '{', '(', 'time', 'nice', 'exec'])
 const INTERPRETERS = new Set(['bash', 'sh', 'zsh', 'python', 'python3', 'source', '.'])
 
+// Commands that run the rest of the line: `timeout 60 bash wait.sh` still runs wait.sh.
+const WRAPPERS = new Set(['timeout', 'nohup', 'env', 'sudo', 'caffeinate'])
+
 /** The script a segment runs: its command word, or an interpreter's first non-flag argument. */
 function scriptRun(seg: string[]): string | undefined {
-  const i = seg.findIndex(x => !LEADS.has(x) && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(x))
+  let i = seg.findIndex(x => !LEADS.has(x) && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(x))
+  while (i >= 0 && WRAPPERS.has(seg[i] ?? '')) {
+    i++
+    while (i < seg.length && /^(-|[0-9.]+[smhd]?$|[A-Za-z_][A-Za-z0-9_]*=)/.test(seg[i] ?? '')) i++
+  }
   const cmd = seg[i]
   if (cmd === undefined) return undefined
   if (SCRIPT.test(cmd)) return cmd
