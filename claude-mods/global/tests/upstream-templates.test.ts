@@ -18,6 +18,22 @@ test('reading a repo’s .github templates is recorded for that repo', async () 
   expect(templateReads('gh api repos/a/b/contents/README.md')).toEqual([])
 })
 
+test('a create waits for a template read, and a 404 on .github counts as read', async ($, on) => {
+  on('session.cwd', async () => ({ value: '/tmp' }) as never)
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: 'HTTP 404', isError: true }) as never)
+  const run = async (command: string) => (await $.tool.call({ tool: 'Bash', command } as never)) as { deny?: string }
+  expect((await run('gh issue create -R someone/norepo-tpl --title x --body y')).deny).toContain('Template first')
+  await run('gh api repos/someone/norepo-tpl/contents/.github')
+  expect((await run('gh issue create -R someone/norepo-tpl --title x --body y')).deny).toBe(undefined)
+})
+
+test('a cd before an unnamed create needs -R', async ($, on) => {
+  on('session.cwd', async () => ({ value: '/tmp' }) as never)
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: 'ran' }) as never)
+  const r = (await $.tool.call({ tool: 'Bash', command: 'cd ~/dev/fork && gh pr create --fill' } as never)) as { deny?: string }
+  expect(r.deny).toContain('Name the target')
+})
+
 test('only JoeKarlsson repos skip the check', async () => {
   expect(isOwnRepo('joekarlsson/dotfiles')).toBe(true)
   expect(isOwnRepo('typnull/tubifarry')).toBe(false)

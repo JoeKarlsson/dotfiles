@@ -46,7 +46,7 @@ export const readTemplatesFirst = (c: Creation & { repo: string }) =>
   "and use the form's title prefix and labels. If the repo has no template, reading .github/ still counts."
 
 export const NAME_THE_REPO =
-  "Name the target (global mod): this `gh issue|pr create` runs in a checkout with a remote that isn't JoeKarlsson's, so gh may open it upstream. " +
+  "Name the target (global mod): this `gh issue|pr create` may run in a checkout with a remote that isn't JoeKarlsson's (or after a `cd`), so gh may open it upstream. " +
   'Rerun with `-R owner/repo` so the template check can see where it goes.'
 
 const templatesRead = new Set<string>()
@@ -55,6 +55,8 @@ export function registerUpstreamTemplates(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const c = creation(e.command)
     if (c && !c.repo) {
+      // a `cd` in the command moves gh to a checkout whose remotes the session cwd doesn't show
+      if (/(?:^|[;&|(\n]\s*)cd\s/.test(e.command)) return { deny: NAME_THE_REPO }
       const remotes = await $.process.run(['git', '-C', await $.session.cwd(), 'remote', '-v'])
       const owners = [...remotes.stdout.matchAll(/github\.com[:/]([\w.-]+)\//g)].map(m => m[1]!.toLowerCase())
       if (owners.some(o => o !== OWN_OWNER)) return { deny: NAME_THE_REPO }
@@ -62,7 +64,8 @@ export function registerUpstreamTemplates(on: On) {
       return { deny: readTemplatesFirst({ ...c, repo: c.repo }) }
     }
     const ran = await next(e)
-    if (!ran.isError) for (const repo of templateReads(e.command)) templatesRead.add(repo)
+    // a 404 on .github is an answer too: the repo has no template
+    for (const repo of templateReads(e.command)) templatesRead.add(repo)
     return ran
   })
 }
