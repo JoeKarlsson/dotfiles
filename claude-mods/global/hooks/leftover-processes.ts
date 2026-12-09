@@ -32,7 +32,8 @@ export const PROBE =
 // an app's Crashpad crash handler (Chrome and Electron apps' chrome_crashpad_handler, Stream Deck's
 // crashpad_handler), which the app detaches to launchd by design and which quits with it. Killing Joe's
 // Chrome's handler only made Chrome start another, flagged again on every turn (2026-12-04, four rounds).
-export const MEANT_TO_STAY = /\bop daemon\b|continuous-learning-v2\/agents\/observer-loop\.sh|\/(chrome_)?crashpad_handler( |$)/
+// Firefox's equivalent is its crashhelper, flagged after a session restarted Joe's Firefox (2026-12-09).
+export const MEANT_TO_STAY = /\bop daemon\b|continuous-learning-v2\/agents\/observer-loop\.sh|\/(chrome_)?crashpad_handler( |$)|\/Firefox\.app\/Contents\/MacOS\/crashhelper /
 
 export type Proc = { pid: number; ppid: number; pgid: number; age: number; start: number; command: string; cwd?: string }
 

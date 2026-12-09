@@ -11,6 +11,7 @@ const probeOutput = `probe 91090 35279
 35295     1 35294       00:01 Fri Dec  4 16:29:32 2026     /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/chrome_crashpad_handler --monitor-self-annotation=ptype=crashpad-handler --database=/Users/joekarlsson/Library/Application Support/Google/Chrome/Crashpad
 35297     1 35296       00:01 Fri Dec  4 16:29:32 2026     /Applications/Elgato Stream Deck.app/Contents/Helpers/crashpad_handler --monitor-self-annotation=ptype=crashpad-handler
 35299     1 35298       00:01 Fri Dec  4 16:29:32 2026     /Users/joekarlsson/bin/crashpad_handler_wrapper.sh
+35301     1 35300       00:01 Fri Dec  4 16:29:32 2026     /Applications/Firefox.app/Contents/MacOS/crashhelper 42826 gecko-crash-server-pipe.42826 /private/var/folders/3h/T/TemporaryItems
 42826     1 42826    06:04:46 Fri Dec  4 10:24:47 2026     /Applications/Firefox.app/Contents/MacOS/firefox
 91901 91090 91901    01:00:28 Fri Dec  4 15:29:05 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'until gh run list ...'
 29881 91090 29881       01:21 Fri Dec  4 16:28:12 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-1.sh && eval 'npm run build'
