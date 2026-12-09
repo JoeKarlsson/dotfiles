@@ -19,10 +19,24 @@ const backgroundRefusal =
   'Wait with Monitor (an until-condition) or a foreground loop, which count against the 10 minutes, or hand back ' +
   'with the check to run later.'
 
-const SLEEP_IN_SCRIPT = /(^|[\s;&|(])sleep\s|\bsleep\(/m
+// A sub-second sleep in a script is a lock retry, not a wait: claim-paths.sh's `sleep 0.1`
+// made every run of it (and `wc -l` of any sleeping script) count as waiting, so an agent past
+// its 10 minutes couldn't release its claims or read a file (2026-12-09).
+const SLEEP_IN_SCRIPT = /(^|[\s;&|(])sleep\s+(?!0*\.\d)|\bsleep\((?!0*\.\d)/m
 const SCRIPT = /\.(sh|bash|zsh|py)$/
 
 const LEADS = new Set(['do', 'then', 'else', 'while', 'until', 'if', '!', '{', '(', 'time', 'nice', 'exec'])
+const INTERPRETERS = new Set(['bash', 'sh', 'zsh', 'python', 'python3', 'source', '.'])
+
+/** The script a segment runs: its command word, or an interpreter's first non-flag argument. */
+function scriptRun(seg: string[]): string | undefined {
+  const i = seg.findIndex(x => !LEADS.has(x) && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(x))
+  const cmd = seg[i]
+  if (cmd === undefined) return undefined
+  if (SCRIPT.test(cmd)) return cmd
+  if (!INTERPRETERS.has(cmd.split('/').pop() ?? '')) return undefined
+  return seg.slice(i + 1).find(x => !x.startsWith('-') && SCRIPT.test(x))
+}
 
 /** True when a command sleeps: `sleep` run as a command or `*.sleep(` in it, or either in a script file it runs. */
 export async function sleeps($: EngineInterface, command: string): Promise<boolean> {
@@ -31,7 +45,7 @@ export async function sleeps($: EngineInterface, command: string): Promise<boole
   const all = segs.flat()
   if (all.some(w => /\bsleep\(/.test(w))) return true
   const cwd = await $.session.cwd()
-  for (const w of all.filter(x => SCRIPT.test(x))) {
+  for (const w of segs.map(scriptRun).filter((x): x is string => !!x)) {
     const file = w.startsWith('/') ? w : `${cwd}/${w}`
     if ((await $.fs.exists(file)) && SLEEP_IN_SCRIPT.test(await $.fs.read(file))) return true
   }

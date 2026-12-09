@@ -6,7 +6,10 @@ type Ran = { deny?: string; result?: { timeout?: number; timeout_ms?: number } }
 
 test("a subagent's waits stop at 10 minutes in all; the main loop and non-sleeping calls are untouched", async ($, on) => {
   let now = 0
-  const files: Record<string, string> = { '/w/wait-age-out.sh': '#!/bin/bash\nuntil done_yet; do\n  sleep 60\ndone\n' }
+  const files: Record<string, string> = {
+    '/w/wait-age-out.sh': '#!/bin/bash\nuntil done_yet; do\n  sleep 60\ndone\n',
+    '/w/claim-paths.sh': '#!/bin/bash\nuntil mkdir "$lock"; do\n  sleep 0.1\ndone\n',
+  }
   on('clock.now', async () => ({ value: now }) as never)
   on('session.cwd', async () => ({ value: '/w' }) as never)
   on('fs.exists', async (_$, e) => ({ value: (e as { path: string }).path in files }) as never)
@@ -30,6 +33,11 @@ test("a subagent's waits stop at 10 minutes in all; the main loop and non-sleepi
   expect((await call({ tool: 'Monitor', command: 'tail -f log', agentId: 'a1', timeout_ms: 60_000 })).deny).toContain('used your 10 minutes')
   expect((await call({ tool: 'Bash', command: 'python3 -c "import time; time.sleep(9)"', agentId: 'a1' })).deny).toContain('used your 10 minutes')
   expect((await call({ tool: 'Bash', command: 'ls', agentId: 'a1' })).deny).toBe(undefined)
+  // Past the limit, a script that only retries a lock, or a sleeping script that's only read, isn't a wait.
+  expect((await call({ tool: 'Bash', command: '/w/claim-paths.sh release x', agentId: 'a1' })).deny).toBe(undefined)
+  expect((await call({ tool: 'Bash', command: 'wc -l wait-age-out.sh', agentId: 'a1' })).deny).toBe(undefined)
+  expect((await call({ tool: 'Bash', command: 'bash -x wait-age-out.sh', agentId: 'a1' })).deny).toContain('used your 10 minutes')
+  expect((await call({ tool: 'Bash', command: 'FOO=1 /w/wait-age-out.sh', agentId: 'a1' })).deny).toContain('used your 10 minutes')
 
   // Another agent has its own 10 minutes; the main loop has none.
   expect((await call({ tool: 'Monitor', command: 'x', agentId: 'a2', timeout_ms: 60_000 })).result?.timeout_ms).toBe(60_000)
