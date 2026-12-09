@@ -61,6 +61,12 @@ if [[ $OSTYPE == darwin* ]]; then export EDITOR="code --wait"; else export EDITO
 # ========================================
 export PATH="$HOME/.local/bin:$PATH"
 
+# Homebrew's openjdk@21 is keg-only; CData's cdatacli and other Java tools need it on PATH.
+if [[ -d /opt/homebrew/opt/openjdk@21 ]]; then
+  export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
 # ========================================
 # Navigation
 # ========================================
