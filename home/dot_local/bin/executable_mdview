@@ -1,0 +1,28 @@
+#!/bin/bash
+# mdview: open the Markdown version of a web page in Chrome.
+#   mdview https://www.cdata.com/blog/some-post
+# Sites behind Cloudflare's Markdown for Agents (cdata.com) serve Markdown at the
+# same URL when the request sends Accept: text/markdown. Browsers always ask for
+# HTML, so there is no /markdown URL to visit; this fetches it and opens the file.
+set -euo pipefail
+
+[ $# -eq 1 ] || { echo "usage: mdview <url>" >&2; exit 2; }
+url="$1"
+case "$url" in
+  http://*|https://*) ;;
+  *) url="https://$url" ;;
+esac
+
+out_dir="${TMPDIR:-/tmp}/mdview"
+mkdir -p "$out_dir"
+slug=$(basename "${url%/}")
+out_file="$out_dir/${slug:-page}.md"
+
+content_type=$(curl -sSL --fail -H 'Accept: text/markdown' -o "$out_file" -w '%{content_type}' "$url")
+case "$content_type" in
+  text/markdown*) ;;
+  *) echo "mdview: $url sent $content_type, not Markdown; this site doesn't serve a Markdown version" >&2; exit 1 ;;
+esac
+
+open -a "Google Chrome" "$out_file"
+echo "$out_file"
