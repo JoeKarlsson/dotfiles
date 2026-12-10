@@ -37,13 +37,16 @@ export const PROBE =
 export const scratchProbe = (pids: number[]) =>
   `ps -o pid=,ppid=,pgid=,etime=,lstart=,command= -p ${pids.join(',')} || :; lsof -b -w -Fpn -p ${pids.join(',')} || :`
 
-/** Pids with an open file under /private/tmp/claude-<uid>/, from `lsof -Fpn` output */
-export function scratchHolders(lsofText: string): Set<number> {
+/**
+ * Pids with an open file in a scratchpad or this session's folder under /private/tmp/claude-<uid>/, from
+ * `lsof -Fpn` output. Other sessions keep their task output there too, under their own id: not ours.
+ */
+export function scratchHolders(lsofText: string, sessionId: string): Set<number> {
   const holders = new Set<number>()
   let pid = 0
   for (const line of lsofText.split('\n')) {
     if (/^p\d+$/.test(line)) pid = +line.slice(1)
-    else if (/^n\/private\/tmp\/claude-\d+\//.test(line) && pid) holders.add(pid)
+    else if (pid && /^n\/private\/tmp\/claude-\d+\//.test(line) && (/^n\/private\/tmp\/claude-\d+\/s\//.test(line) || line.includes(`/${sessionId}/`))) holders.add(pid)
   }
   return holders
 }
@@ -169,7 +172,7 @@ export async function takeLeftoverNote($: EngineInterface): Promise<string | und
     const scratch = await $.tool.call({ tool: 'Bash', command: scratchProbe(candidates), description: 'Check new processes for files in Claude\'s temp folder' } as never)
       .catch(toastFailure($, 'The leftover-process scratch check'))
     const scratchText = (scratch as { text?: string } | undefined)?.text ?? ''
-    const holders = scratchHolders(scratchText)
+    const holders = scratchHolders(scratchText, await $.session.id())
     found.push(...parseRows(scratchText).filter(p => holders.has(p.pid) && p.ppid === 1 && p.pgid === p.pid && !MEANT_TO_STAY.test(p.command)))
   }
   const fresh = found.filter(p => !noted.has(`${p.pid}@${p.start}`))

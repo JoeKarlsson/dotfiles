@@ -95,8 +95,17 @@ n/
 f9
 n/Users/joekarlsson/Library/Preferences/com.cocoatech.PathFinder.plist
 `
-  expect([...scratchHolders(scratchText)]).toEqual([88855])
+  expect([...scratchHolders(scratchText, '1306dd2b')]).toEqual([88855])
   expect(parseRows(scratchText).map(p => p.pid)).toEqual([88855, 88900])
+})
+
+test('leftover processes: a file in this session\'s own temp folder counts; one in another session\'s task output does not', async () => {
+  const lsofText = `p70001
+n/private/tmp/claude-502/-Users-joekarlsson-claude-skills/1306dd2b/tasks/b1.output
+p70002
+n/private/tmp/claude-502/-Users-joekarlsson-claude-skills/ca26fd6e/tasks/b2.output
+`
+  expect([...scratchHolders(lsofText, '1306dd2b')]).toEqual([70001])
 })
 
 test('leftover processes: the probe lists self-led orphans with their start time', async () => {
