@@ -45,6 +45,7 @@ import { registerShellTraps } from './shell-traps'
 import { registerSecretBackup } from './secret-backup'
 import { registerPushThenRemove } from './push-then-remove'
 import { registerUpstreamTemplates } from './upstream-templates'
+import { registerPrScreenshots } from './pr-screenshots'
 
 // Guards fail open on purpose: a hook that throws is skipped, so a bug here lets
 // a call through instead of blocking every call.
@@ -66,6 +67,7 @@ export const register: Register = on => {
   registerSecretBackup(on)
   registerPushThenRemove(on)
   registerUpstreamTemplates(on)
+  registerPrScreenshots(on)
   registerPytestWorkers(on)
   registerKeystrokeGuard(on)
   registerWordGuard(on)
