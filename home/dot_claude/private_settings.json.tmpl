@@ -1,5 +1,7 @@
 {
   "env": {
+    "ASTRO_DEV_BACKGROUND": "0",
+    "ASTRO_PREVIEW_BACKGROUND": "0",
 {{- if eq .machine "claude-dev" }}
     "CLAUDE_CODE_PLUGIN_DIRS": "{{ .chezmoi.workingTree }}/claude-mods/global:/root/claude-skills-joekarlsson/.claude/mods/homelab"
 {{- else if eq .machine "work" }}

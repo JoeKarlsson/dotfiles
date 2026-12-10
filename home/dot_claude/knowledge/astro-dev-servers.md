@@ -4,6 +4,9 @@ Astro 7 detects an AI agent (the `am-i-vibing` package) and then starts `astro d
 
 **Scope:** any Claude session that starts an Astro dev or preview server on Joe's Mac (joekarlsson.com, followspot-site, babel-strip-site, screencast-director-site, bechdel-test, rose-hobart, pearl-site). Not `astro build`, which exits on its own.
 
+Since 2026-12-10 `~/.claude/settings.json` sets `ASTRO_DEV_BACKGROUND=0` and `ASTRO_PREVIEW_BACKGROUND=0`, so in Claude Code both stay in the foreground by default: start them with the Bash tool's `run_in_background` and stop that job when done. The detached mode below still applies in other agents and shells without those variables.
+
+
 Pick one way to run it. Done when, before your final message, `npx astro dev status` and `npx astro preview status` in every root you started one in print "No dev server is running." / "No preview server is running.", or the background job you started has been stopped.
 
 - **Detached (Astro's default for agents):** start with `npx astro dev` or `npx astro preview` from the project root, use the printed URL, and stop it when the task is done with `npx astro dev stop` or `npx astro preview stop`, run from the same root. `status` and `logs` subcommands work the same way. Stop tracks only the server in that root's `.astro/dev.json` or `.astro/preview.json` lock file, so each worktree needs its own stop.
