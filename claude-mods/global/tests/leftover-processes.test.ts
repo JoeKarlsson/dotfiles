@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { etimeSeconds, leftoverNote, leftovers, parseProbe, PROBE } from '../hooks/leftover-processes'
+import { etimeSeconds, leftoverNote, leftovers, parseProbe, parseRows, PROBE, scratchHolders, scratchProbe, selfLedInWindows } from '../hooks/leftover-processes'
 
 // Real rows from `ps -axo pid=,ppid=,pgid=,etime=,lstart=,command=` on Joe's Mac, 2026-12-04; this Claude is 91090
 const probeOutput = `probe 91090 35279
@@ -68,6 +68,39 @@ n/Users/joekarlsson/claude-skills/.claude/worktrees/spark/sub
   const callRan: [number, number][] = [[Date.parse('Fri Dec  4 16:29:31 2026'), Date.parse('Fri Dec  4 16:29:33 2026')]]
   // 40222 sits in this session's (deeper) directory, so it's still this session's
   expect(leftovers(parseProbe(rows)!, callRan).map(p => p.pid)).toEqual([40222])
+})
+
+test('leftover processes: a self-led orphan that started during a shell call is checked for files in Claude\'s temp root; only one holding one is flagged', async () => {
+  // 2026-12-10: a headless Firefox test re-launched itself on a profile copy in the scratchpad and ran for 39 min
+  const probeText = `probe 91090 35279
+s 88855 Thu Dec 10 11:11:46 2026
+s 88900 Thu Dec 10 11:11:47 2026
+s 52429 Thu Dec 10 10:55:00 2026
+`
+  const callRan: [number, number][] = [[Date.parse('Thu Dec 10 11:11:40 2026'), Date.parse('Thu Dec 10 11:12:00 2026')]]
+  // Joe's own Firefox (52429) started outside every call, so lsof never looks at it
+  expect(selfLedInWindows(probeText, callRan)).toEqual([88855, 88900])
+  expect(scratchProbe([88855, 88900])).toContain('lsof -b -w -Fpn -p 88855,88900')
+  // 88900 is an app Joe opened during the call: no file under the temp root
+  const scratchText = `88855     1 88855    39:18 Thu Dec 10 11:11:46 2026     /Applications/Firefox.app/Contents/MacOS/firefox
+88900     1 88900    39:17 Thu Dec 10 11:11:47 2026     /Applications/Path Finder.app/Contents/MacOS/Path Finder
+p88855
+fcwd
+n/
+f12
+n/private/tmp/claude-502/s/135331928331/scratchpad/ffcopy/.parentlock
+p88900
+fcwd
+n/
+f9
+n/Users/joekarlsson/Library/Preferences/com.cocoatech.PathFinder.plist
+`
+  expect([...scratchHolders(scratchText)]).toEqual([88855])
+  expect(parseRows(scratchText).map(p => p.pid)).toEqual([88855, 88900])
+})
+
+test('leftover processes: the probe lists self-led orphans with their start time', async () => {
+  expect(PROBE).toContain('$2 == 1 && $1 == $3 {print "s"')
 })
 
 test('leftover processes: the probe also lists every Claude shell, so a detached process\'s live group leader can be traced to its session', async () => {

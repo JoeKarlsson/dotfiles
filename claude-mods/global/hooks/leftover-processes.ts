@@ -22,10 +22,31 @@ export const STUCK_SHELL_SECONDS = 30 * 60
 // (another session's git push hook, 2026-12-05). pgrep -a: macOS leaves out the probe's ancestors, this
 // Claude among them. lsof -b: the NAS SMB mount hangs whatever stats it. || :: lsof exits 1 when a
 // listed process exited after ps, yet prints the rest; a failed probe would skip the whole check.
+// Last, the pid and start of each orphan that leads its own group ("s" rows): apps, but also a process
+// that re-launched itself, as Firefox does on a moved profile (see scratchHolders).
 export const PROBE =
   'echo "probe $PPID $$"; rows=$(ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1) || /shell-snapshots/\'); ' +
   'echo "$rows"; claudes=$(pgrep -a -x claude | paste -sd, -); echo "claudes $claudes"; ' +
+  'ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,lstart= | awk \'$2 == 1 && $1 == $3 {print "s", $1, $4, $5, $6, $7, $8}\'; ' +
   'lsof -b -w -a -d cwd -Fpn -p "$({ echo "$claudes" | tr , \'\\n\'; echo "$rows" | awk \'$2 == 1 {print $1}\'; } | paste -sd, -)" || :'
+
+// 2026-12-10: a headless Firefox test on a profile copy in the scratchpad re-launched itself into its own
+// group, outside both `timeout` and the group rule above, and ran at 90% CPU for 39 minutes. An app Joe
+// opens never holds a file in Claude's temp root, so a self-led orphan that started during a shell call
+// and does is this session's. lsof runs only on those few: on all ~430 self-led processes it takes 21 s.
+export const scratchProbe = (pids: number[]) =>
+  `ps -o pid=,ppid=,pgid=,etime=,lstart=,command= -p ${pids.join(',')} || :; lsof -b -w -Fpn -p ${pids.join(',')} || :`
+
+/** Pids with an open file under /private/tmp/claude-<uid>/, from `lsof -Fpn` output */
+export function scratchHolders(lsofText: string): Set<number> {
+  const holders = new Set<number>()
+  let pid = 0
+  for (const line of lsofText.split('\n')) {
+    if (/^p\d+$/.test(line)) pid = +line.slice(1)
+    else if (/^n\/private\/tmp\/claude-\d+\//.test(line) && pid) holders.add(pid)
+  }
+  return holders
+}
 
 // Helpers meant to outlive a shell call, each with its own exit: 1Password's `op daemon`, the
 // continuous-learning observer, which quits once no session has been active for its idle timeout, and
@@ -43,17 +64,29 @@ export function etimeSeconds(etime: string): number {
   return Number(days) * 86400 + clock!.split(':').reduce((sum, part) => sum * 60 + Number(part), 0)
 }
 
-export function parseProbe(text: string): { claude: number; probe: number; procs: Proc[]; claudeCwds: Map<number, string> } | null {
-  const head = /^probe (\d+) (\d+)$/m.exec(text)
-  if (!head) return null
+/** ps rows: pid ppid pgid etime, then lstart's five words ("Fri Dec  4 16:27:41 2026"), then the command */
+export function parseRows(text: string): Proc[] {
   const procs: Proc[] = []
-  // pid ppid pgid etime, then lstart's five words ("Fri Dec  4 16:27:41 2026"), then the command
   const row = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\S+\s+\S+\s+\d+\s+[\d:]+\s+\d{4})\s+(.*)$/
   for (const line of text.split('\n')) {
     const m = row.exec(line)
     if (!m) continue
     procs.push({ pid: +m[1]!, ppid: +m[2]!, pgid: +m[3]!, age: etimeSeconds(m[4]!), start: Date.parse(m[5]!), command: m[6]! })
   }
+  return procs
+}
+
+const inWindows = (start: number, windows: [number, number][]) => windows.some(([from, to]) => start >= from - 1000 && start <= to + 1000)
+
+/** Self-led orphans (the probe's "s" rows) that started while one of this session's shell calls ran */
+export function selfLedInWindows(text: string, windows: [number, number][]): number[] {
+  return [...text.matchAll(/^s (\d+) (\S+ \S+ +\d+ [\d:]+ \d{4})$/gm)].filter(m => inWindows(Date.parse(m[2]!), windows)).map(m => +m[1]!)
+}
+
+export function parseProbe(text: string): { claude: number; probe: number; procs: Proc[]; claudeCwds: Map<number, string> } | null {
+  const head = /^probe (\d+) (\d+)$/m.exec(text)
+  if (!head) return null
+  const procs = parseRows(text)
   // lsof -Fpn: a "p<pid>" line, then "n<path>" for its cwd
   const cwds = new Map<number, string>()
   let pid = 0
@@ -95,7 +128,7 @@ export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, win
     const holder = p.cwd === undefined ? undefined : sessionHolding(p.cwd, probe.claudeCwds)
     return holder !== undefined && holder !== probe.claude
   }
-  const detached = (p: Proc) => p.ppid === 1 && p.pgid !== p.pid && !otherSession(p) && windows.some(([from, to]) => p.start >= from - 1000 && p.start <= to + 1000)
+  const detached = (p: Proc) => p.ppid === 1 && p.pgid !== p.pid && !otherSession(p) && inWindows(p.start, windows)
   return probe.procs.filter(p => mine(p) && (stuckShell(p) || detached(p)))
 }
 
@@ -130,7 +163,16 @@ export async function takeLeftoverNote($: EngineInterface): Promise<string | und
     $.ui.toast(`The leftover-process check failed: no "probe" line in the ps output (${text.slice(0, 80)})`)
     return undefined
   }
-  const fresh = leftovers(probe, windows).filter(p => !noted.has(`${p.pid}@${p.start}`))
+  const found = leftovers(probe, windows)
+  const candidates = selfLedInWindows(text, windows)
+  if (candidates.length) {
+    const scratch = await $.tool.call({ tool: 'Bash', command: scratchProbe(candidates), description: 'Check new processes for files in Claude\'s temp folder' } as never)
+      .catch(toastFailure($, 'The leftover-process scratch check'))
+    const scratchText = (scratch as { text?: string } | undefined)?.text ?? ''
+    const holders = scratchHolders(scratchText)
+    found.push(...parseRows(scratchText).filter(p => holders.has(p.pid) && p.ppid === 1 && p.pgid === p.pid && !MEANT_TO_STAY.test(p.command)))
+  }
+  const fresh = found.filter(p => !noted.has(`${p.pid}@${p.start}`))
   for (const p of fresh) noted.add(`${p.pid}@${p.start}`)
   return fresh.length ? leftoverNote(fresh, probe.procs) : undefined
 }
