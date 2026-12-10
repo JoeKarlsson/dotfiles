@@ -100,6 +100,15 @@ claude() {
   git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null) || { command claude "$@"; return; }
   common_dir=$(git rev-parse --path-format=absolute --git-common-dir)
   if [[ "$git_dir" == "$common_dir" && "$(git rev-parse --is-bare-repository)" == false ]]; then
+    # -w refuses an untrusted repo, and the trust dialog never shows with -w, so the
+    # first session in a new repo starts in place to accept trust.
+    local top config
+    top=$(git rev-parse --show-toplevel)
+    config=${CLAUDE_CONFIG_DIR:+$CLAUDE_CONFIG_DIR/.claude.json}
+    if ! jq -e --arg p "$top" '.projects[$p].hasTrustDialogAccepted == true' "${config:-$HOME/.claude.json}" >/dev/null 2>&1; then
+      print -u2 "claude: $top isn't trusted yet; starting without a worktree so you can accept trust."
+      command claude "$@"; return
+    fi
     command claude -w "$@"
   else
     command claude "$@"
