@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { DEBUG, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
+import { DEBUG, DELUSIONAL, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
 import { worktreeScriptNote } from '../hooks/worktree-refusal'
 
 test('the worktree script note goes out again when the conversation was compacted, seen from the prompt hook alone', async () => {
@@ -83,6 +83,11 @@ test('handoff: closing or resuming a session loads the handoff skill', async () 
 test('grill: asking to stress-test a plan loads the grill-me skill', async () => {
   for (const t of ['grill me on the NAS migration plan', 'can you poke holes in this', 'stress test this plan before I start', 'run a pre-mortem on the site rebuild', 'what could go wrong with this plan?']) expect(GRILL.test(t)).toBe(true)
   for (const t of ['grill the burgers at 6', 'run the stress test on the UPS', 'what went wrong with the backup?']) expect(GRILL.test(t)).toBe(false)
+})
+
+test('delusional: asking to think huge loads the be-delusional skill', async () => {
+  for (const t of ['be delusional about the newsletter', 'think huge here', 'think bigger about the talk', 'ok, think huge', '10x this', 'can you push this harder']) expect(DELUSIONAL.test(t)).toBe(true)
+  for (const t of ['he was being delusional', 'I think huge files slow it down', 'push it to main']) expect(DELUSIONAL.test(t)).toBe(false)
 })
 
 test('debug: a broken thing loads the diagnosing-bugs skill', async () => {

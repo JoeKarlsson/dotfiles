@@ -85,6 +85,13 @@ export const GRILL =
 export const grillNote =
   'Grill (global mod): load the grill-me skill (Skill tool, skill "grill-me") and follow it: interview one question at a time, then a pre-mortem for big or hard-to-undo plans.'
 
+// be-delusional (2026-12-10, adapted from DannyMac180/skills): a 10x-100x rewrite of a task.
+export const DELUSIONAL =
+  /\bbe delusional\b|\bthink (huge|bigger|10x|100x)( (here|about|on)\b|[.!?,]|$)|\b(10|100)x (this|it|that)\b|\bpush (this|it|that) harder\b/i
+
+export const delusionalNote =
+  'Delusional (global mod): load the be-delusional skill (Skill tool, skill "be-delusional") and follow it: the four questions, one rewritten prompt, then stop for his go.'
+
 // diagnosing-bugs (2026-12-04, adapted from mattpocock/skills): a failing command before any theory.
 // A bare "debug" or "doesn't work" misfired on Joe quoting a reply ("the debug trigger", "Tuesday doesn't work"), 2026-12-04.
 export const DEBUG =
@@ -156,6 +163,10 @@ export function registerSessionNotes(on: On) {
     if (!sent.has('grill') && GRILL.test(e.text)) {
       notes.push(grillNote)
       sent.add('grill')
+    }
+    if (!sent.has('delusional') && DELUSIONAL.test(e.text)) {
+      notes.push(delusionalNote)
+      sent.add('delusional')
     }
     if (!sent.has('debug') && DEBUG.test(e.text)) {
       notes.push(debugNote)
