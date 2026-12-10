@@ -146,7 +146,10 @@ export const leftoverNote = (procs: Proc[], all: Proc[] = procs) =>
   'like that all day long"): this session left these running:\n' +
   procs.slice(0, 10).map(p => `- PID ${p.pid}, running ${Math.round(p.age / 60)} min (${groupOf(p, all)}): ${p.command.slice(0, 160)}`).join('\n') +
   '\nStop each one now (`kill <PID>`; TaskStop for a background task or a finished agent), then check they are gone. ' +
-  'Keep one only if Joe asked for it to keep running, and say which and why in your answer.'
+  'Keep one only if Joe asked for it to keep running, and say which and why in your answer. ' +
+  // Joe (2026-12-10): "you say, take a look at it, and 30 seconds later you shut down the preview server"
+  'A dev or preview server whose link you gave Joe to look at counts as asked: keep it running until Joe says he is done ' +
+  'with it, and tell him it is still up at that link.'
 
 const windows: [number, number][] = []
 const noted = new Set<string>()
