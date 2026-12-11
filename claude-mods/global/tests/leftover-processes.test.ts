@@ -120,7 +120,8 @@ test('leftover processes: the probe also lists every Claude shell, so a detached
 
 test('leftover processes: the note names each process and says to stop it', async () => {
   const note = leftoverNote(parseProbe(probeOutput)!.procs.filter(p => p.pid === 35282))
-  expect(note).toContain('server whose link you gave Joe to look at counts as asked')
+  expect(note).toContain('server whose link you gave Joe to look at counts as asked while he is still looking')
+  expect(note).toContain('Once he has approved what it shows and it is shipped, stop it.')
   expect(note).toContain('PID 35282')
   expect(note).toContain('kill <PID>')
 })

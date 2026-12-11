@@ -148,8 +148,9 @@ export const leftoverNote = (procs: Proc[], all: Proc[] = procs) =>
   '\nStop each one now (`kill <PID>`; TaskStop for a background task or a finished agent), then check they are gone. ' +
   'Keep one only if Joe asked for it to keep running, and say which and why in your answer. ' +
   // Joe (2026-12-10): "you say, take a look at it, and 30 seconds later you shut down the preview server"
-  'A dev or preview server whose link you gave Joe to look at counts as asked: keep it running until Joe says he is done ' +
-  'with it, and tell him it is still up at that link.'
+  // Joe (2026-12-11): "once I've approved it and you've shipped it, you can shut the server down"
+  'A dev or preview server whose link you gave Joe to look at counts as asked while he is still looking: keep it running ' +
+  'and tell him it is still up at that link. Once he has approved what it shows and it is shipped, stop it.'
 
 const windows: [number, number][] = []
 const noted = new Set<string>()
