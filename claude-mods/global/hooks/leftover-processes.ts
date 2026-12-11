@@ -25,7 +25,7 @@ export const STUCK_SHELL_SECONDS = 30 * 60
 // Last, the pid and start of each orphan that leads its own group ("s" rows): apps, but also a process
 // that re-launched itself, as Firefox does on a moved profile (see scratchHolders).
 export const PROBE =
-  'echo "probe $PPID $$"; rows=$(ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1) || /shell-snapshots/\'); ' +
+  'echo "probe $PPID $$"; ps -o command= -p $$ | grep -o \'shell-snapshots/[^ ]*\' | head -1 | sed \'s/^/snapshot /\'; rows=$(ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,etime=,lstart=,command= | awk -v c="$PPID" \'$2 == c || ($2 == 1 && $3 != $1) || /shell-snapshots/\'); ' +
   'echo "$rows"; claudes=$(pgrep -a -x claude | paste -sd, -); echo "claudes $claudes"; ' +
   'ps -x -U "$(id -u)" -o pid=,ppid=,pgid=,lstart= | awk \'$2 == 1 && $1 == $3 {print "s", $1, $4, $5, $6, $7, $8}\'; ' +
   'lsof -b -w -a -d cwd -Fpn -p "$({ echo "$claudes" | tr , \'\\n\'; echo "$rows" | awk \'$2 == 1 {print $1}\'; } | paste -sd, -)" || :'
@@ -86,7 +86,7 @@ export function selfLedInWindows(text: string, windows: [number, number][]): num
   return [...text.matchAll(/^s (\d+) (\S+ \S+ +\d+ [\d:]+ \d{4})$/gm)].filter(m => inWindows(Date.parse(m[2]!), windows)).map(m => +m[1]!)
 }
 
-export function parseProbe(text: string): { claude: number; probe: number; procs: Proc[]; claudeCwds: Map<number, string> } | null {
+export function parseProbe(text: string): { claude: number; probe: number; snapshot?: string; procs: Proc[]; claudeCwds: Map<number, string> } | null {
   const head = /^probe (\d+) (\d+)$/m.exec(text)
   if (!head) return null
   const procs = parseRows(text)
@@ -100,7 +100,8 @@ export function parseProbe(text: string): { claude: number; probe: number; procs
   for (const p of procs) p.cwd = cwds.get(p.pid)
   const claudes = (/^claudes ([\d,]*)$/m.exec(text)?.[1] ?? '').split(',').filter(Boolean).map(Number)
   const claudeCwds = new Map(claudes.flatMap(c => (cwds.has(c) ? [[c, cwds.get(c)!] as [number, string]] : [])))
-  return { claude: +head[1]!, probe: +head[2]!, procs, claudeCwds }
+  const snapshot = /^snapshot (shell-snapshots\/\S+)$/m.exec(text)?.[1]
+  return { claude: +head[1]!, probe: +head[2]!, snapshot, procs, claudeCwds }
 }
 
 /** The Claude whose working directory is the deepest one holding dir, or undefined */
@@ -120,18 +121,25 @@ function sessionHolding(dir: string, claudeCwds: Map<number, string>): number | 
  */
 export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, windows: [number, number][]): Proc[] {
   const mine = (p: Proc) => p.pid !== probe.probe && p.ppid !== probe.probe && !MEANT_TO_STAY.test(p.command)
-  const stuckShell = (p: Proc) => p.ppid === probe.claude && /shell-snapshots/.test(p.command) && p.age >= STUCK_SHELL_SECONDS
+  // Every shell this session starts, its agents' included, sources the session's own snapshot file. A shell
+  // outlives its parent when an agent is stopped, so the snapshot, not the parent, says whose it is
+  // (2026-12-11: 38 agent shells sat on ship.sh drill waits for over an hour, unflagged)
+  const ownShell = (p: Proc) => p.ppid === probe.claude || (probe.snapshot !== undefined && p.command.includes(probe.snapshot))
+  const stuckShell = (p: Proc) => /shell-snapshots/.test(p.command) && ownShell(p) && p.age >= STUCK_SHELL_SECONDS
   // lstart has whole seconds
   // A group leader that's still alive names the session; once it has exited, the session whose working
   // directory holds the process's names it; failing both, the start time is all that's left
   const leader = (p: Proc) => probe.procs.find(o => o.pid === p.pgid)
   const otherSession = (p: Proc) => {
     const l = leader(p)
-    if (l !== undefined) return l.ppid !== probe.claude
+    if (l !== undefined) return !ownShell(l)
     const holder = p.cwd === undefined ? undefined : sessionHolding(p.cwd, probe.claudeCwds)
     return holder !== undefined && holder !== probe.claude
   }
-  const detached = (p: Proc) => p.ppid === 1 && p.pgid !== p.pid && !otherSession(p) && inWindows(p.start, windows)
+  // A leader shell of this session whose own parent is gone (a stopped agent's) settles it: the call windows
+  // only cover the main thread's calls
+  const ownLeader = (p: Proc) => { const l = leader(p); return l !== undefined && l.ppid === 1 && ownShell(l) }
+  const detached = (p: Proc) => p.ppid === 1 && p.pgid !== p.pid && (ownLeader(p) || (!otherSession(p) && inWindows(p.start, windows)))
   return probe.procs.filter(p => mine(p) && (stuckShell(p) || detached(p)))
 }
 
@@ -179,7 +187,8 @@ export async function takeLeftoverNote($: EngineInterface): Promise<string | und
     const holders = scratchHolders(scratchText, await $.session.id())
     found.push(...parseRows(scratchText).filter(p => holders.has(p.pid) && p.ppid === 1 && p.pgid === p.pid && !MEANT_TO_STAY.test(p.command)))
   }
-  const fresh = found.filter(p => !noted.has(`${p.pid}@${p.start}`))
+  // The note shows 10, so only those count as told; the rest come up at the next turn end
+  const fresh = found.filter(p => !noted.has(`${p.pid}@${p.start}`)).slice(0, 10)
   for (const p of fresh) noted.add(`${p.pid}@${p.start}`)
   return fresh.length ? leftoverNote(fresh, probe.procs) : undefined
 }

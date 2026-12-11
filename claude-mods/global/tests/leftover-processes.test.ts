@@ -140,3 +140,22 @@ test('leftover processes: the probe lists only Joe\'s own processes', async () =
 test('leftover processes: output without the probe line is not read as "nothing running"', async () => {
   expect(parseProbe('ps: illegal option')).toBe(null)
 })
+
+test('leftover processes: a shell sourcing this session\'s snapshot counts as this session\'s after its parent is gone, and so does what it detached', async () => {
+  // 2026-12-11: agents' shells sat on ship.sh drill waits for over an hour; once an agent stops, its shell's
+  // parent is launchd, and what it started ran outside every call of the main thread
+  const probe = parseProbe(`probe 91090 35279
+snapshot shell-snapshots/snapshot-zsh-17-mine.sh
+70001     1 70001    01:10:00 Fri Dec 11 15:00:00 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-17-mine.sh && eval 'scripts/ship.sh'
+70002     1 70001    01:09:59 Fri Dec 11 15:00:01 2026     ssh -o BatchMode=yes root@drill provision-drill.sh --one adguard
+70003     1 70003    01:10:00 Fri Dec 11 15:00:00 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-18-other.sh && eval 'their wait'
+70004     1 70003    01:09:59 Fri Dec 11 15:00:01 2026     sleep 3600
+70005 91090 70005       05:00 Fri Dec 11 16:05:00 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-17-mine.sh && eval 'fresh'
+`)!
+  expect(probe.snapshot).toBe('shell-snapshots/snapshot-zsh-17-mine.sh')
+  expect(leftovers(probe, []).map(p => p.pid).sort()).toEqual([70001, 70002])
+})
+
+test('leftover processes: the probe names its own snapshot file', async () => {
+  expect(PROBE).toContain("grep -o 'shell-snapshots/[^ ]*'")
+})
