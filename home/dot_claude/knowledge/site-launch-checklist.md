@@ -175,7 +175,7 @@ Joe works on a 4K ultra-wide. A layout that only looked right at 1280px fails th
 
 ## Accessibility
 
-- Automated: axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) on every page type, in the e2e suite, with zero violations. Pin the axe version. It catches only about a third of problems, so the manual pass still matters.
+- Automated: axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`, `best-practice`) on every page type, in the e2e suite, with zero violations. Pin the axe version. The WCAG tags alone passed Pearl's home page with two regions sharing one name (`landmark-unique`). axe only scans what's on screen at load, so open each dialog or menu once and scan it too. axe can't see a `<dialog>`'s `::backdrop` and measures contrast against the page behind it, so check a contrast failure inside a modal with a screenshot before fixing it. It catches only about a third of problems, so the manual pass still matters.
 - A skip link, landmarks (`header`, `nav`, `main`, `footer`), one `h1` per page, headings in order
 - Keyboard only: every control reachable in a sensible order, visible focus, nothing trapped, and focus never hidden under a sticky header (WCAG 2.2, 2.4.11)
 - Anything shown on hover is also shown on `:focus-visible` (heading `#` anchors at opacity 0 were ~30 invisible Tab stops a post). A menu closes when focus leaves it.
