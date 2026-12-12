@@ -23,7 +23,7 @@ event=""; [[ -t 0 ]] || event=$(sed -n 's/.*"hook_event_name" *: *"\([A-Za-z]*\)
 
 # --no-optional-locks: its `git status` must not take index.lock under a live session (2026-12-04)
 G() { /usr/bin/git --no-optional-locks -C "$1" "${@:2}"; }
-STALE_DAYS="${WORKTREE_STALE_DAYS:-7}"
+STALE_DAYS="${WORKTREE_STALE_DAYS:-1}"
 IDLE_MIN="${WORKTREE_IDLE_MIN:-60}"
 now=$(date +%s)
 removed=() report=()
@@ -68,8 +68,8 @@ while IFS= read -r line; do
                     [[ -n "$branch" ]] && G "$ROOT" branch -q -d "$branch" 2>/dev/null
                     removed+=("$repo_name/$name")
                 fi
-            elif (( age_days >= STALE_DAYS )); then
-                report+=("$repo_name/$name (${age_days}d old: ${dirty} uncommitted, ${ahead} unpushed commits)")
+            elif (( age_days >= STALE_DAYS )) && [[ "$branch" != draft/* ]]; then   # draft/*: embargoed posts, held on purpose
+                report+=("$wt (${age_days}d old: ${dirty} uncommitted, ${ahead} unpushed; its session: ~/.claude/projects/$(sed 's|[/.]|-|g' <<< "$wt"))")
             fi
             wt="" ;;
     esac
@@ -81,5 +81,5 @@ for r in "${repos[@]+"${repos[@]}"}"; do sweep "$r"; done
 (( ${#removed[@]} + ${#report[@]} )) && [[ "$event" != SessionEnd ]] || exit 0
 msg=""
 (( ${#removed[@]} )) && msg+="Removed ${#removed[@]} finished worktree(s): ${removed[*]}. "
-(( ${#report[@]} )) && msg+="Stale worktrees with unfinished work in these worktrees: $(IFS='; '; echo "${report[*]}"). Ask Joe before removing (git worktree remove <path>)."
+(( ${#report[@]} )) && msg+="Work left unfinished by sessions that have ended: $(IFS='; '; echo "${report[*]}"). This session owns it now: read each one's transcript, then put the work where it belongs (Joe's repos: main; anyone else's: a branch and a draft PR) and remove the worktree, or remove it if main already has the work. Ask Joe only for his own calls (taste, someone else's work in progress)."
 python3 -c 'import json,sys; m=sys.argv[1]; print(json.dumps({"systemMessage": "worktree-hygiene: " + m, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": m}}))' "$msg"

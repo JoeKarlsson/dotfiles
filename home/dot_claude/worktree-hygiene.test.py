@@ -102,6 +102,19 @@ class WhereTheWorkIs(unittest.TestCase):
             run_hook(tmp, [tmp / "a"])
             self.assertFalse(sib.exists(), "a finished sibling worktree was kept")
 
+    def test_reports_day_old_unfinished_work_with_its_session(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            wt = make_repo(tmp, "a")
+            git("commit", "-q", "--allow-empty", "-m", "only here", cwd=wt)
+            old = time.time() - 2 * 86400
+            for p in (wt, tmp / "a/.git/worktrees/finished/logs/HEAD"):
+                os.utime(p, (old, old))
+            out = run_hook(tmp, [tmp / "a"]).stdout
+            self.assertTrue(wt.exists())
+            self.assertIn("This session owns it now", out)
+            self.assertIn("-claude-worktrees-finished", out)
+
 
 if __name__ == "__main__":
     unittest.main()
