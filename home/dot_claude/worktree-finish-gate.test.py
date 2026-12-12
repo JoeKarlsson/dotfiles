@@ -54,6 +54,15 @@ class Gate(unittest.TestCase):
         (self.wt / "draft.txt").write_text("x")
         self.assertIn("1 uncommitted", self.gate()["reason"])
 
+    def test_a_subagent_is_judged_by_its_own_transcript(self):
+        parent = self.tmp / "parent.jsonl"
+        parent.write_text("")  # the parent session never ran the worktree command
+        git("commit", "-q", "--allow-empty", "-m", "work", cwd=self.wt)
+        event = {"transcript_path": str(parent), "agent_transcript_path": str(self.transcript), "stop_hook_active": False}
+        r = subprocess.run(["python3", str(GATE)], capture_output=True, text=True, input=json.dumps(event),
+                           env={**os.environ, "WORKTREE_HYGIENE_REPOS": str(self.repo)})
+        self.assertEqual(json.loads(r.stdout)["decision"], "block")
+
     def test_passes_once_the_work_is_pushed(self):
         git("commit", "-q", "--allow-empty", "-m", "work", cwd=self.wt)
         git("push", "-q", "origin", "task", cwd=self.wt)

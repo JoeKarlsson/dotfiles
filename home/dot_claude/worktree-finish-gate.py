@@ -100,7 +100,8 @@ def commands_run(transcript):
 
 def main():
     event = json.load(sys.stdin)
-    transcript = Path(event.get("transcript_path") or "")
+    # SubagentStop: the agent's own transcript holds its commands; transcript_path is the parent's
+    transcript = Path(event.get("agent_transcript_path") or event.get("transcript_path") or "")
     if event.get("stop_hook_active") or not transcript.is_file():
         return
     cwd = Path(event["cwd"]).resolve() if event.get("cwd") else None
