@@ -1,15 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { endsOnStep3, isChangeCommand, promiseNote, reportsSweep, takeFinishNote } from '../hooks/finish-check'
-
-// 2026-12-07: replies ending neatly on "Needs you: nothing" skipped the sweep and said "Also fixed: nothing this turn".
-test('finish check: a changing turn must report its sweep, and a bare "nothing" is not a report', async () => {
-  expect(reportsSweep('Done.\nAlso fixed: dotfiles: the footer link.\n\nNeeds you: nothing.')).toBe(true)
-  expect(reportsSweep('Done.\nAlso fixed along the way: the refusal note names EnterWorktree.')).toBe(true)
-  expect(reportsSweep('Done.\n**Also fixed:** nothing found (checked: the hook and its tests).')).toBe(true)
-  expect(reportsSweep('Done.\nAlso fixed: nothing this turn.\n\nNeeds you: nothing.')).toBe(false)
-  expect(reportsSweep('Done.\n\nNeeds you: nothing.')).toBe(false)
-})
+import { endsOnStep3, isChangeCommand, promiseNote, closesCleanly, takeFinishNote } from '../hooks/finish-check'
 
 test('finish check: a closing question with a one-line recommendation counts as ending on the question', async () => {
   expect(endsOnStep3('Report.\n\nApply all 9? My recommendation is yes.')).toBe(true)
@@ -45,4 +36,11 @@ test('finish check: a "Needs you:" list over 3 items or with an untagged item ge
 test('finish check: commands that change things count, reads do not', async () => {
   for (const c of ['git commit -m "x"', 'git -C /r push', 'git worktree add ../w', 'make deploy-main-dashboard WORK=/t', 'tofu apply', 'scripts/utils/ha_git.sh commit "fix: x" dashboards/main', 'mkdir -p /tmp/x']) expect(isChangeCommand(c)).toBe(true)
   for (const c of ['git status', 'git log --oneline -3', 'git diff', 'cat README.md', 'make audit-dashboards', 'grep -n commit x.ts']) expect(isChangeCommand(c)).toBe(false)
+})
+
+test('a finished task that closes cleanly passes, without the housekeeping lines (Joe, 2026-12-11)', () => {
+  expect(closesCleanly('Pushed and live.\n\nAll cleaned up. You\'re good to go.')).toBe(true)
+  expect(closesCleanly('Done.\n\nYou’re all set.')).toBe(true)
+  expect(closesCleanly('Done.\n\nAlso fixed: nothing found (checked: the hook).')).toBe(false)
+  expect(closesCleanly('You\'re good to go.\nI\'ll watch CI next.')).toBe(false)
 })

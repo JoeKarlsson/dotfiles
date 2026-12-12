@@ -28,20 +28,20 @@ export const finishNote =
   'we\'re improving to improve the resiliency of every single project I\'m working on"): the same bug, gap or missing ' +
   'guard in his other repos and services gets fixed too. Hand that cross-repo part to one background agent ' +
   '(run_in_background) with a narrow brief naming the bug and where to look, so this session stays on his task (Joe ' +
-  'picked this 2026-12-07); its fixes join "Also fixed" when it reports. The scope grows; what he reads doesn\'t. Anything safe ' +
-  'and reversible: do it now, without asking, and name it under "Also fixed:", one short line per project in plain ' +
-  'words ("homeassistant-config: the garage alert no longer fires twice"), however many fixes it holds. Every reply after a turn that changed things carries that line: if a real sweep ' +
-  'found nothing, write "Also fixed: nothing found (checked: <what you looked at>)". Only what is truly his (taste, ' +
-  'new features, sends to real people, money, other people\'s repos, deleting real data, hard to undo) goes to him. ' +
-  'Drop FYIs, no-action items and niche ideas (Joe, 2026-12-07: "super niche ... I don\'t fucking need that"); don\'t mention them. ' +
-  'End on "Needs you:" with at most 3 numbered items, biggest first, each tagged by impact so he can see its importance ' +
-  '("what\'s the level of impact on these things?"): **Big** = breaks or risks something he uses, his data, security or money; ' +
-  '**Medium** = he\'d notice it in a normal week (saves time, fixes an annoyance). Anything smaller is dropped. Each item: the ' +
-  'tag, what the thing is in plain words (never only a commit or shorthand), one line on why it matters to him, and your pick. ' +
-  'If the facts already settle it, decide it yourself instead of asking; an item carried from an earlier reply is restated in ' +
-  'full or answered, never dropped without a word (Joe, 2026-12-08: "you didn\'t tell me what they were ... and then you just ' +
-  'dropped it"). Or "Needs you: nothing." Keep the reply to a few lines (Joe, 2026-12-07: "I have ADHD ... I need this ' +
-  'to be like more concise, actionable"): what works now, no recap of how; do the obvious next step instead of offering it. If this reply already did all of this, just stop.'
+  'picked this 2026-12-07). Only what is truly his (taste, new features, sends to real people, money, other people\'s ' +
+  'repos, deleting real data, hard to undo) goes to him; drop FYIs and niche ideas (Joe, 2026-12-07: "super niche ... ' +
+  'I don\'t fucking need that"). ' +
+  '4) End the task cleanly, like a person (Joe, 2026-12-11: "give me a recap. Like, we deployed, it worked. I did the ' +
+  'thing. I removed it, and then we cleaned everything up, you\'re good to go. Like, end it cleanly for me. I\'m a human ' +
+  'being. Be simple, be empathetic, be kind to me"): a few short lines in his terms, what shipped and where, that it ' +
+  'works and how you know, what was removed, then one closing line that it\'s all cleaned up and he\'s good to go. ' +
+  'Do the cleanup, hook and worktree housekeeping without narrating it, and never ask him about another session\'s ' +
+  'work; mention it only if it failed or needs him. A fix beyond his ask gets one plain "Also fixed:" line, only when ' +
+  'there was one. If something truly needs him, end instead on "Needs you:" with at most 3 numbered items, biggest ' +
+  'first, each tagged **Big** (breaks or risks something he uses, his data, security or money) or **Medium** (he\'d ' +
+  'notice it in a normal week), what it is in plain words, why it matters to him, and your pick; an item carried from ' +
+  'an earlier reply is restated or answered, never dropped without a word. Never just apologise: fix it. ' +
+  'If this reply already did all of this, just stop.'
 
 let changed = false
 // A changing turn that ended while background work ran: its check waits for the turn after it finishes.
@@ -69,7 +69,7 @@ export async function runningBackgroundWork($: EngineInterface): Promise<number>
 // Joe (2026-12-07): "what's the level of impact on these things?" Each item he's asked about carries one.
 const isImpactTagged = (item: string) => /\*\*(Big|Medium)\b/.test(item)
 
-// The answer already ends on step 3: a "Needs you:" section (only its bullets after it, at most 3, each tagged) or
+// The answer already ends on step 4: a "Needs you:" section (only its bullets after it, at most 3, each tagged) or
 // a question for Joe. Then the follow-up would only repeat it, an extra turn each time (2026-12-01).
 // A question may be followed by one recommendation sentence ("Apply all 9? My recommendation is yes.",
 // context audit 2026-12-07), which used to read as not ending on a question. A second sentence fails.
@@ -88,14 +88,10 @@ export function endsOnStep3(answer: string): boolean {
   return afterQuestion === '' || (/[.!]$/.test(afterQuestion) && !/[.!]\s/.test(afterQuestion))
 }
 
-// A changing turn reports its sweep: an "Also fixed:" line naming fixes, or "nothing found (checked: ...)".
-// Replies that ended neatly on "Needs you: nothing" skipped the sweep: of the sessions in the 4 hours after the
-// 2026-12-07 rewrite, one reported a real fix and the rest said "Also fixed: nothing this turn" or left it out.
-export function reportsSweep(answer: string): boolean {
-  const line = /^\s*\**Also fixed\b\**:?\**(.*)$/im.exec(answer)
-  if (!line) return false
-  const rest = (line[1] ?? '').trim()
-  return !/^(nothing|none)\b/i.test(rest) || /\bchecked\b/i.test(rest)
+// The answer closes the task cleanly: its last line tells Joe he's good to go ("end it cleanly for me", 2026-12-11).
+export function closesCleanly(answer: string): boolean {
+  const lastLine = answer.trimEnd().split('\n').at(-1) ?? ''
+  return /\byou(\u2019|')?re (all )?(good to go|good|all set|set)\b|\bnothing (else )?needs you\b/i.test(lastLine)
 }
 
 // The reply's last line promises work this turn didn't do ("**Next:** I'll send UniFi syslog into Wazuh",
@@ -117,7 +113,7 @@ export function takeFinishNote(answer: string, running = 0): string | undefined 
   if (promisesMoreWork(answer)) { changed = deferred = false; return promiseNote }
   if (!changed) return undefined
   changed = deferred = false
-  return endsOnStep3(answer) && reportsSweep(answer) ? undefined : finishNote
+  return endsOnStep3(answer) || closesCleanly(answer) ? undefined : finishNote
 }
 
 export function registerFinishCheck(on: On) {
