@@ -21,16 +21,25 @@ set -uo pipefail
 # Hooks pass their event as JSON on stdin; a hand run has a terminal there.
 event=""; [[ -t 0 ]] || event=$(sed -n 's/.*"hook_event_name" *: *"\([A-Za-z]*\)".*/\1/p')
 
-ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}"
-[[ -n "$ROOT" && -d "$ROOT/.claude/worktrees" ]] || exit 0
 # --no-optional-locks: its `git status` must not take index.lock under a live session (2026-12-04)
 G() { /usr/bin/git --no-optional-locks -C "$1" "${@:2}"; }
 STALE_DAYS="${WORKTREE_STALE_DAYS:-7}"
 IDLE_MIN="${WORKTREE_IDLE_MIN:-60}"
 now=$(date +%s)
-base=$(G "$ROOT" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
-
 removed=() report=()
+
+# Every repo of Joe's, not only this session's project: sessions mostly start in ~/Documents/dev/joe,
+# which isn't a repo, so sweeping only the project left 65 finished worktrees by 2026-12-11.
+project=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null)
+repos=()
+for r in $project ${WORKTREE_HYGIENE_REPOS:-"$HOME/claude-skills" "$HOME/dotfiles" "$HOME"/Documents/dev/*/*}; do
+    [[ -d "$r/.claude/worktrees" && " ${repos[*]-} " != *" $r "* ]] && repos+=("$r")
+done
+
+sweep() {
+ROOT=$(G "$1" rev-parse --show-toplevel 2>/dev/null) || return 0   # git reports real paths: /var is /private/var
+base=$(G "$ROOT" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
+repo_name=${ROOT##*/}
 while IFS= read -r line; do
     case "$line" in
         "worktree "*) wt=${line#worktree }; branch=""; lock="" ;;
@@ -57,18 +66,20 @@ while IFS= read -r line; do
                 [[ -n "$lock" ]] && G "$ROOT" worktree unlock "$wt" 2>/dev/null
                 if G "$ROOT" worktree remove "$wt" 2>/dev/null; then
                     [[ -n "$branch" ]] && G "$ROOT" branch -q -d "$branch" 2>/dev/null
-                    removed+=("$name")
+                    removed+=("$repo_name/$name")
                 fi
             elif (( age_days >= STALE_DAYS )); then
-                report+=("$name (${age_days}d old: ${dirty} uncommitted, ${ahead} unpushed commits)")
+                report+=("$repo_name/$name (${age_days}d old: ${dirty} uncommitted, ${ahead} unpushed commits)")
             fi
             wt="" ;;
     esac
 done < <(G "$ROOT" worktree list --porcelain 2>/dev/null; echo)
 G "$ROOT" worktree prune 2>/dev/null
+}
+for r in "${repos[@]+"${repos[@]}"}"; do sweep "$r"; done
 
 (( ${#removed[@]} + ${#report[@]} )) && [[ "$event" != SessionEnd ]] || exit 0
 msg=""
 (( ${#removed[@]} )) && msg+="Removed ${#removed[@]} finished worktree(s): ${removed[*]}. "
-(( ${#report[@]} )) && msg+="Stale worktrees with unfinished work in .claude/worktrees/: $(IFS='; '; echo "${report[*]}"). Ask Joe before removing (git worktree remove <path>)."
+(( ${#report[@]} )) && msg+="Stale worktrees with unfinished work in <repo>/.claude/worktrees/: $(IFS='; '; echo "${report[*]}"). Ask Joe before removing (git worktree remove <path>)."
 python3 -c 'import json,sys; m=sys.argv[1]; print(json.dumps({"systemMessage": "worktree-hygiene: " + m, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": m}}))' "$msg"
