@@ -48,4 +48,6 @@ AppData
 {{- end }}
 # Dev-only files that live next to the hooks they test; never deployed.
 .claude/site-deploy-reminder.test.py
+.claude/worktree-hygiene.test.py
+.claude/worktree-finish-gate.test.py
 .claude/__pycache__

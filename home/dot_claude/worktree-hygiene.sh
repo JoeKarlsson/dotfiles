@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SessionStart and SessionEnd hook: tidy the Claude worktrees in .claude/worktrees/.
+# SessionStart and SessionEnd hook: tidy the worktrees of every repo of Joe's.
 # At session end it does the same tidy and prints nothing (no one reads it then).
 #
 # One worktree per concurrent session (global CLAUDE.md rule) means they pile up:
@@ -7,8 +7,8 @@
 # and its copied credentials (.worktreeinclude) behind. On every session start:
 #   - skip a worktree whose owning session is still running (the lock Claude
 #     Code writes names its pid)
-#   - REMOVE one that is clean, has no commits missing from origin's default
-#     branch, and was last touched over IDLE_MIN minutes ago (default 60): nothing
+#   - REMOVE one that is clean, has every commit on a remote branch (main or a
+#     PR's branch), and was last touched over IDLE_MIN minutes ago (default 60): nothing
 #     in it can be lost, and the hour only guards a worktree a session is still
 #     setting up
 #   - REPORT one older than STALE_DAYS that still holds uncommitted changes or
@@ -33,12 +33,11 @@ removed=() report=()
 project=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null)
 repos=()
 for r in $project ${WORKTREE_HYGIENE_REPOS:-"$HOME/claude-skills" "$HOME/dotfiles" "$HOME"/Documents/dev/*/*}; do
-    [[ -d "$r/.claude/worktrees" && " ${repos[*]-} " != *" $r "* ]] && repos+=("$r")
+    [[ -d "$r/.git/worktrees" && " ${repos[*]-} " != *" $r "* ]] && repos+=("$r")
 done
 
 sweep() {
 ROOT=$(G "$1" rev-parse --show-toplevel 2>/dev/null) || return 0   # git reports real paths: /var is /private/var
-base=$(G "$ROOT" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
 repo_name=${ROOT##*/}
 while IFS= read -r line; do
     case "$line" in
@@ -46,14 +45,15 @@ while IFS= read -r line; do
         "branch "*) branch=${line#branch refs/heads/} ;;
         "locked"*) lock=${line#locked}; lock=${lock# } ;;
         "")
-            [[ "${wt:-}" == "$ROOT/.claude/worktrees/"* && -d "${wt:-}" ]] || { wt=""; continue; }
+            [[ -n "${wt:-}" && "$wt" != "$ROOT" && -d "$wt" ]] || { wt=""; continue; }
             name=${wt##*/}
             # live session? its lock reads "claude session <name> (pid N start ...)"
             pid=$(sed -nE 's/.*\(pid ([0-9]+) .*/\1/p' <<< "$lock")
             if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then wt=""; continue; fi
             dirty=$(G "$wt" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
-            ahead=0
-            [[ -n "$branch" ]] && ahead=$(G "$wt" rev-list --count "$base..HEAD" 2>/dev/null || echo 0)
+            # Unpushed = on no remote branch: work waiting in a PR is safe, and a detached HEAD's
+            # commits count too (counting from the branch alone read those as 0 and removed them).
+            ahead=$(G "$wt" rev-list --count HEAD --not --remotes 2>/dev/null || echo 1)
             # Last activity: the worktree's own reflog (commits, checkouts, resets)
             # or a change to its top-level entries. Not the index: `git status`
             # above refreshes it.
@@ -81,5 +81,5 @@ for r in "${repos[@]+"${repos[@]}"}"; do sweep "$r"; done
 (( ${#removed[@]} + ${#report[@]} )) && [[ "$event" != SessionEnd ]] || exit 0
 msg=""
 (( ${#removed[@]} )) && msg+="Removed ${#removed[@]} finished worktree(s): ${removed[*]}. "
-(( ${#report[@]} )) && msg+="Stale worktrees with unfinished work in <repo>/.claude/worktrees/: $(IFS='; '; echo "${report[*]}"). Ask Joe before removing (git worktree remove <path>)."
+(( ${#report[@]} )) && msg+="Stale worktrees with unfinished work in these worktrees: $(IFS='; '; echo "${report[*]}"). Ask Joe before removing (git worktree remove <path>)."
 python3 -c 'import json,sys; m=sys.argv[1]; print(json.dumps({"systemMessage": "worktree-hygiene: " + m, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": m}}))' "$msg"
