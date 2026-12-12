@@ -88,6 +88,17 @@ class Gate(unittest.TestCase):
             t.write(json.dumps({"message": {"role": "user", "content": [{"type": "tool_result", "content": str(other)}]}}) + "\n")
         self.assertIsNone(self.gate())
 
+    def test_ignores_another_sessions_worktree_this_one_only_read(self):
+        # app-cdata-connect-agent again, 2026-12-11: a pearl-site session ran `git -C <it> status` to see whose
+        # it was, and the gate then told it to commit and push another session's half-done docs change
+        other = self.repo / ".claude/worktrees/other"
+        git("worktree", "add", "-q", str(other), "-b", "other", cwd=self.repo)
+        git("commit", "-q", "--allow-empty", "-m", "theirs", cwd=other)
+        call = {"type": "tool_use", "name": "Bash", "input": {"command": f"git -C {other} status -sb"}}
+        with self.transcript.open("a") as t:
+            t.write(json.dumps({"message": {"role": "assistant", "content": [call]}}) + "\n")
+        self.assertIsNone(self.gate())
+
 
 if __name__ == "__main__":
     unittest.main()
