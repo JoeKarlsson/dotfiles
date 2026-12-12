@@ -84,7 +84,8 @@ def unfinished(started, cwd, transcript_text):
 def commands_run(transcript):
     """The inputs of this session's own tool calls that make a worktree: its outputs and replies name
     other sessions' worktrees too (a listing of every worktree is not owning them), and so do calls that
-    only read one (`git -C <it> status` to see whose it is: app-cdata-connect-agent, 2026-12-11)."""
+    only read one (`git -C <it> status` to see whose it is: app-cdata-connect-agent, 2026-12-11), and so
+    does a brief telling a subagent to make one: that agent's own SubagentStop judges it (2026-12-11)."""
     calls = []
     for line in transcript.read_text(errors="replace").splitlines():
         try:
@@ -94,7 +95,8 @@ def commands_run(transcript):
         if message.get("role") == "assistant" and isinstance(message.get("content"), list):
             calls += [json.dumps(b.get("input")) for b in message["content"]
                       if isinstance(b, dict) and b.get("type") == "tool_use"
-                      and (b.get("name") == "EnterWorktree" or "worktree add" in json.dumps(b.get("input")))]
+                      and (b.get("name") == "EnterWorktree"
+                           or (b.get("name") == "Bash" and "worktree add" in json.dumps(b.get("input"))))]
     return "\n".join(calls)
 
 

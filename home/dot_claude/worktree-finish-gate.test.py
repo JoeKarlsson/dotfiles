@@ -108,6 +108,18 @@ class Gate(unittest.TestCase):
             t.write(json.dumps({"message": {"role": "assistant", "content": [call]}}) + "\n")
         self.assertIsNone(self.gate())
 
+    def test_ignores_a_worktree_a_subagent_was_told_to_make(self):
+        # 2026-12-11: a brief to a background agent spelled out `git worktree add <site-harden>`, and the
+        # parent's stop was blocked on the agent's live worktree three times; the agent's own SubagentStop
+        # judges that worktree
+        other = self.repo / ".claude/worktrees/agent"
+        brief = {"type": "tool_use", "name": "Agent", "input": {"prompt": f"run `git worktree add {other} -b agent`"}}
+        with self.transcript.open("a") as t:
+            t.write(json.dumps({"message": {"role": "assistant", "content": [brief]}}) + "\n")
+        git("worktree", "add", "-q", str(other), "-b", "agent", cwd=self.repo)
+        git("commit", "-q", "--allow-empty", "-m", "agent's", cwd=other)
+        self.assertIsNone(self.gate())
+
 
 if __name__ == "__main__":
     unittest.main()
