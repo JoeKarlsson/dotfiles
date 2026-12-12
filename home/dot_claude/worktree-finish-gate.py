@@ -9,7 +9,7 @@ lets the second one through, so a session waiting on Joe can still end its turn 
 
 A worktree is this session's if it is the session's working directory (a session started with
 `claude --worktree` gets it before its transcript exists), or git created it after the transcript
-was, and no other live session holds its lock. worktree-hygiene.sh removes it once its work is on a remote.
+was and the transcript names its path, and no other live session holds its lock. worktree-hygiene.sh removes it once its work is on a remote.
 """
 import json
 import os
@@ -51,8 +51,9 @@ def held_by_another_session(lock, mine):
     return pid not in mine
 
 
-def unfinished(started, cwd):
+def unfinished(started, cwd, transcript_text):
     mine = ancestors()
+    home = str(Path.home())
     for repo in repos():
         listing = git("worktree", "list", "--porcelain", cwd=repo) or ""
         for block in listing.strip().split("\n\n")[1:]:
@@ -61,7 +62,12 @@ def unfinished(started, cwd):
             admin = repo / ".git/worktrees" / wt.name
             # The session's own launch worktree (`claude --worktree`) predates its transcript
             launched_here = cwd is not None and (cwd == wt.resolve() or wt.resolve() in cwd.parents)
-            if not wt.is_dir() or not admin.is_dir() or (admin.stat().st_birthtime < started and not launched_here):
+            # Or one made during this session that this session named; a parallel session's worktree
+            # is born in the same window (app-cdata-connect-agent, 2026-12-11)
+            forms = {str(wt), str(wt).replace(home, "~", 1), str(wt).removeprefix("/private")}
+            named = any(f in transcript_text for f in forms)
+            made_here = admin.is_dir() and admin.stat().st_birthtime >= started and named
+            if not wt.is_dir() or not (launched_here or made_here):
                 continue
             if held_by_another_session(fields.get("locked", ""), mine):
                 continue
@@ -75,13 +81,29 @@ def unfinished(started, cwd):
                 yield f"{wt} ({dirty} uncommitted, {unpushed} unpushed)"
 
 
+def commands_run(transcript):
+    """The inputs of this session's own tool calls: its outputs and replies name other sessions'
+    worktrees too (a listing of every worktree is not owning them)."""
+    calls = []
+    for line in transcript.read_text(errors="replace").splitlines():
+        try:
+            message = json.loads(line).get("message") or {}
+        except ValueError:
+            continue
+        if message.get("role") == "assistant" and isinstance(message.get("content"), list):
+            calls += [json.dumps(b.get("input")) for b in message["content"]
+                      if isinstance(b, dict) and b.get("type") == "tool_use"]
+    return "\n".join(calls)
+
+
 def main():
     event = json.load(sys.stdin)
     transcript = Path(event.get("transcript_path") or "")
     if event.get("stop_hook_active") or not transcript.is_file():
         return
     cwd = Path(event["cwd"]).resolve() if event.get("cwd") else None
-    left = list(unfinished(transcript.stat().st_birthtime, cwd))
+    text = commands_run(transcript)
+    left = list(unfinished(transcript.stat().st_birthtime, cwd, text))
     if left:
         print(json.dumps({"decision": "block", "reason": (
             "Unfinished work in worktrees this session made: " + "; ".join(left) + ". Finish it before "

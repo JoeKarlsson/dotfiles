@@ -29,6 +29,8 @@ class Gate(unittest.TestCase):
         time.sleep(1.1)  # the worktree must be born after the session started
         self.wt = self.repo / ".claude/worktrees/task"
         git("worktree", "add", "-q", str(self.wt), "-b", "task", cwd=self.repo)
+        call = {"type": "tool_use", "name": "Bash", "input": {"command": f"git worktree add {self.wt} -b task"}}
+        self.transcript.write_text(json.dumps({"message": {"role": "assistant", "content": [call]}}) + "\n")
 
     def tearDown(self):
         subprocess.run(["rm", "-rf", str(self.tmp)])
@@ -75,6 +77,16 @@ class Gate(unittest.TestCase):
         time.sleep(1.1)
         self.transcript.write_text("")
         self.assertEqual(self.gate(cwd=self.wt)["decision"], "block")
+
+    def test_ignores_another_sessions_worktree_made_meanwhile(self):
+        # app-cdata-connect-agent, 2026-12-11: made by a parallel session, never named in this one
+        other = self.repo / ".claude/worktrees/other"
+        git("worktree", "add", "-q", str(other), "-b", "other", cwd=self.repo)
+        git("commit", "-q", "--allow-empty", "-m", "theirs", cwd=other)
+        # this session's own output lists it, which isn't owning it
+        with self.transcript.open("a") as t:
+            t.write(json.dumps({"message": {"role": "user", "content": [{"type": "tool_result", "content": str(other)}]}}) + "\n")
+        self.assertIsNone(self.gate())
 
 
 if __name__ == "__main__":
