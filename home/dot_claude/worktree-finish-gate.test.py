@@ -33,9 +33,11 @@ class Gate(unittest.TestCase):
     def tearDown(self):
         subprocess.run(["rm", "-rf", str(self.tmp)])
 
-    def gate(self, active=False):
-        r = subprocess.run(["python3", str(GATE)], capture_output=True, text=True,
-                           input=json.dumps({"transcript_path": str(self.transcript), "stop_hook_active": active}),
+    def gate(self, active=False, cwd=None):
+        event = {"transcript_path": str(self.transcript), "stop_hook_active": active}
+        if cwd:
+            event["cwd"] = str(cwd)
+        r = subprocess.run(["python3", str(GATE)], capture_output=True, text=True, input=json.dumps(event),
                            env={**os.environ, "WORKTREE_HYGIENE_REPOS": str(self.repo)})
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout) if r.stdout.strip() else None
@@ -65,6 +67,14 @@ class Gate(unittest.TestCase):
         time.sleep(1.1)
         self.transcript.write_text("")
         self.assertIsNone(self.gate())
+
+    def test_checks_the_worktree_the_session_was_started_in(self):
+        # `claude --worktree` makes the worktree before the transcript exists (pearl-site, 2026-12-11)
+        git("commit", "-q", "--allow-empty", "-m", "work", cwd=self.wt)
+        self.transcript.unlink()
+        time.sleep(1.1)
+        self.transcript.write_text("")
+        self.assertEqual(self.gate(cwd=self.wt)["decision"], "block")
 
 
 if __name__ == "__main__":
