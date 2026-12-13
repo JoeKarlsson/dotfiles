@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 
-import { followUpLabel, isOpenCommand, isViewableOutput } from '../hooks/open-outputs'
+import { followUpLabel, isOpenCommand, isViewableOutput, isVisualCheck, opensInFirefox } from '../hooks/open-outputs'
 import { postsJoesWords } from '../hooks/outbound-text'
 import { keychainDenial } from '../hooks/sensitive-shell'
 
@@ -85,6 +85,35 @@ test('opening it clears the follow-up', async ($, on) => {
   await $.tool.call({ tool: 'Bash', command: 'open /Users/j/Downloads/report.html' })
   // the finish check still asks for cleanup after a Write; only the open note must be gone
   expect((await endTurn($)) ?? '').not.toContain('feedback-open-outputs')
+})
+
+test('a screenshot Claude looked at needs a page opened in Firefox, not PNG paths or a plain open', async ($, on) => {
+  sessionBase(on)
+  on('tool.call', { tool: 'Read' }, async () => ({ result: 'image' }) as never)
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: '' }) as never)
+  const shot = '/private/tmp/claude-502/s/1/scratchpad/footer-desk.png'
+  await $.tool.call({ tool: 'Read', file_path: shot })
+  await $.tool.call({ tool: 'Bash', command: `open ${shot}` })
+  const note = (await endTurn($)) ?? ''
+  expect(note).toContain('mockups.md')
+  expect(note).toContain(shot)
+})
+
+test('opening the mockup page in Firefox clears the screenshot note', async ($, on) => {
+  sessionBase(on)
+  on('tool.call', { tool: 'Read' }, async () => ({ result: 'image' }) as never)
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: '' }) as never)
+  await $.tool.call({ tool: 'Read', file_path: '/private/tmp/claude-502/s/1/scratchpad/footer-desk.png' })
+  await $.tool.call({ tool: 'Bash', command: 'open -g -a Firefox /Users/j/site/.mockups/footer/index.html' })
+  expect((await endTurn($)) ?? '').not.toContain('mockups.md')
+})
+
+test('reading a repo snapshot or a tool result is not a screenshot for Joe', async () => {
+  expect(isVisualCheck('/Users/j/site/preview/tests/__screenshots__/footer-phone.png')).toBe(false)
+  expect(isVisualCheck('/private/tmp/claude-502/x/tool-results/shot.png')).toBe(false)
+  expect(isVisualCheck('/Users/j/site/.mockups/footer/now.png')).toBe(true)
+  expect(opensInFirefox('open -g -a Firefox /x/index.html')).toBe(true)
+  expect(opensInFirefox('open /x/index.html')).toBe(false)
 })
 
 test('outbound text: comments and reviews with a body, not reads or marked text', async () => {

@@ -36,13 +36,29 @@ export const isOpenCommand = (command: string) => /(^|[\s;&|(])(open|code|cursor
 
 const OPENING_TOOLS = /^(Artifact|mcp__claude-in-chrome__(navigate|tabs_create_mcp))$/
 
+// Screenshots Claude made and looked at. A Playwright script writes them through Bash, so the Write
+// hook never sees them; reading one is the moment it becomes something to show Joe. Joe, 2026-12-13,
+// after pearl-site footer screenshots went out as scratchpad PNG paths with no page opened: "You have
+// clear instructions to do that ... fix the hook so it doesn't happen again".
+const IMAGE = /\.(png|jpe?g|gif|webp)$/i
+export const isVisualCheck = (path: string) => IMAGE.test(path) && !SCRATCH_SKIP.test(path) && !SOURCE.test(path)
+// mockups.md: visuals go to Joe as an HTML page opened in Firefox, so only that (or an Artifact) clears them.
+export const opensInFirefox = (command: string) => isOpenCommand(command) && /-a\s+"?Firefox\b/.test(command)
+
 let pending: string[] = []
-export const resetOpenOutputs = () => { pending = [] }
+let pendingVisuals: string[] = []
+export const resetOpenOutputs = () => { pending = []; pendingVisuals = [] }
 
 export const openNote = (paths: string[]) =>
   `Before you stop (global mod, memory feedback-open-outputs-for-joe): you made ${paths.length > 1 ? 'these' : 'this'} for Joe ` +
   `and didn't open ${paths.length > 1 ? 'them' : 'it'}: ${paths.slice(0, 5).join(', ')}. ` +
   'Open it now (`open <path>`, or `code <path>` for text Joe reviews), then finish. If it truly is not for Joe to see, say so in one line.'
+
+export const visualNote = (paths: string[]) =>
+  `Before you stop (global mod, ~/.claude/knowledge/mockups.md): you looked at ${paths.length > 1 ? 'these screenshots' : 'this screenshot'} ` +
+  `(${paths.slice(0, 3).join(', ')}) and opened no page for Joe. Put the visuals on one local HTML page, the live version ("now") ` +
+  'next to the change, in `<main checkout>/.mockups/<topic>/index.html`, and open it with `open -g -a Firefox <page>`. PNG paths ' +
+  'in the reply are not enough. If the screenshots were only your own check and nothing visual changed for Joe, say so in one line.'
 
 export function registerOpenOutputs(on: On) {
   on('tool.call', { tool: ['Write', 'Edit'] }, async ($, e, next) => {
@@ -52,11 +68,17 @@ export function registerOpenOutputs(on: On) {
     }
     return ran
   })
+  on('tool.call', { tool: 'Read' }, async ($, e, next) => {
+    const ran = await next(e)
+    if (!e.agentId && !ran.isError && isVisualCheck(e.file_path) && !pendingVisuals.includes(e.file_path)) pendingVisuals.push(e.file_path)
+    return ran
+  })
 }
 
 // Called from register.ts's one unmatched tool.call hook, for the main loop's calls that ran.
 export function clearPendingOnOpen(e: { tool: string; command?: string }) {
   if (OPENING_TOOLS.test(e.tool) || (e.tool === 'Bash' && isOpenCommand(e.command ?? ''))) pending = []
+  if (e.tool === 'Artifact' || (e.tool === 'Bash' && opensInFirefox(e.command ?? ''))) pendingVisuals = []
 }
 
 // turn.complete + a follow-up prompt, not classic.Stop: Claude Code's built-in security
@@ -80,10 +102,11 @@ export async function followUpAtTurnEnd($: EngineInterface, reason: string, answ
   followingUp = false
   // The follow-up's own turn ends without another one, as stop_hook_active did.
   if (wasFollowUp || reason !== 'answer') return
-  const notes = [pending.length ? openNote(pending) : undefined, takeSubagentNote(), await takeLeftoverNote($), takeFinishNote(answer, await runningBackgroundWork($))].filter(
+  const notes = [pending.length ? openNote(pending) : undefined, pendingVisuals.length ? visualNote(pendingVisuals) : undefined, takeSubagentNote(), await takeLeftoverNote($), takeFinishNote(answer, await runningBackgroundWork($))].filter(
     (n): n is string => !!n,
   )
   pending = []
+  pendingVisuals = []
   if (!notes.length) return
   followingUp = true
   followUpNotes = notes
