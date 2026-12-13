@@ -13,7 +13,9 @@ export const isChangeCommand = (command: string) =>
 export const finishNote =
   'Before you stop (global mod, finish check: Joe 2026-11-13): this turn changed things. ' +
   '1) Clean up what you made: scratch and temp files, worktrees and branches whose work is on the remote ' +
-  '(git worktree list), browser tabs you opened, background jobs still running, test data. Delete throwaway things; ' +
+  '(git worktree list), browser tabs you opened, background jobs still running, test data. A tab or server Joe still ' +
+  'needs stays open: one where you wait on him to log in or act, or a page you gave him to look at (Joe, 2026-12-11: ' +
+  '"You keep closing the window before I log you in"). Delete throwaway things; ' +
   'real data needs a backup or Joe\'s OK. ' +
   '2) Make sure the change is deployed, committed and pushed, and anything you restarted is back up. ' +
   '3) Triage for Joe, never hand him the pile (Joe, 2026-12-07: "if you spot a bug, fucking fix it ... help me triage ' +
