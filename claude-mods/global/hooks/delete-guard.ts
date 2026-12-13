@@ -1,5 +1,6 @@
-import type { On } from 'claude-code'
+import type { EngineInterface, On } from 'claude-code'
 
+import { blankNonShellHeredocs } from './parallel-sessions'
 import { segments, words } from './shell'
 
 // 2026-12-06: a session deleted Joe's secrets backup script and its hook because "Joe wasn't
@@ -8,17 +9,22 @@ import { segments, words } from './shell'
 // made dead, or Joe's OK. Scratch and temp paths pass.
 
 const SCRIPT = /\.(?:sh|bash|zsh|py|ts|js|mjs|tpl)$|(?:^|\/)(?:bin|hooks)\/[^/.]+$/
-const SCRATCH = /^(?:\/private)?\/tmp\/|\/scratchpad\/|(?:^|\/)node_modules\//
+const SCRATCH = /^(?:\/private)?\/(?:tmp|var\/folders)\/|\/scratchpad\/|(?:^|\/)node_modules\//
 const OK = /#\s*delete-ok:\s*\S/
 
 // The script paths a shell line would delete, minus scratch ones. Relative paths resolve against
 // cwd and any `cd` earlier in the line (2026-12-06: `cd scratchpad && rm fix.py` was refused).
-export function deletedScripts(command: string, cwd = ''): string[] {
+// `S=<dir>; rm $S/x.py` expands S (2026-12-13: scratchpad cleanups behind $S were refused), and a python
+// or node heredoc is code, not shell (a heredoc editing pre-commit text that mentions rm was refused).
+type Target = { arg: string; full: string }
+export function deletedScriptTargets(command: string, cwd = ''): Target[] {
   if (OK.test(command)) return []
-  const hits: string[] = []
+  const hits: Target[] = []
+  const vars = new Map<string, string>()
   let dir = cwd
-  for (const segment of segments(command)) {
+  for (const segment of segments(blankNonShellHeredocs(command))) {
     let w = words(segment)
+    if (w.length && w.every(a => /^\w+=/.test(a))) for (const a of w) vars.set(a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1))
     while (w[0] === 'sudo') w = w.slice(1)
     if (w[0] === 'cd' && w[1]) dir = w[1].startsWith('/') ? w[1] : `${dir}/${w[1]}`
     let args: string[] = []
@@ -28,11 +34,25 @@ export function deletedScripts(command: string, cwd = ''): string[] {
       if (i > 0 && w.slice(1, i).every((a, j, all) => a.startsWith('-') || all[j - 1] === '-C')) args = w.slice(i + 1)
     }
     for (const a of args) {
-      const full = a.startsWith('/') || !dir ? a : `${dir}/${a}`
-      if (!a.startsWith('-') && SCRIPT.test(a) && !SCRATCH.test(full)) hits.push(a)
+      const x = a.replace(/\$\{?(\w+)\}?/g, (m, v: string) => vars.get(v) ?? m)
+      const full = x.startsWith('/') || !dir ? x : `${dir}/${x}`
+      if (!a.startsWith('-') && SCRIPT.test(a) && !SCRATCH.test(full)) hits.push({ arg: a, full })
     }
   }
   return hits
+}
+
+export const deletedScripts = (command: string, cwd = '') => deletedScriptTargets(command, cwd).map(t => t.arg)
+
+// A file git neither tracks nor ignores was written this session (probes, *.tmp.mjs: 2026-12-13 audit);
+// Joe's hand-run tools are committed, or ignored local tooling, so those still need a reason.
+async function isUntrackedScratch($: EngineInterface, full: string): Promise<boolean> {
+  const dir = full.slice(0, full.lastIndexOf('/')) || '/'
+  const file = full.slice(full.lastIndexOf('/') + 1)
+  const tracked = await $.process.run(['git', '-C', dir, 'ls-files', '--error-unmatch', '--', file])
+  if (tracked.exitCode === 0 || /not a git repository/.test(tracked.stderr)) return false
+  const ignored = await $.process.run(['git', '-C', dir, 'check-ignore', '-q', '--', file])
+  return ignored.exitCode === 1
 }
 
 // 2026-12-07: a session ran a plain `op item delete` on two archived NAS logins; Joe: "No, never
@@ -62,7 +82,9 @@ export const REASON = (paths: string[]) =>
 export function registerDeleteGuard(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     if (deletes1PasswordItem(e.command)) return { deny: OP_REASON }
-    const paths = deletedScripts(e.command, await $.session.cwd())
+    const paths: string[] = []
+    for (const t of deletedScriptTargets(e.command, await $.session.cwd()))
+      if (/[$*?]/.test(t.full) || !(await isUntrackedScratch($, t.full))) paths.push(t.arg)
     return paths.length ? { deny: REASON(paths) } : next(e)
   })
 }
