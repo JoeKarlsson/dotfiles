@@ -29,6 +29,8 @@ test('the worktree script note goes out again when the conversation was compacte
 test('a subagent report is not a prompt from Joe', async () => {
   expect(isAgentOutput('<task-notification>\n<summary>launch plan for the talk</summary>')).toBe(true)
   expect(isAgentOutput('help me plan the launch of my talk')).toBe(false)
+  // a subagent hand-back is model output too (sessions 45e6800d, 8549c0a5, 2026-12-12)
+  expect(isAgentOutput('Another Claude session sent a message:\n<agent-message from="a8fc40ecc31581686">\n[Subagent hand-back] launch plan for the talk\n</agent-message>')).toBe(true)
 })
 
 const keys = (text: string) => topicsFor(text).map(t => t.key)

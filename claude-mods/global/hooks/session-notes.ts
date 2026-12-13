@@ -52,7 +52,9 @@ export const TOPICS: Topic[] = [
 export const isCdata = (cwd: string) => /\/dev\/cdata(\/|$)/.test(cwd)
 
 // A finished subagent arrives as a prompt; its report is not Joe asking (10 of 44 pointer injections, week of 2026-11-12).
-export const isAgentOutput = (text: string) => text.trimStart().startsWith('<task-notification>')
+// A SubagentHandback report arrives as an <agent-message> from "another Claude session".
+export const isAgentOutput = (text: string) =>
+  /^\s*(?:<task-notification>|(?:Another Claude session sent a message:\s*)?<agent-message\b)/.test(text)
 
 export function topicsFor(text: string): Topic[] {
   return TOPICS.filter(t => t.re.test(text))
