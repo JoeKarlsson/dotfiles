@@ -56,6 +56,13 @@ if grep -qE '(^|/)(executable_no-absolute-symlinks|test_no_absolute_symlinks\.sh
         exit 1
     fi
 fi
+if grep -qE '(^|/)(executable_pipefail-grep-q|test_pipefail_grep_q\.sh)$' <<<"$staged_files"; then
+    if ! out=$(bash tests/test_pipefail_grep_q.sh 2>&1); then
+        echo "$out"
+        echo "[pre-commit] pipefail-grep-q hook tests failed, commit blocked (override with: git commit --no-verify)"
+        exit 1
+    fi
+fi
 if grep -qE '(^|/)(executable_worktree-include|test_worktree_include\.sh)$' <<<"$staged_files"; then
     if ! out=$(bash tests/test_worktree_include.sh 2>&1); then
         echo "$out"

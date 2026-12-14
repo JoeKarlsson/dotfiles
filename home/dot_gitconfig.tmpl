@@ -119,6 +119,11 @@
 	command = ~/.config/git/hooks/no-absolute-symlinks
 	event = pre-commit
 
+# Refuses a new `cmd | grep -q` in a pipefail shell script: on long input the match reads false.
+[hook "pipefail-grep-q"]
+	command = ~/.config/git/hooks/pipefail-grep-q
+	event = pre-commit
+
 # Copies a repo's .worktreeinclude files into a worktree made by a plain `git worktree add`.
 [hook "worktree-include"]
 	command = ~/.config/git/hooks/worktree-include
