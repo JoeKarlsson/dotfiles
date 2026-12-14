@@ -12,7 +12,7 @@ key="$HOME/.config/chezmoi/key.txt"
 [ "$(age-keygen -y "$key")" = "$want" ] && exit 0
 echo "chezmoi age key is out of date; fetching the current one from 1Password" >&2
 umask 077
-op document get "chezmoi age key" --account my.1password.com --out-file "$key.new" --force
+op document get "chezmoi age key" --account my.1password.com --out-file "$key.new" --force >&2 # its path echo would read as a changed file in `chezmoi status`
 [ "$(age-keygen -y "$key.new")" = "$want" ] || {
   rm -f "$key.new"
   echo "1Password's \"chezmoi age key\" doesn't match the recipient in .chezmoi.toml.tmpl either" >&2

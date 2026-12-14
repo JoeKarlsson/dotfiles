@@ -16,7 +16,7 @@ mkdir -p "$T/bin" "$T/home/.config/chezmoi"
 cat > "$T/bin/op" <<'EOF'
 #!/bin/bash
 echo called >> "$T/op.log"
-while [ $# -gt 0 ]; do [ "$1" = --out-file ] && cp "$SERVE" "$2"; shift; done
+while [ $# -gt 0 ]; do [ "$1" = --out-file ] && cp "$SERVE" "$2" && echo "$2"; shift; done
 EOF
 chmod +x "$T/bin/op"
 key="$T/home/.config/chezmoi/key.txt"
@@ -30,6 +30,8 @@ check "stale key, 1Password has a wrong one: fails" "$(run "$T/old.txt")" 1
 check "stale key kept" "$(age-keygen -y "$key")" "$(age-keygen -y "$T/old.txt")"
 check "no .new left behind" "$([ -e "$key.new" ] && echo left)" ""
 
+check "stale key: nothing on stdout" "$(HOME="$T/home" PATH="$T/bin:$PATH" T="$T" SERVE="$T/new.txt" "$SCRIPT" "$want" 2>/dev/null)" ""
+cp "$T/old.txt" "$key"
 check "stale key: exits 0" "$(run "$T/new.txt")" 0
 check "stale key replaced" "$(age-keygen -y "$key")" "$want"
 
