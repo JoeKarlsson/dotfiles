@@ -47,7 +47,8 @@ Each machine needs the key at `~/.config/chezmoi/key.txt`; it's in personal
 1Password as the document "chezmoi age key", and `install.sh` fetches it with `op`.
 The key is a post-quantum hybrid one (ML-KEM-768 + X25519, `age-keygen` since age
 1.3). To rotate it, save the new key over that document and re-encrypt: a Mac
-holding an older key fetches the current one before its next apply. Edit with
+holding an older key fetches the current one (`bin/refresh-age-key`, chezmoi's
+`read-source-state.pre` hook) before its next chezmoi command. Edit with
 `chezmoi edit ~/.ssh/config.homelab`. Without the key, `chezmoi apply
 --exclude encrypted` applies everything else.
 

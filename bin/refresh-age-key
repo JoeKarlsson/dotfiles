@@ -1,16 +1,16 @@
-{{- if eq .chezmoi.os "darwin" -}}
 #!/bin/bash
-# The age key was rotated to a post-quantum one on 2026-12-07. A Mac still holding an older key
-# gets the current one from 1Password ("chezmoi age key") here, before chezmoi decrypts anything.
+# Usage: refresh-age-key <recipient>. Run by chezmoi's read-source-state.pre hook on Macs, so it
+# runs before any command decrypts (status and diff too, not only apply). A Mac holding a key for
+# another recipient (the 2026-12-07 rotation) gets the current one from 1Password ("chezmoi age key").
 # no-1password: age-keygen -y only reads a key's public half; this script fetches the key, never makes one.
 set -euo pipefail
-export PATH="/opt/homebrew/bin:$PATH"
+export PATH="$PATH:/opt/homebrew/bin"
+want=$1
 key="$HOME/.config/chezmoi/key.txt"
-want={{ .chezmoi.config.age.recipient | quote }}
 # No key at all is install.sh's "apply without encrypted files" path, not a stale key.
 [ -s "$key" ] || exit 0
 [ "$(age-keygen -y "$key")" = "$want" ] && exit 0
-echo "chezmoi age key is out of date; fetching the current one from 1Password"
+echo "chezmoi age key is out of date; fetching the current one from 1Password" >&2
 umask 077
 op document get "chezmoi age key" --account my.1password.com --out-file "$key.new" --force
 [ "$(age-keygen -y "$key.new")" = "$want" ] || {
@@ -19,4 +19,3 @@ op document get "chezmoi age key" --account my.1password.com --out-file "$key.ne
   exit 1
 }
 mv "$key.new" "$key"
-{{ end -}}
