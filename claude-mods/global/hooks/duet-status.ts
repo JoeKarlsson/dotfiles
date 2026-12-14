@@ -6,7 +6,8 @@ import { isChangeCommand } from './finish-check'
 // Claude Duet (2026-12-14): Joe's personal-account Claude reads his Google Drive and briefs him, but can't see
 // Claude Code, so it kept nagging him about work already done. A main-loop turn that changed something leaves one
 // line in today's file of the "Claude Code status" folder in his synced Drive, CData repos included (Joe asked).
-// A machine without that folder (claude-dev, a cloud session) skips it.
+// The CData Mac has no Google Drive, so there the folder is in OneDrive, which Duet reads through Microsoft 365.
+// A machine without either folder (claude-dev, a cloud session) skips it.
 
 // The reply's first line says what happened (global CLAUDE.md, "Replies to me"), without markdown, capped.
 export function summaryLine(answer: string): string | undefined {
@@ -20,7 +21,7 @@ export const repoName = (cwd: string) => cwd.replace(/\/\.claude\/worktrees\/[^/
 
 // Exit 3: no status folder on this machine. Appends this small are atomic, so parallel sessions don't interleave.
 export const APPEND_SCRIPT = [
-  'for d in "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive/Claude Code status"; do',
+  'for d in "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive/Claude Code status" "$HOME"/Library/CloudStorage/OneDrive-*/"Claude Code status"; do',
   '  [ -d "$d" ] || continue',
   '  f="$d/$(date +%F).md"',
   '  [ -f "$f" ] || printf "# Claude Code status, %s\\n\\n" "$(date +%F)" > "$f"',
