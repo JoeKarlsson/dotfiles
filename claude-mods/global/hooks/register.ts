@@ -11,6 +11,7 @@ import { registerClaudeMdGuard } from './claude-md-guard'
 import { registerCommitFormat } from './commit-format'
 import { resendDecisions } from './decisions'
 import { registerDesignCheck } from './design-check'
+import { noteDuetStatusAtTurnEnd, registerDuetStatus } from './duet-status'
 import { registerExcuseComments } from './excuse-comments'
 import { registerExitWorktree } from './exit-worktree'
 import { notifyFailure, toastFailure } from './failure'
@@ -98,6 +99,7 @@ export const register: Register = on => {
   registerLeftovers(on)
   registerAgentWaiting(on)
   registerMainSync(on)
+  registerDuetStatus(on)
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)
@@ -124,6 +126,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const answer = await next(e)
     if (e.agentId !== undefined) return answer
+    if (e.reason === 'answer') await noteDuetStatusAtTurnEnd($, e.answer)
     await followUpAtTurnEnd($, e.reason, e.answer)
     return e.reason === 'answer' ? unpushedUnderAnswer($, answer) : answer
   })
