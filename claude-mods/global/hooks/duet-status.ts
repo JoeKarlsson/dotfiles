@@ -10,7 +10,7 @@ import { isChangeCommand } from './finish-check'
 
 // The reply's first line says what happened (global CLAUDE.md, "Replies to me"), without markdown, capped.
 export function summaryLine(answer: string): string | undefined {
-  const first = answer.split('\n').map(l => l.replace(/[*`#>]/g, '').replace(/^\s*[-\d.]+\s+/, '').trim()).find(Boolean)
+  const first = answer.split('\n').map(l => l.replace(/[*`#>]/g, '').replace(/^\s*(?:-|\d+\.)\s+/, '').trim()).find(Boolean)
   if (!first) return undefined
   return first.length > 300 ? `${first.slice(0, 299)}…` : first
 }

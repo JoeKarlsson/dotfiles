@@ -5,6 +5,8 @@ import { markDuetChanged, noteDuetStatus, repoName, summaryLine } from '../hooks
 test('duet status: the first line of the reply, without markdown', async () => {
   expect(summaryLine('\n**Step 3 of 5 done:** schema updated.\n\nMore.')).toBe('Step 3 of 5 done: schema updated.')
   expect(summaryLine('- `fix` shipped')).toBe('fix shipped')
+  expect(summaryLine('3 files changed.')).toBe('3 files changed.')
+  expect(summaryLine('1. Deployed.')).toBe('Deployed.')
   expect(summaryLine('  \n')).toBeUndefined()
   expect(summaryLine('x'.repeat(400))?.length).toBe(300)
 })
