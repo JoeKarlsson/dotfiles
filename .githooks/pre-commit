@@ -46,42 +46,45 @@ while read -r mod; do
     fi
 done < <(git diff --cached --name-only | sed -n 's#^\(claude-mods/[^/]*\)/.*#\1#p' | sort -u)
 
-if git diff --cached --name-only | grep -qE '(^|/)(executable_no-absolute-symlinks|test_no_absolute_symlinks\.sh)$'; then
+# grep reads a here-string, not a pipe: under pipefail an early match SIGPIPEs a long
+# writer and the test reads false, which skipped cdata-skills' lint on a 1,687-file commit.
+staged_files=$(git diff --cached --name-only)
+if grep -qE '(^|/)(executable_no-absolute-symlinks|test_no_absolute_symlinks\.sh)$' <<<"$staged_files"; then
     if ! out=$(bash tests/test_no_absolute_symlinks.sh 2>&1); then
         echo "$out"
         echo "[pre-commit] no-absolute-symlinks hook tests failed, commit blocked (override with: git commit --no-verify)"
         exit 1
     fi
 fi
-if git diff --cached --name-only | grep -qE '(^|/)(executable_worktree-include|test_worktree_include\.sh)$'; then
+if grep -qE '(^|/)(executable_worktree-include|test_worktree_include\.sh)$' <<<"$staged_files"; then
     if ! out=$(bash tests/test_worktree_include.sh 2>&1); then
         echo "$out"
         echo "[pre-commit] worktree-include hook tests failed, commit blocked (override with: git commit --no-verify)"
         exit 1
     fi
 fi
-if git diff --cached --name-only | grep -qE '^(home/dot_zshrc|tests/test_claude_worktree_launch\.sh)$'; then
+if grep -qE '^(home/dot_zshrc|tests/test_claude_worktree_launch\.sh)$' <<<"$staged_files"; then
     if ! out=$(bash tests/test_claude_worktree_launch.sh 2>&1); then
         echo "$out"
         echo "[pre-commit] claude launcher tests failed, commit blocked (override with: git commit --no-verify)"
         exit 1
     fi
 fi
-if git diff --cached --name-only | grep -qE '^(bin/change|tests/test_change\.sh)$'; then
+if grep -qE '^(bin/change|tests/test_change\.sh)$' <<<"$staged_files"; then
     if ! out=$(bash tests/test_change.sh 2>&1); then
         echo "$out"
         echo "[pre-commit] bin/change tests failed, commit blocked (override with: git commit --no-verify)"
         exit 1
     fi
 fi
-if git diff --cached --name-only | grep -qE '^(\.githooks/pre-commit|tests/test_pre_commit_env_cleared\.sh)$'; then
+if grep -qE '^(\.githooks/pre-commit|tests/test_pre_commit_env_cleared\.sh)$' <<<"$staged_files"; then
     if ! out=$(bash tests/test_pre_commit_env_cleared.sh 2>&1); then
         echo "$out"
         echo "[pre-commit] the hook no longer clears git's variables for its tests, commit blocked (override with: git commit --no-verify)"
         exit 1
     fi
 fi
-if git diff --cached --name-only | grep -qE '^(claude-mods/global/hooks/private-sync\.ts|tests/test_private_sync_skips_recent\.sh)$'; then
+if grep -qE '^(claude-mods/global/hooks/private-sync\.ts|tests/test_private_sync_skips_recent\.sh)$' <<<"$staged_files"; then
     if ! out=$(bash tests/test_private_sync_skips_recent.sh 2>&1); then
         echo "$out"
         echo "[pre-commit] private-sync tests failed, commit blocked (override with: git commit --no-verify)"
