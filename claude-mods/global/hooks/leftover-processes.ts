@@ -212,6 +212,24 @@ export function abandonedServers(probe: NonNullable<ReturnType<typeof parseProbe
     p.cwd !== undefined && sessionHolding(p.cwd, probe.claudeCwds) === undefined)
 }
 
+// A server Joe started in his own terminal looks the same once detached; only Claude's shells set
+// CLAUDECODE=1, which their children inherit. `ps -E` prints a process's environment after its command.
+export const claudeStartedProbe = (pids: number[]) => `ps -E -o pid=,command= -p ${pids.join(',')} || :`
+
+/** Pids from claudeStartedProbe output whose environment has CLAUDECODE=1 */
+export function claudeStarted(psText: string): Set<number> {
+  return new Set([...psText.matchAll(/^\s*(\d+)\s.*(?:^|\s)CLAUDECODE=1(?:\s|$)/gm)].map(m => +m[1]!))
+}
+
+async function abandonedClaudeServers($: EngineInterface, probe: NonNullable<ReturnType<typeof parseProbe>>): Promise<Proc[]> {
+  const found = abandonedServers(probe)
+  if (!found.length) return []
+  const ran = await $.process.run(['/bin/zsh', '-c', claudeStartedProbe(found.map(p => p.pid))]).catch(toastFailure($, 'Checking which servers Claude started'))
+  if (!ran) return []
+  const ours = claudeStarted(ran.stdout)
+  return found.filter(p => ours.has(p.pid))
+}
+
 /** One kill command: a shell's whole group (what it started goes with it), any other process by pid */
 export function killCommand(procs: Proc[], probe: NonNullable<ReturnType<typeof parseProbe>>): string | undefined {
   const keep = new Set([probe.claude, probe.probe])
@@ -246,7 +264,7 @@ async function probeNow($: EngineInterface) {
 // Called from register.ts's session.start hook.
 export async function stopAbandonedServersAtStart($: EngineInterface) {
   const probe = await probeNow($)
-  if (probe) await stopProcesses($, abandonedServers(probe), probe, 'dev servers a closed session left running')
+  if (probe) await stopProcesses($, await abandonedClaudeServers($, probe), probe, 'dev servers a closed session left running')
 }
 
 // Called from register.ts's one session.end hook: this session's own leftovers, any age, then other closed sessions' servers.
@@ -255,7 +273,7 @@ export async function stopLeftoversAtEnd($: EngineInterface) {
   if (!probe) return
   const own = leftovers(probe, windows, 0)
   const ids = new Set(own.map(p => p.pid))
-  await stopProcesses($, [...own, ...abandonedServers(probe).filter(p => !ids.has(p.pid))], probe, 'what this session left running')
+  await stopProcesses($, [...own, ...(await abandonedClaudeServers($, probe)).filter(p => !ids.has(p.pid))], probe, 'what this session left running')
 }
 
 export function registerLeftovers(on: On) {

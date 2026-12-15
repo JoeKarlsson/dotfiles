@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { abandonedServers, etimeSeconds, killCommand, leftoverNote, leftovers, parseProbe, parseRows, PROBE, scratchHolders, scratchProbe, selfLedInWindows } from '../hooks/leftover-processes'
+import { abandonedServers, claudeStarted, claudeStartedProbe, etimeSeconds, killCommand, leftoverNote, leftovers, parseProbe, parseRows, PROBE, scratchHolders, scratchProbe, selfLedInWindows } from '../hooks/leftover-processes'
 
 // Real rows from `ps -axo pid=,ppid=,pgid=,etime=,lstart=,command=` on Joe's Mac, 2026-12-04; this Claude is 91090
 const probeOutput = `probe 91090 35279
@@ -200,4 +200,12 @@ test('leftover processes: the kill takes a shell\'s whole group, other processes
   const pick = (ids: number[]) => probe.procs.filter(p => ids.includes(p.pid))
   expect(killCommand(pick([91901, 35295, 35282]), probe)).toBe('kill -TERM -- 35295 -91901 2>&1 || :')
   expect(killCommand(pick([35279]), probe)).toBe(undefined)
+})
+
+test('leftover processes: only a server whose environment carries CLAUDECODE=1 counts as Claude\'s; one Joe started does not', async () => {
+  expect(claudeStartedProbe([77891, 2270])).toBe('ps -E -o pid=,command= -p 77891,2270 || :')
+  const psText = `77891 node start.js dev --port 3517 PATH=/usr/bin CLAUDECODE=1 HOME=/Users/joekarlsson
+ 2270 node vite dev PATH=/usr/bin NOTCLAUDECODE=1 HOME=/Users/joekarlsson
+`
+  expect([...claudeStarted(psText)]).toEqual([77891])
 })
