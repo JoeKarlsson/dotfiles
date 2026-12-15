@@ -119,13 +119,13 @@ function sessionHolding(dir: string, claudeCwds: Map<number, string>): number | 
  * STUCK_SHELL_SECONDS, and detached processes (parent 1, still in the group of the shell that started
  * them, so not a daemon or an app, which lead their own group) that began while one of its shell calls ran.
  */
-export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, windows: [number, number][]): Proc[] {
+export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, windows: [number, number][], minShellAge = STUCK_SHELL_SECONDS): Proc[] {
   const mine = (p: Proc) => p.pid !== probe.probe && p.ppid !== probe.probe && !MEANT_TO_STAY.test(p.command)
   // Every shell this session starts, its agents' included, sources the session's own snapshot file. A shell
   // outlives its parent when an agent is stopped, so the snapshot, not the parent, says whose it is
   // (2026-12-11: 38 agent shells sat on ship.sh drill waits for over an hour, unflagged)
   const ownShell = (p: Proc) => p.ppid === probe.claude || (probe.snapshot !== undefined && p.command.includes(probe.snapshot))
-  const stuckShell = (p: Proc) => /shell-snapshots/.test(p.command) && ownShell(p) && p.age >= STUCK_SHELL_SECONDS
+  const stuckShell = (p: Proc) => /shell-snapshots/.test(p.command) && ownShell(p) && p.age >= minShellAge
   // lstart has whole seconds
   // A group leader that's still alive names the session; once it has exited, the session whose working
   // directory holds the process's names it; failing both, the start time is all that's left
@@ -164,6 +164,7 @@ const windows: [number, number][] = []
 const noted = new Set<string>()
 export function resetLeftovers() {
   windows.length = 0
+  lastSnapshot = undefined
   noted.clear()
 }
 
@@ -178,6 +179,7 @@ export async function takeLeftoverNote($: EngineInterface): Promise<string | und
     $.ui.toast(`The leftover-process check failed: no "probe" line in the ps output (${text.slice(0, 80)})`)
     return undefined
   }
+  lastSnapshot = probe.snapshot ?? lastSnapshot
   const found = leftovers(probe, windows)
   const candidates = selfLedInWindows(text, windows)
   if (candidates.length) {
@@ -191,6 +193,69 @@ export async function takeLeftoverNote($: EngineInterface): Promise<string | und
   const fresh = found.filter(p => !noted.has(`${p.pid}@${p.start}`)).slice(0, 10)
   for (const p of fresh) noted.add(`${p.pid}@${p.start}`)
   return fresh.length ? leftoverNote(fresh, probe.procs) : undefined
+}
+
+// Joe (2026-12-15): "you keep working and abandoning things, and then it just slows my computer down".
+// The turn-end note above only asks, and a session closed mid-task never reads it: a preview kept up
+// "while Joe looks" outlived its session for good. So the end of a session stops what it left, shells
+// of any age included, and every session's start and end stops dev servers that a closed session left.
+export const DEV_SERVER = /\b(astro|vite|next|nuxt|wrangler|workerd|mint|mintlify|webpack|parcel|eleventy|hugo|jekyll|docusaurus|storybook|http-server|live-server)\b.*\b(dev|preview|serve|start)\b|\bhttp\.server\b|\bnpm (run|exec) (dev|preview|start)\b/
+
+/**
+ * Dev servers no live session owns: detached (parent launchd, not leading its group, so not an app), their
+ * group's leader gone or itself orphaned, and no live Claude's directory holding theirs. One without a
+ * known directory is left alone.
+ */
+export function abandonedServers(probe: NonNullable<ReturnType<typeof parseProbe>>): Proc[] {
+  const leaderLive = (p: Proc) => probe.procs.some(o => o.pid === p.pgid && o.ppid !== 1)
+  return probe.procs.filter(p => p.ppid === 1 && p.pgid !== p.pid && DEV_SERVER.test(p.command) && !leaderLive(p) &&
+    p.cwd !== undefined && sessionHolding(p.cwd, probe.claudeCwds) === undefined)
+}
+
+/** One kill command: a shell's whole group (what it started goes with it), any other process by pid */
+export function killCommand(procs: Proc[], probe: NonNullable<ReturnType<typeof parseProbe>>): string | undefined {
+  const keep = new Set([probe.claude, probe.probe])
+  const targets = [...new Set(procs.filter(p => !keep.has(p.pid) && !keep.has(p.pgid)).map(p => (/shell-snapshots/.test(p.command) && p.pgid === p.pid ? `-${p.pid}` : `${p.pid}`)))]
+  return targets.length ? `kill -TERM -- ${targets.join(' ')} 2>&1 || :` : undefined
+}
+
+/** Stops what killCommand picks and toasts each; the shell call's own failure is toasted, never swallowed */
+export async function stopProcesses($: EngineInterface, procs: Proc[], probe: NonNullable<ReturnType<typeof parseProbe>>, why: string) {
+  const command = killCommand(procs, probe)
+  if (!command) return
+  const ran = await $.process.run(['/bin/zsh', '-c', command]).catch(toastFailure($, `Stopping ${why}`))
+  if (ran?.stdout.trim()) $.ui.toast(`Stopping ${why}: ${ran.stdout.trim().slice(0, 200)}`)
+  $.ui.toast(`Stopped ${why}: ${procs.map(p => `${p.pid} ${p.command.slice(0, 50)}`).join('; ').slice(0, 300)}`)
+}
+
+// At session end no tool call runs ("no session is bound"), so these probes go through $.process.run.
+// Its shell isn't one of the session's, so it carries no snapshot name: the turn-end probe's is kept.
+let lastSnapshot: string | undefined
+async function probeNow($: EngineInterface) {
+  const ran = await $.process.run(['/bin/zsh', '-c', PROBE]).catch(toastFailure($, 'The leftover-process check'))
+  if (!ran) return null
+  const probe = parseProbe(ran.stdout)
+  if (!probe) {
+    $.ui.toast(`The leftover-process check failed: no "probe" line in the ps output (${(ran.stdout + ran.stderr).slice(0, 80)})`)
+    return null
+  }
+  probe.snapshot ??= lastSnapshot
+  return probe
+}
+
+// Called from register.ts's session.start hook.
+export async function stopAbandonedServersAtStart($: EngineInterface) {
+  const probe = await probeNow($)
+  if (probe) await stopProcesses($, abandonedServers(probe), probe, 'dev servers a closed session left running')
+}
+
+// Called from register.ts's one session.end hook: this session's own leftovers, any age, then other closed sessions' servers.
+export async function stopLeftoversAtEnd($: EngineInterface) {
+  const probe = await probeNow($)
+  if (!probe) return
+  const own = leftovers(probe, windows, 0)
+  const ids = new Set(own.map(p => p.pid))
+  await stopProcesses($, [...own, ...abandonedServers(probe).filter(p => !ids.has(p.pid))], probe, 'what this session left running')
 }
 
 export function registerLeftovers(on: On) {

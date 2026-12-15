@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { etimeSeconds, leftoverNote, leftovers, parseProbe, parseRows, PROBE, scratchHolders, scratchProbe, selfLedInWindows } from '../hooks/leftover-processes'
+import { abandonedServers, etimeSeconds, killCommand, leftoverNote, leftovers, parseProbe, parseRows, PROBE, scratchHolders, scratchProbe, selfLedInWindows } from '../hooks/leftover-processes'
 
 // Real rows from `ps -axo pid=,ppid=,pgid=,etime=,lstart=,command=` on Joe's Mac, 2026-12-04; this Claude is 91090
 const probeOutput = `probe 91090 35279
@@ -158,4 +158,46 @@ snapshot shell-snapshots/snapshot-zsh-17-mine.sh
 
 test('leftover processes: the probe names its own snapshot file', async () => {
   expect(PROBE).toContain("grep -o 'shell-snapshots/[^ ]*'")
+})
+
+// Shapes from Joe's Mac on 2026-12-15: a live session's detached astro preview, and the same rows once its session closed
+const serverRows = (claudes: string, claudeCwds: string) => `probe 91090 35279
+76890     1 76885    10:00 Tue Dec 15 10:00:00 2026     npm exec astro preview --port 4687
+76981 76890 76885    10:00 Tue Dec 15 10:00:00 2026     node /Users/joekarlsson/Documents/dev/joe/joekarlsson.com/.claude/worktrees/esp32-gadget/node_modules/.bin/astro preview --port 4687
+77891     1 77878    10:00 Tue Dec 15 10:00:00 2026     node /opt/homebrew/lib/node_modules/mint/node_modules/@mintlify/cli/bin/start.js dev --port 3517
+77900     1 77878    10:00 Tue Dec 15 10:00:00 2026     sleep 600
+claudes ${claudes}
+${claudeCwds}p76890
+fcwd
+n/Users/joekarlsson/Documents/dev/joe/joekarlsson.com/.claude/worktrees/esp32-gadget
+p77891
+fcwd
+n/Users/joekarlsson/.mintlify/mint/apps/client
+p77900
+fcwd
+n/Users/joekarlsson
+`
+
+test('leftover processes: a dev server no live session holds is abandoned; one in a live session\'s directory, and a non-server, are not', async () => {
+  const live = parseProbe(serverRows('91090,9081', 'p9081\nfcwd\nn/Users/joekarlsson/Documents/dev/joe/joekarlsson.com\n'))!
+  expect(abandonedServers(live).map(p => p.pid)).toEqual([77891])
+  const closed = parseProbe(serverRows('91090', ''))!
+  expect(abandonedServers(closed).map(p => p.pid)).toEqual([76890, 77891])
+})
+
+test('leftover processes: a dev server whose group leader is a live shell is not abandoned', async () => {
+  const probe = parseProbe(serverRows('91090', '') + '77878 59321 77878    10:00 Tue Dec 15 10:00:00 2026     /bin/zsh -c source /Users/joekarlsson/.claude/shell-snapshots/snapshot-zsh-9.sh && eval \'mint dev\'\n')!
+  expect(abandonedServers(probe).map(p => p.pid)).toEqual([76890])
+})
+
+test('leftover processes: at session end every own shell counts, fresh ones too', async () => {
+  const probe = parseProbe(probeOutput)!
+  expect(leftovers(probe, [], 0).map(p => p.pid).sort()).toEqual([29881, 91901])
+})
+
+test('leftover processes: the kill takes a shell\'s whole group, other processes by pid, and never this Claude or the probe', async () => {
+  const probe = parseProbe(probeOutput)!
+  const pick = (ids: number[]) => probe.procs.filter(p => ids.includes(p.pid))
+  expect(killCommand(pick([91901, 35295, 35282]), probe)).toBe('kill -TERM -- 35295 -91901 2>&1 || :')
+  expect(killCommand(pick([35279]), probe)).toBe(undefined)
 })

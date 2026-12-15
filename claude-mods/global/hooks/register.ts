@@ -19,7 +19,7 @@ import { registerFinishCheck, resetFinishCheck } from './finish-check'
 import { resetHandoffNote, withHandoffInstructions, withHandoffNote } from './handoff-compact'
 import { registerHomeClutter } from './home-clutter'
 import { registerHooksPath, relativizeHooksPathAtStart } from './hooks-path'
-import { registerLeftovers } from './leftover-processes'
+import { registerLeftovers, stopAbandonedServersAtStart, stopLeftoversAtEnd } from './leftover-processes'
 import { registerLintConfig } from './lint-config'
 import { registerMainSync } from './main-sync'
 import { registerKeystrokeGuard } from './keystroke-guard'
@@ -108,6 +108,7 @@ export const register: Register = on => {
     void relativizeHooksPathAtStart($)
     void toastBareCheckouts($).catch(toastFailure($, 'Checking the shared checkouts for core.bare'))
     void toastLastSyncFailure($).catch(toastFailure($, 'Reading the last claude-private sync status'))
+    void stopAbandonedServersAtStart($)
     $.clock.every(30_000, () => void updateStatus($))
     return started
   })
@@ -134,7 +135,7 @@ export const register: Register = on => {
   // The one session.end hook: features export what they do at the end.
   on('session.end', async ($, e, next) => {
     if (e.reason === 'clear') resendDecisions()
-    await Promise.all([notifyUnpushedAtEnd($), startPrivateSync($), e.reason === 'clear' ? null : forgetTouches($).catch(notifyFailure($, 'removing the parallel-session record'))])
+    await Promise.all([stopLeftoversAtEnd($), notifyUnpushedAtEnd($), startPrivateSync($), e.reason === 'clear' ? null : forgetTouches($).catch(notifyFailure($, 'removing the parallel-session record'))])
     return next(e)
   })
 
