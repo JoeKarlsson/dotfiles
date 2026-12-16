@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { abandonedServers, claudeStarted, claudeStartedProbe, etimeSeconds, killCommand, leftoverNote, leftovers, parseProbe, parseRows, PROBE, scratchHolders, scratchProbe, selfLedInWindows } from '../hooks/leftover-processes'
+import { abandonedServers, claudeStarted, claudeStartedProbe, etimeSeconds, killCommand, leftoverNote, leftovers, PUSH_HOOK_JOB, parseProbe, parseRows, PROBE, scratchHolders, scratchProbe, selfLedInWindows } from '../hooks/leftover-processes'
 
 // Real rows from `ps -axo pid=,ppid=,pgid=,etime=,lstart=,command=` on Joe's Mac, 2026-12-04; this Claude is 91090
 const probeOutput = `probe 91090 35279
@@ -208,4 +208,26 @@ test('leftover processes: only a server whose environment carries CLAUDECODE=1 c
  2270 node vite dev PATH=/usr/bin NOTCLAUDECODE=1 HOME=/Users/joekarlsson
 `
   expect([...claudeStarted(psText)]).toEqual([77891])
+})
+
+test('leftover processes: a git push hook\'s detached follow-up is left to finish; one still running past the stuck age is flagged', async () => {
+  // 2026-12-16: right after a foreground `git push`, its pre-push hook's detached sync was flagged at 0 min and
+  // exited seconds later. Leader (the push's shell) gone, directory this session's, started during the call.
+  const rows = (etime: string) => `probe 91090 35279
+45173     1 44461    ${etime} Wed Dec 16 10:00:00 2026     bash .githooks/pre-push origin git@github.com:x/y.git
+claudes 91090
+p91090
+fcwd
+n/Users/joekarlsson/claude-skills/.claude/worktrees/spark
+p45173
+fcwd
+n/Users/joekarlsson/claude-skills/.claude/worktrees/spark
+`
+  const callRan: [number, number][] = [[Date.parse('Wed Dec 16 09:59:50 2026'), Date.parse('Wed Dec 16 10:00:01 2026')]]
+  expect(leftovers(parseProbe(rows('00:01'))!, callRan).map(p => p.pid)).toEqual([])
+  // The session-end sweep (any age) doesn't kill it mid-sync either
+  expect(leftovers(parseProbe(rows('00:01'))!, callRan, 0).map(p => p.pid)).toEqual([])
+  expect(leftovers(parseProbe(rows('31:00'))!, callRan).map(p => p.pid)).toEqual([45173])
+  expect(PUSH_HOOK_JOB.test('/bin/bash /Users/j/repo/.git/hooks/pre-push origin url')).toBe(true)
+  expect(PUSH_HOOK_JOB.test('vim .githooks/pre-push-notes.md')).toBe(false)
 })

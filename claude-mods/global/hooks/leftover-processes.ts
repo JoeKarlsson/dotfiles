@@ -59,6 +59,14 @@ export function scratchHolders(lsofText: string, sessionId: string): Set<number>
 // Firefox's equivalent is its crashhelper, flagged after a session restarted Joe's Firefox (2026-12-09).
 export const MEANT_TO_STAY = /\bop daemon\b|continuous-learning-v2\/agents\/observer-loop\.sh|\/(chrome_)?crashpad_handler( |$)|\/Firefox\.app\/Contents\/MacOS\/crashhelper /
 
+// 2026-12-16: twice, right after a foreground `git push`, "bash .githooks/pre-push origin git@github.com:..."
+// was flagged at 0 min and gone by the time anyone looked. claude-skills' pre-push detaches its own follow-up
+// on purpose (`( ... ) & disown`: wait for origin to take the push, then sync prxbox1 and fast-forward the main
+// checkout), so it sits under launchd in the dead shell's group for seconds to minutes, then exits on its own.
+// Like a background shell, one still running past STUCK_SHELL_SECONDS is stuck, and is flagged; and the
+// session-end sweep leaves a young one alone, since killing it mid-sync leaves the hosts behind.
+export const PUSH_HOOK_JOB = /(^|[\s/])(\.githooks|\.git\/hooks)\/pre-push( |$)/
+
 export type Proc = { pid: number; ppid: number; pgid: number; age: number; start: number; command: string; cwd?: string }
 
 /** Seconds in a ps etime: [[dd-]hh:]mm:ss */
@@ -120,7 +128,8 @@ function sessionHolding(dir: string, claudeCwds: Map<number, string>): number | 
  * them, so not a daemon or an app, which lead their own group) that began while one of its shell calls ran.
  */
 export function leftovers(probe: NonNullable<ReturnType<typeof parseProbe>>, windows: [number, number][], minShellAge = STUCK_SHELL_SECONDS): Proc[] {
-  const mine = (p: Proc) => p.pid !== probe.probe && p.ppid !== probe.probe && !MEANT_TO_STAY.test(p.command)
+  const pushHookAtWork = (p: Proc) => PUSH_HOOK_JOB.test(p.command) && p.age < STUCK_SHELL_SECONDS
+  const mine = (p: Proc) => p.pid !== probe.probe && p.ppid !== probe.probe && !MEANT_TO_STAY.test(p.command) && !pushHookAtWork(p)
   // Every shell this session starts, its agents' included, sources the session's own snapshot file. A shell
   // outlives its parent when an agent is stopped, so the snapshot, not the parent, says whose it is
   // (2026-12-11: 38 agent shells sat on ship.sh drill waits for over an hour, unflagged)
