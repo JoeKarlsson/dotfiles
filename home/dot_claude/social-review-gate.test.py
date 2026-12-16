@@ -52,6 +52,15 @@ class Gate(unittest.TestCase):
             draft.write_text('changed after approval')
             self.assertTrue(gate.unreviewed(edit))
 
+    def test_resuming_a_reader_reviewer_counts_as_a_review(self):
+        launch = json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 't1', 'name': 'Agent',
+                                                                            'input': {'subagent_type': 'reader-reviewer'}}]}})
+        result = json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 't1',
+                                                                       'content': [{'type': 'text', 'text': 'agentId: abc123 (internal ID)'}]}]}})
+        edit = call('Edit', file_path=DRAFT)
+        self.assertFalse(gate.unreviewed([launch, result, edit, call('SendMessage', to='abc123', message='re-check')]))
+        self.assertTrue(gate.unreviewed([launch, result, edit, call('SendMessage', to='someone-else', message='hi')]))
+
     def test_other_files_and_other_agents_are_ignored(self):
         self.assertFalse(gate.unreviewed([call('Write', file_path='/Users/joekarlsson/notes.md'),
                                           call('Agent', subagent_type='Explore', prompt='p')]))

@@ -39,24 +39,47 @@ def approved_as_is(draft):
         return False
 
 
+AGENT_ID = re.compile(r'agentId: (\w+)')
+
+
 def is_reader_review(block):
     return block.get('name') == 'Agent' and (block.get('input') or {}).get('subagent_type') == 'reader-reviewer'
 
 
+def tool_result_text(block):
+    content = block.get('content')
+    if isinstance(content, list):
+        return ' '.join(part.get('text', '') for part in content if isinstance(part, dict))
+    return content if isinstance(content, str) else ''
+
+
 def unreviewed(transcript_lines):
+    """Drafts written since the last reader review. Resuming a reader-reviewer with SendMessage
+    counts as a review: on 2026-12-16 a resumed reviewer re-read and passed the draft, and the
+    gate still blocked because it only knew fresh Agent calls."""
     written_since_review = set()
+    review_calls, reviewer_ids = set(), set()
     for line in transcript_lines:
         try:
             entry = json.loads(line)
         except ValueError:
             continue
         content = (entry.get('message') or {}).get('content')
-        if entry.get('type') != 'assistant' or not isinstance(content, list):
+        if not isinstance(content, list):
+            continue
+        if entry.get('type') == 'user':
+            for block in content:
+                if isinstance(block, dict) and block.get('type') == 'tool_result' and block.get('tool_use_id') in review_calls:
+                    reviewer_ids.update(AGENT_ID.findall(tool_result_text(block)))
+            continue
+        if entry.get('type') != 'assistant':
             continue
         for block in content:
             if block.get('type') != 'tool_use':
                 continue
-            if is_reader_review(block):
+            resumed_reviewer = block.get('name') == 'SendMessage' and (block.get('input') or {}).get('to') in reviewer_ids
+            if is_reader_review(block) or resumed_reviewer:
+                review_calls.add(block.get('id'))
                 written_since_review.clear()
             else:
                 written_since_review.update(drafts_written(block))
