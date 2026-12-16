@@ -119,6 +119,8 @@ export function handsJoeSteps(answer: string): boolean {
     !/\b(I|I'(?:ll|ve|m)|we|try it|to see it)\b/i.test(sentence) && (sentence.match(UI_STEP)?.length ?? 0) >= 3)
 }
 
+let stepsSent = false
+
 export const stepsNote =
   'Before you stop (global mod, finish check): your reply hands Joe steps to do. Do every step you can yourself ' +
   '(CLI, API, Chrome, op) and hand him only the part that truly needs him, such as typing a password, saying why ' +
@@ -129,7 +131,10 @@ export const stepsNote =
 export function takeFinishNote(answer: string, running = 0): string | undefined {
   if (running) { deferred ||= changed; return undefined }
   if (promisesMoreWork(answer)) { changed = deferred = false; return promiseNote }
-  if (handsJoeSteps(answer)) { changed = deferred = false; return stepsNote }
+  // Once per run: steps only Joe can do (a phone app, a physical switch) would otherwise bounce back every turn.
+  const stepsSentLastTurn = stepsSent
+  stepsSent = false
+  if (!stepsSentLastTurn && handsJoeSteps(answer)) { stepsSent = true; changed = deferred = false; return stepsNote }
   if (!changed) return undefined
   changed = deferred = false
   return endsOnStep3(answer) || closesCleanly(answer) ? undefined : finishNote

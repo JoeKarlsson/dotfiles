@@ -49,6 +49,8 @@ test('finish check: a reply handing Joe steps it could do gets the do-it-yoursel
   // 05b86622 and 450efd69 (2026-12-15): Joe answered "No, I want you to restore it" / "No, I want you to do it".
   const restore = 'Your SEMrush login still exists. To get it back, open 1Password, go to **Archive**, open "SEMrush" and choose **Restore**.\n\nEverything\'s committed, so you\'re good to go.'
   expect(takeFinishNote(restore)).toBe(stepsNote)
+  // the reply after the note may still need Joe for the steps: no second bounce
+  expect(takeFinishNote(restore)).toBeUndefined()
   expect(handsJoeSteps('Until then it uses last week\'s.\n\nHave you logged out of SEMrush in Chrome and done the exporter login yet?')).toBe(true)
   expect(handsJoeSteps('I opened 1Password, went to Archive, opened "SEMrush" and chose Restore.')).toBe(false)
   expect(handsJoeSteps('Try it: open the dashboard, click **Morning Mix** and choose **Play**.')).toBe(false)
