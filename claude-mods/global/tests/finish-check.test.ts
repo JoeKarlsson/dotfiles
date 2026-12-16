@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { endsOnStep3, isChangeCommand, promiseNote, closesCleanly, takeFinishNote } from '../hooks/finish-check'
+import { endsOnStep3, handsJoeSteps, isChangeCommand, promiseNote, closesCleanly, stepsNote, takeFinishNote } from '../hooks/finish-check'
 
 test('finish check: a closing question with a one-line recommendation counts as ending on the question', async () => {
   expect(endsOnStep3('Report.\n\nApply all 9? My recommendation is yes.')).toBe(true)
@@ -43,4 +43,16 @@ test('a finished task that closes cleanly passes, without the housekeeping lines
   expect(closesCleanly('Done.\n\nYou’re all set.')).toBe(true)
   expect(closesCleanly('Done.\n\nAlso fixed: nothing found (checked: the hook).')).toBe(false)
   expect(closesCleanly('You\'re good to go.\nI\'ll watch CI next.')).toBe(false)
+})
+
+test('finish check: a reply handing Joe steps it could do gets the do-it-yourself note', async () => {
+  // 05b86622 and 450efd69 (2026-12-15): Joe answered "No, I want you to restore it" / "No, I want you to do it".
+  const restore = 'Your SEMrush login still exists. To get it back, open 1Password, go to **Archive**, open "SEMrush" and choose **Restore**.\n\nEverything\'s committed, so you\'re good to go.'
+  expect(takeFinishNote(restore)).toBe(stepsNote)
+  expect(handsJoeSteps('Until then it uses last week\'s.\n\nHave you logged out of SEMrush in Chrome and done the exporter login yet?')).toBe(true)
+  expect(handsJoeSteps('I opened 1Password, went to Archive, opened "SEMrush" and chose Restore.')).toBe(false)
+  expect(handsJoeSteps('Try it: open the dashboard, click **Morning Mix** and choose **Play**.')).toBe(false)
+  expect(handsJoeSteps('Open http://localhost:4321 to see the new header.')).toBe(false)
+  // 7d9969fe: a tool's own text quoted in the reply
+  expect(handsJoeSteps('Lines like "STOP: Have you called search_context yet? Call it FIRST."')).toBe(false)
 })

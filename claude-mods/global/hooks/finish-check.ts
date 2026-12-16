@@ -108,11 +108,28 @@ export const promiseNote =
   'Before you stop (global mod, finish check): your reply ends by saying what you\'ll do next. Do it now in this turn, ' +
   'or, if it needs Joe, end on the one yes/no question instead.'
 
+// The reply hands Joe steps it could do itself: a click path ("To get it back, open 1Password, go to
+// **Archive** ... and choose **Restore**", 05b86622) or asking whether he did one yet ("Have you logged out
+// of SEMrush in Chrome ... yet?", 450efd69). Joe answered "No, I want you to ..." both times (context audit
+// 2026-12-16). A "try it" line showing him a result is fine.
+const UI_STEP = /\b(open|go to|click|choose|select|tap|log (?:in|out)|sign (?:in|out)|navigate to)\b/gi
+export function handsJoeSteps(answer: string): boolean {
+  if (/(?:^|[.!]\s+)Have you (?:\w+ed|done|run|set up|signed|logged)\b[^?\n]*\byet\?/im.test(answer)) return true
+  return answer.split(/(?<=[.!?])\s+|\n+/).some(sentence =>
+    !/\b(I|I'(?:ll|ve|m)|we|try it|to see it)\b/i.test(sentence) && (sentence.match(UI_STEP)?.length ?? 0) >= 3)
+}
+
+export const stepsNote =
+  'Before you stop (global mod, finish check): your reply hands Joe steps to do. Do every step you can yourself ' +
+  '(CLI, API, Chrome, op) and hand him only the part that truly needs him, such as typing a password, saying why ' +
+  '(Joe, 2026-12-15: "No, I want you to restore it").'
+
 // The one turn.complete hook lives in open-outputs.ts; it asks this.
 // running: background agents and shells the main loop started that are still going.
 export function takeFinishNote(answer: string, running = 0): string | undefined {
   if (running) { deferred ||= changed; return undefined }
   if (promisesMoreWork(answer)) { changed = deferred = false; return promiseNote }
+  if (handsJoeSteps(answer)) { changed = deferred = false; return stepsNote }
   if (!changed) return undefined
   changed = deferred = false
   return endsOnStep3(answer) || closesCleanly(answer) ? undefined : finishNote
