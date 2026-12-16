@@ -90,6 +90,16 @@ joekarlsson.com and my art sites are cut-paper and stop-motion, not polished app
 - #5, #7, #14, #19 and #20 only matter where something is dragged or travels, like the drawing board. Skip them on plain pages.
 - #25 is already done as the sticker squash. Wind-ups (#26) and exaggeration (#32) fit the paper kit and the games. The stepped boil and crayon redraws are the site's character (#33), not library defaults; they're ambient, so #27 only asks that they don't sit right next to the control a visitor is using.
 
+## Scroll-driven stages (concept sites only)
+
+Only where the [concept exception](/web-design-no-ai-slop.md) unlocks scroll-driven motion: a section the scroll plays (a pinned diagram, a path that draws, a sideways reel). Never on joekarlsson.com beyond the draw-ins above.
+
+- **Native first.** A CSS scroll-driven animation (`animation-timeline: view()` or `scroll()`, Modern Web Guidance `guides/ui-behaviors/motion.md`) needs no JavaScript and stays on the compositor. Reach for a script only when the beat needs logic CSS can't do (a counter, a frame sequence, a rider on a path).
+- **Then the vendored patterns** in `~/.claude/vendor/scrolltide/` (MIT, README there): one `requestAnimationFrame` loop for the page, each pinned section reading its own progress and writing styles directly, never through framework state. Leave out the Lenis smoothing in `engine.md` unless Joe asks for it; the loop works on native scroll, and that's one dependency fewer.
+- **Hand off with an apron.** A pinned stage's last layer carries a solid block of the next section's colour, so the stage climbs off with no seam or blank band.
+- **Fit an edge-to-edge wordmark by measuring it**, not with a `vw` guess: render it at a probe size, measure, scale to the container (`patterns/type.md`). Font widths make `vw` sizes overflow or fall short.
+- **Check it down the whole scroll**, not only at the top: `node ~/.claude/vendor/scrolltide/scripts/scrollshot.mjs <url|dist|page.html> <scratch-dir> --reduced` (add `--stops 0,10,20,...` for long stages). Look at every checkpoint: something changed since the last one, the subject is in frame on the phone, every line reads, and the reduced-motion shots show every block as a still layout.
+
 ## Reference sites
 
 Look here for ideas and implementation detail, then run what you take through the rules above. Saved 2026-11-13.

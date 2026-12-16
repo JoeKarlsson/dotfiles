@@ -46,6 +46,14 @@ npx -y impeccable@4.8.2 detect --json <source files> > impeccable-src.json
 
 Exit 2 means findings, 0 clean, 1 couldn't scan. Never run its `install`, `init`, `live` or `login`. Its findings are leads, not findings: Impeccable's taste is stricter than Joe's (it bans every colored side border and every marquee, for example), so open the code behind each one and keep it only if Joe's rules agree. Known misreads on joekarlsson.com: `buried-raster` on `[data-halftone]` images (a canvas draws them on top) and `broken-image` on the lightbox `<img>` (script sets its src). Give a one-line count of what you dropped.
 
+A page with scroll-driven motion (`position: sticky` stages, `animation-timeline`, a scroll loop in its scripts) can look right at the top and be broken three screens down, and the full-page shot only shows it at rest. Also run the checkpoint script on it:
+
+```bash
+node ~/.claude/vendor/scrolltide/scripts/scrollshot.mjs <url> <scratch-dir>/scroll --reduced
+```
+
+It shoots desktop and phone at 0/25/50/75/100% and a reduced-motion pass, and flags a checkpoint identical to the one before (a stage that stopped moving). It loads Playwright from the current folder, so run it from the site's repo, or from `~/Documents/dev/joe/joekarlsson.com` when the site has none. Look at every shot and check them against "Scroll-driven stages" in `web-motion.md`.
+
 - **Look at every screenshot.** The viewport shots are what a visitor sees first; read the full-page ones for structure and the end of the page. Full-page phone shots get downscaled hard, so for detail on a long page, take an extra screenshot clipped to the area in question.
 - **Walk the main task** on each page (find a post, subscribe, contact, get back home) and note every step, jump and dead end. Never submit a form that creates a real record (a subscription, a message, an order); read its `action` and the code that handles it instead, and say you didn't submit it.
 - **Read the code** behind anything you flag, so the finding cites `path:line`.
