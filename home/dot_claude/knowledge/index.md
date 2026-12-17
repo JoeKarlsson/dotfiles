@@ -7,6 +7,7 @@ Open Knowledge Format bundle for rules that matter only in some sessions; `~/.cl
 
 ## Concepts
 
+- [Pitching Connect AI x Doom](/doom-pitch.md): Read before writing anything about the Doom level built from MCP data (talk title, CFP, post, video script, social, README): open on "the first playable Doom levels built from MCP data, and Claude plays them", titles name what people will see, never a mechanism or problem setup first, red door one line at most
 - [Waiting on GitHub Actions runs](/github-ci-waiting.md): Read before waiting on a CI, deploy or dispatched run from a session: one `gh run watch` at a time with a long interval or one check after the run's usual length, and a `gh` 403 "rate limit" means the shared 5,000-an-hour quota ran out, not that the run failed (check the reset time, check once after it)
 - [Parallel sessions: one worktree each](/worktree-workflow.md): Why parallel Claude sessions in one repo need a worktree each, how to ship from one (rebase, push HEAD:main), gitignored files via .worktreeinclude, and removing it when done (ExitWorktree discard_changes rule)
 - [Writing and testing mod hooks](/mod-hooks.md): Read before writing or testing a hook in a Claude Code mod: one unmatched hook per event (register.ts owns it), `$` only into top-level functions, test stand-ins answer `{ value }` and register before the first `$` call
