@@ -62,7 +62,7 @@ test('delete guard: what passes', async () => {
 })
 
 test('delete guard: a 1Password item or document is archived, never deleted', async () => {
-  // The 2026-12-07 deletes of the notifiarr and 192.168.0.180 logins
+  // The 2026-12-07 deletes of the notifiarr and NAS logins
   expect(deletes1PasswordItem('for i in a b; do op --account my.1password.com item delete $i && echo deleted $i; done')).toBe(true)
   expect(deletes1PasswordItem('op item delete abc --vault Personal')).toBe(true)
   expect(deletes1PasswordItem('op document delete abc')).toBe(true)

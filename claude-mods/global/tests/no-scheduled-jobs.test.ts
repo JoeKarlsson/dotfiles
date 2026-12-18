@@ -25,7 +25,7 @@ test('no scheduled jobs: what passes', async () => {
   expect(schedulingAction('ls ~/Library/LaunchAgents && cat ~/Library/LaunchAgents/x.plist')).toBe(null)
   expect(schedulingAction('rm -f ~/Library/LaunchAgents/x.plist')).toBe(null)
   expect(schedulingAction('brew install zizmor && brew services list')).toBe(null)
-  expect(schedulingAction('ssh root@192.168.0.216 "crontab -l; systemctl enable --now x"')).toBe(null)
+  expect(schedulingAction('ssh root@192.0.2.216 "crontab -l; systemctl enable --now x"')).toBe(null)
   expect(schedulingAction('git log --format=%s && echo launchctl bootstrap')).toBe(null)
   expect(writesLaunchdJob('/Users/j/Library/LaunchAgents/x.plist')).toBe(true)
   expect(writesLaunchdJob('/Users/j/dotfiles/ops/x.plist')).toBe(false)

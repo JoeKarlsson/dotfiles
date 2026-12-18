@@ -15,11 +15,11 @@ test('a Read of a .env file is refused before it runs', async ($, on) => {
 // The guard asks Joe through the AskUserQuestion dialog before these run. A test
 // stubs the dialog: dismissing it must keep the command from running.
 for (const [cwd, command, asks] of [
-  ['/Users/j/Documents/dev/joe/joekarlsson.com', 'ssh root@192.168.0.216 uptime', false],
+  ['/Users/j/Documents/dev/joe/joekarlsson.com', 'ssh root@192.0.2.216 uptime', false],
   ['/Users/j/Documents/dev/joe/joekarlsson.com', 'tofu -chdir=x apply', true],
   ['/Users/j/Documents/dev/joe/joekarlsson.com', 'cat .env', true],
   ['/Users/j/Documents/dev/joe/joekarlsson.com', 'npm run deploy', false],
-  ['/Users/j/claude-skills/opentofu', 'ssh root@192.168.0.216 uptime', false],
+  ['/Users/j/claude-skills/opentofu', 'ssh root@192.0.2.216 uptime', false],
 ] as const) {
   test(`${command} in ${cwd.split('/').pop()} ${asks ? 'asks, and a dismissed ask stops it' : 'runs without asking'}`, async ($, on) => {
     on('session.cwd', async () => ({ value: cwd }) as never)

@@ -1,3 +1,4 @@
+{{- $h := include ".homelab-hosts.json.age" | decrypt | fromJson -}}
 #!/bin/bash
 
 # Required parameters:
@@ -11,10 +12,10 @@
 # @raycast.packageName Homelab
 
 # Documentation:
-# @raycast.description Firing Alertmanager alerts (CT 203), not silenced or inhibited. Watchdog is ignored.
+# @raycast.description Firing Alertmanager alerts, not silenced or inhibited. Watchdog is ignored.
 # @raycast.author Joe Karlsson
 
-AM="http://192.168.0.203:9093"
+AM="{{ $h.alertmanager }}"
 json=$(/usr/bin/curl -s -m 5 "$AM/api/v2/alerts?active=true&silenced=false&inhibited=false") || {
   echo "Alertmanager unreachable (off LAN?)"; exit 0; }
 

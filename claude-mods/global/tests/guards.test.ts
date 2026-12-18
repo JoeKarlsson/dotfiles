@@ -214,7 +214,7 @@ test('design check: a line cleared with design-ok and a reason, on it or above i
 })
 
 test('sensitive shell: tofu apply asks outside the homelab repo; ssh, scp and rsync never ask', async () => {
-  expect(sensitiveShellAsk('ssh root@192.168.0.216 pct list', false)).toBe(null)
+  expect(sensitiveShellAsk('ssh root@192.0.2.216 pct list', false)).toBe(null)
   expect(sensitiveShellAsk('cd /x && scp a b:/tmp', false)).toBe(null)
   expect(sensitiveShellAsk('sudo rsync -a dist/ host:/var/www', false)).toBe(null)
   expect(sensitiveShellAsk('tofu -chdir=infra apply -auto-approve', false)).toContain('apply')

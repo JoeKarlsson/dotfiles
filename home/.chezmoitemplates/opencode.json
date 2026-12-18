@@ -1,3 +1,4 @@
+{{- $h := include ".homelab-hosts.json.age" | decrypt | fromJson -}}
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "litellm/cloud-coder",
@@ -28,9 +29,9 @@
     },
     "ollama": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "Ollama (CT 245)",
+      "name": "Ollama",
       "options": {
-        "baseURL": "http://192.168.0.249:11434/v1"
+        "baseURL": "{{ $h.ollama }}"
       },
       "models": {
         "qwen3-coder-q3-24k": {
@@ -83,9 +84,9 @@
     },
     "litellm": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "LiteLLM (CT 261)",
+      "name": "LiteLLM",
       "options": {
-        "baseURL": "http://192.168.0.230:4000/v1",
+        "baseURL": "{{ $h.litellm }}",
         "apiKey": "{env:LITELLM_OPENCODE_KEY}"
       },
       "models": {
