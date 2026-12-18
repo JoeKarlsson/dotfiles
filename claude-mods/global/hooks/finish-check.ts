@@ -125,11 +125,31 @@ export const stepsNote =
   '(CLI, API, Chrome, op) and hand him only the part that truly needs him, such as typing a password, saying why ' +
   '(Joe: "No, I want you to restore it").'
 
+// The reply proposes rotating an exposed secret. Joe: "I don't want to do any password rotations." (2026-11-30);
+// the memory alone didn't hold: a 12-06 health check proposed new passwords, and a 12-16 pearl-site session told
+// him to "treat it as burned" and roll a Cloudflare token he had pasted into chat (context audit 2026-12-18).
+const ROTATION =
+  /\b(?:rotat(?:e|ing)|roll(?:ing)?|revok(?:e|ing))\b(?:[^.,;\n]{0,40}?)\b(?:key|token|password|secret|credential)s?\b|\btreat (?:it|them|that|this|the \w+) as (?:burned|compromised)\b/i
+export function suggestsRotation(answer: string): boolean {
+  // A reply about the rule itself ("the memory still asked to remind him to rotate keys") isn't a suggestion.
+  return ROTATION.test(answer) && !/\bno[- ]rotations?\b/i.test(answer)
+}
+
+let rotationSent = false
+
+export const rotationNote =
+  'Before you stop (global mod, finish check): your reply suggests rotating a key, token or password. Joe doesn\'t ' +
+  'want rotations suggested ("I don\'t want to do any password rotations."): remove the secret from code or history ' +
+  'if it\'s there and drop the rotation, unless it is publicly leaked and being abused.'
+
 // The one turn.complete hook lives in open-outputs.ts; it asks this.
 // running: background agents and shells the main loop started that are still going.
 export function takeFinishNote(answer: string, running = 0): string | undefined {
   if (running) { deferred ||= changed; return undefined }
   if (promisesMoreWork(answer)) { changed = deferred = false; return promiseNote }
+  const rotationSentLastTurn = rotationSent
+  rotationSent = false
+  if (!rotationSentLastTurn && suggestsRotation(answer)) { rotationSent = true; changed = deferred = false; return rotationNote }
   // Once per run: steps only Joe can do (a phone app, a physical switch) would otherwise bounce back every turn.
   const stepsSentLastTurn = stepsSent
   stepsSent = false

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { endsOnStep3, handsJoeSteps, isChangeCommand, promiseNote, closesCleanly, stepsNote, takeFinishNote } from '../hooks/finish-check'
+import { endsOnStep3, handsJoeSteps, isChangeCommand, promiseNote, closesCleanly, rotationNote, stepsNote, suggestsRotation, takeFinishNote } from '../hooks/finish-check'
 
 test('finish check: a closing question with a one-line recommendation counts as ending on the question', async () => {
   expect(endsOnStep3('Report.\n\nApply all 9? My recommendation is yes.')).toBe(true)
@@ -57,4 +57,22 @@ test('finish check: a reply handing Joe steps it could do gets the do-it-yoursel
   expect(handsJoeSteps('Open http://localhost:4321 to see the new header.')).toBe(false)
   // 7d9969fe: a tool's own text quoted in the reply
   expect(handsJoeSteps('Lines like "STOP: Have you called search_context yet? Call it FIRST."')).toBe(false)
+})
+
+test('finish check: a reply suggesting Joe rotate an exposed secret gets the no-rotation note', async () => {
+  // 63382eea (2026-12-16, pearl-site): Joe had pasted a Cloudflare token; the reply told him to roll it.
+  const pearl = 'I won\'t use that key, and you shouldn\'t either. It\'s the same key as before, and it\'s been pasted into this chat twice now, so treat it as burned.\n\n1. **Roll it.** In the Cloudflare tab, go to **Account API tokens**.'
+  expect(suggestsRotation(pearl)).toBe(true)
+  expect(suggestsRotation('Want me to rotate the MikroTik router password too?')).toBe(true)
+  expect(suggestsRotation('I removed the token from the file and from history.')).toBe(false)
+  expect(suggestsRotation('Rolling the deploy back to v1.2.')).toBe(false)
+  expect(suggestsRotation('Log rotation keeps 7 days of files.')).toBe(false)
+  // False hits from the week before (e58609a0, 4fe89c37, 05e8680d)
+  expect(suggestsRotation('It says Lorin can revoke access anytime, and that the secret should come through a password manager.')).toBe(false)
+  expect(suggestsRotation('To regenerate the price file locally without handling a key, I\'ll use the Stripe CLI.')).toBe(false)
+  expect(suggestsRotation('The connect-doom memory still asked to "remind him to rotate" keys, which contradicts your no-rotations rule.')).toBe(false)
+  expect(suggestsRotation('Needs you: 1. **Medium:** rotate the Home Assistant token named "Connect AI gadget".')).toBe(true)
+  expect(suggestsRotation('Will you roll the token in Cloudflare and run that command now?')).toBe(true)
+  expect(takeFinishNote(pearl)).toBe(rotationNote)
+  expect(takeFinishNote(pearl)).not.toBe(rotationNote)
 })
