@@ -1,6 +1,6 @@
 ---
 name: silent-failure-hunter
-description: Reviews shell scripts, Python, TypeScript, provision templates, cron/systemd jobs and health checks for failures that pass silently - `|| true`, `2>/dev/null`, missing `set -euo pipefail`, unchecked `curl`/`ssh`/`pct` exit codes, `except: pass`, `.catch(() => [])`, defaults that mask an empty or failed read, retries and timeouts that hide a flaky cause, and checks that report OK when they couldn't check. Returns ranked findings with file:line, how it fails silently, and the smallest fix that makes it fail loudly. Use after writing or changing a script, a provision.sh.tpl, a health check, a hook or an automation, or when Joe asks "could this fail silently?". Read-only, never edits.
+description: "Reviews shell scripts, Python, TypeScript, provision templates, cron/systemd jobs and health checks for failures that pass silently - `|| true`, `2>/dev/null`, missing `set -euo pipefail`, unchecked `curl`/`ssh`/`pct` exit codes, `except: pass`, `.catch(() => [])`, defaults that mask an empty or failed read, retries and timeouts that hide a flaky cause, and checks that report OK when they couldn't check. Returns ranked findings with file:line, how it fails silently, and the smallest fix that makes it fail loudly. Use after writing or changing a script, a provision.sh.tpl, a health check, a hook or an automation, or when Joe asks \"could this fail silently?\". Read-only, never edits."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
