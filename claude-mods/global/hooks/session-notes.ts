@@ -56,6 +56,18 @@ export const isCdata = (cwd: string) => /\/dev\/cdata(\/|$)/.test(cwd)
 export const isAgentOutput = (text: string) =>
   /^\s*(?:<task-notification>|(?:Another Claude session sent a message:\s*)?<agent-message\b)/.test(text)
 
+// Prompts Joe didn't type: a plugin's between-turn prompt, another session's message, a compaction summary,
+// stop-hook feedback. The debug note fired on these in most of its 43 sessions over two weeks, and the
+// skill loaded in 5 (context audit 2026-12-18).
+export const notFromJoe = (text: string) =>
+  /^\s*(?:The global plugin sent a message:|Another Claude session sent a message:|This session is being continued from a previous conversation|Stop hook feedback:)/.test(text)
+
+// Joe's own words in a prompt: pasted blocks (meeting notes, logs) only count when he typed nothing else.
+export function joesWords(text: string): string {
+  const own = text.replace(/<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content>/g, '')
+  return own.trim() ? own : text
+}
+
 export function topicsFor(text: string): Topic[] {
   return TOPICS.filter(t => t.re.test(text))
 }
@@ -150,29 +162,31 @@ export function registerSessionNotes(on: On) {
     const notes: string[] = []
     const decisions = await decisionsForPrompt($)
     if (decisions) notes.push(decisions)
+    if (notFromJoe(e.text)) return notes.length ? next({ ...e, context: [...(e.context ?? []), ...notes] }) : next(e)
+    const text = joesWords(e.text)
     const cwd = await $.session.cwd()
-    const video = videoTopicsFor(e.text).filter(t => !sent.has(t.key))
+    const video = videoTopicsFor(text).filter(t => !sent.has(t.key))
     if (video.length) notes.push(videoNote(video))
     const cdata = isCdata(cwd)
-    const fresh = cdata ? [] : topicsFor(e.text).filter(t => !sent.has(t.key))
+    const fresh = cdata ? [] : topicsFor(text).filter(t => !sent.has(t.key))
     if (fresh.length) notes.push(note(fresh))
-    const repurpose = !sent.has('repurpose') && !cdata && REPURPOSE.test(e.text)
+    const repurpose = !sent.has('repurpose') && !cdata && REPURPOSE.test(text)
     if (repurpose) {
       notes.push(repurposeNote)
       sent.add('repurpose')
     }
-    if (HANDOFF.test(e.text)) notes.push(handoffNote)
-    if (SCHEDULING.test(e.text)) notes.push(schedulingNote)
-    if (CORRECTION.test(e.text)) notes.push(correctionNote)
-    if (!sent.has('grill') && GRILL.test(e.text)) {
+    if (HANDOFF.test(text)) notes.push(handoffNote)
+    if (SCHEDULING.test(text)) notes.push(schedulingNote)
+    if (CORRECTION.test(text)) notes.push(correctionNote)
+    if (!sent.has('grill') && GRILL.test(text)) {
       notes.push(grillNote)
       sent.add('grill')
     }
-    if (!sent.has('delusional') && DELUSIONAL.test(e.text)) {
+    if (!sent.has('delusional') && DELUSIONAL.test(text)) {
       notes.push(delusionalNote)
       sent.add('delusional')
     }
-    if (!sent.has('debug') && DEBUG.test(e.text)) {
+    if (!sent.has('debug') && DEBUG.test(text)) {
       notes.push(debugNote)
       sent.add('debug')
     }

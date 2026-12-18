@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { DEBUG, DELUSIONAL, GRILL, HANDOFF, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
+import { DEBUG, debugNote, DELUSIONAL, GRILL, HANDOFF, isAgentOutput, isCdata, joesWords, note, notFromJoe, registerSessionNotes, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
 import { commitFormatNote } from '../hooks/commit-format'
 import { worktreeScriptNote } from '../hooks/worktree-refusal'
 
@@ -104,3 +104,29 @@ test('debug: a broken thing loads the diagnosing-bugs skill', async () => {
   for (const t of ['restart the plex container', 'write a post about failing fast', 'why did we pick Loki?', 'add a debounce to the search box', 'The debug trigger can fire on a scheduling reply like "Tuesday doesn\'t work"', 'have context-audit count how often diagnosing-bugs and wizard actually load']) expect(DEBUG.test(t)).toBe(false)
 })
 
+
+test('topic notes go by what Joe typed, not plugin prompts, other sessions, summaries or pasted notes', async () => {
+  // Context audit 2026-12-18: the debug note fired in 43 sessions in two weeks, mostly on these, and the skill loaded in 5.
+  expect(notFromJoe('The global plugin sent a message:\nFinish check (global mod)\n\nThe deploy is failing')).toBe(true)
+  expect(notFromJoe('Another Claude session sent a message: <cross-session-message from="uds:/tmp/x.sock">why is the build failing')).toBe(true)
+  expect(notFromJoe('This session is being continued from a previous conversation that ran out of context.')).toBe(true)
+  expect(notFromJoe('Stop hook feedback:\nUnfinished work in worktrees')).toBe(true)
+  expect(notFromJoe('why is the build failing?')).toBe(false)
+  const meeting = '<pasted_content id="2c84">Meeting Title: Discuss Developer Motion. The sync is still broken for Amit.</pasted_content>\n\nSave these as a content backlog'
+  expect(joesWords(meeting).includes('broken')).toBe(false)
+  // A paste with no words of his own is his request (8560922e: "llms-full.txt is still broken", the skill loaded).
+  expect(joesWords('<pasted_content id="ade0">llms-full.txt is still broken.</pasted_content>').includes('broken')).toBe(true)
+
+  const hooks: Record<string, any> = {}
+  registerSessionNotes(((event: string, ...args: unknown[]) => { hooks[event] = args.at(-1) }) as any)
+  const $ = {
+    session: { cwd: async () => '/Users/j/claude-skills', messages: async () => [{ role: 'user', content: 'first' }] },
+    process: { run: async () => ({ exitCode: 1, stdout: '', stderr: '' }) },
+    fs: { exists: async () => false },
+  }
+  const debugFor = async (text: string) =>
+    ((await hooks['prompt.submit']($, { text }, async (e: any) => e)).context ?? []).includes(debugNote)
+  expect(await debugFor('The global plugin sent a message:\nFinish check (global mod)\n\nThe deploy is failing')).toBe(false)
+  expect(await debugFor(meeting)).toBe(false)
+  expect(await debugFor('why is the build failing?')).toBe(true)
+})
