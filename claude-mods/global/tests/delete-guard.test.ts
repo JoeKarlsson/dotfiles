@@ -32,6 +32,10 @@ test('delete guard: what can no longer run passes', async ($, on) => {
   const deny = async (command: string) => ((await $.tool.call({ tool: 'Bash', command } as never)) as { deny?: string }).deny
   expect(await deny('rm /Users/j/.local/bin/hermes')).toBe(undefined)
   expect(await deny('rm /Users/j/.local/bin/dangling')).toBe(undefined)
+  // ~ and $HOME resolve to the real path (the live run of 2026-12-18 checked /cwd/~/.local/bin/...)
+  expect(await deny('rm ~/.local/bin/hermes')).toBe(undefined)
+  expect(await deny('rm $HOME/.local/bin/dangling')).toBe(undefined)
+  expect(await deny('rm ~/.local/bin/live')).toContain('live')
   // a wrapper or link whose target still runs is a tool Joe may use: still needs a reason
   expect(await deny('rm /Users/j/.local/bin/live')).toContain('live')
   expect(await deny('rm /Users/j/.local/bin/live-link')).toContain('live-link')

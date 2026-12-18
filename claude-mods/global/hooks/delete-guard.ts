@@ -18,10 +18,10 @@ const OK = /#\s*delete-ok:\s*\S/
 // `S=<dir>; rm $S/x.py` expands S (2026-12-13: scratchpad cleanups behind $S were refused), and a python
 // or node heredoc is code, not shell (a heredoc editing pre-commit text that mentions rm was refused).
 type Target = { arg: string; full: string }
-export function deletedScriptTargets(command: string, cwd = ''): Target[] {
+export function deletedScriptTargets(command: string, cwd = '', home = ''): Target[] {
   if (OK.test(command)) return []
   const hits: Target[] = []
-  const vars = new Map<string, string>()
+  const vars = new Map<string, string>(home ? [['HOME', home]] : [])
   let dir = cwd
   for (const segment of segments(blankNonShellHeredocs(command))) {
     let w = words(segment)
@@ -35,7 +35,7 @@ export function deletedScriptTargets(command: string, cwd = ''): Target[] {
       if (i > 0 && w.slice(1, i).every((a, j, all) => a.startsWith('-') || all[j - 1] === '-C')) args = w.slice(i + 1)
     }
     for (const a of args) {
-      const x = a.replace(/\$\{?(\w+)\}?/g, (m, v: string) => vars.get(v) ?? m)
+      const x = a.replace(/\$\{?(\w+)\}?/g, (m, v: string) => vars.get(v) ?? m).replace(/^~(?=\/)/, home || '~')
       const full = x.startsWith('/') || !dir ? x : `${dir}/${x}`
       if (!a.startsWith('-') && SCRIPT.test(a) && !SCRATCH.test(full)) hits.push({ arg: a, full })
     }
@@ -102,7 +102,8 @@ export function registerDeleteGuard(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     if (deletes1PasswordItem(e.command)) return { deny: OP_REASON }
     const paths: string[] = []
-    for (const t of deletedScriptTargets(e.command, await $.session.cwd())) {
+    const home = /~|\$\{?HOME/.test(e.command) ? ((await $.env.get('HOME')) ?? '') : ''
+    for (const t of deletedScriptTargets(e.command, await $.session.cwd(), home)) {
       if (/[$*?]/.test(t.full)) paths.push(t.arg)
       else if (!(await isUntrackedScratch($, t.full)) && !(await isProvablyDead($, t.full))) paths.push(t.arg)
     }
