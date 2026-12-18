@@ -17,7 +17,7 @@ test('find under a folder, mdfind and a / in the expression pass', async () => {
 
 test('a wait loop over ssh with no timeout is caught', async () => {
   expect(unboundedRemoteWait(
-    "ssh root@192.0.2.236 'f=$(ls -t /var/log/tofu-apply/prowlarr-* | head -1); until grep -q APPLY_RC $f; do sleep 10; done'",
+    "ssh root@192.0.2.236 'f=$(ls -t /var/log/tofu-apply/app-* | head -1); until grep -q APPLY_RC $f; do sleep 10; done'",
   )).toBe(true)
   expect(unboundedRemoteWait("ssh host 'while pgrep -x tofu >/dev/null; do sleep 15; done; echo done'")).toBe(true)
 })
