@@ -1,6 +1,41 @@
 import { expect, test } from 'claude-code/testing'
 
-import { deletedScripts, deletes1PasswordItem } from '../hooks/delete-guard'
+import { deletedScripts, deletes1PasswordItem, wrapperTarget } from '../hooks/delete-guard'
+
+// 2026-12-18: ~/.local/bin/hermes exec'd a deleted ~/.cache/hermes-ci-fix clone and was refused
+test('delete guard: what can no longer run passes', async ($, on) => {
+  expect(deletedScripts('rm -rf /Users/j/.cache/claude-worktrees/x/scripts/a.sh')).toEqual([])
+  expect(wrapperTarget('#!/bin/sh\nexec /Users/j/.cache/h/bin/hermes "$@"\n')).toBe('/Users/j/.cache/h/bin/hermes')
+  expect(wrapperTarget('#!/bin/sh\nset -e\nexec /usr/bin/x "$@"\n')).toBe(undefined)
+  expect(wrapperTarget('#!/usr/bin/env python3\nprint(1)\n')).toBe(undefined)
+
+  const gone = new Set(['/Users/j/.cache/h/bin/hermes', '/Users/j/.local/bin/dangling'])
+  const links = new Set(['/Users/j/.local/bin/dangling', '/Users/j/.local/bin/live-link'])
+  const bodies: Record<string, string> = {
+    '/Users/j/.local/bin/hermes': '#!/bin/sh\nexec /Users/j/.cache/h/bin/hermes "$@"\n',
+    '/Users/j/.local/bin/live': '#!/bin/sh\nexec /usr/bin/true "$@"\n',
+  }
+  on('session.cwd', async () => ({ value: '/Users/j' }) as never)
+  on('env.get', async () => ({ value: '/Users/j' }) as never)
+  on('fs.exists', async () => ({ value: false }) as never)
+  on('ui.toast', async () => ({ value: undefined }) as never)
+  on('process.run', async (_$, e) => {
+    const [cmd, a, b = '', c = ''] = (e as { argv: string[] }).argv
+    const code =
+      cmd === 'git' ? (a === '-C' && b && c === 'ls-files' ? 0 : 1)
+      : cmd === 'test' && a === '-L' ? (links.has(b) ? 0 : 1)
+      : cmd === 'test' && a === '-e' ? (gone.has(b) ? 1 : 0)
+      : 0
+    return { value: { exitCode: code, stdout: cmd === 'head' ? (bodies[c] ?? '') : '', stderr: '' } } as never
+  })
+  on('tool.call', { tool: 'Bash' }, async () => ({ result: 'ran' }) as never)
+  const deny = async (command: string) => ((await $.tool.call({ tool: 'Bash', command } as never)) as { deny?: string }).deny
+  expect(await deny('rm /Users/j/.local/bin/hermes')).toBe(undefined)
+  expect(await deny('rm /Users/j/.local/bin/dangling')).toBe(undefined)
+  // a wrapper or link whose target still runs is a tool Joe may use: still needs a reason
+  expect(await deny('rm /Users/j/.local/bin/live')).toContain('live')
+  expect(await deny('rm /Users/j/.local/bin/live-link')).toContain('live-link')
+})
 
 test('delete guard: deleting a script or hook from a repo needs a reason', async () => {
   // The 2026-12-06 deletion of the secrets backup script

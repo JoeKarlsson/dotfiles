@@ -9,7 +9,8 @@ import { segments, words } from './shell'
 // made dead, or Joe's OK. Scratch and temp paths pass.
 
 const SCRIPT = /\.(?:sh|bash|zsh|py|ts|js|mjs|tpl)$|(?:^|\/)(?:bin|hooks)\/[^/.]+$/
-const SCRATCH = /^(?:\/private)?\/(?:tmp|var\/folders)\/|\/scratchpad\/|(?:^|\/)node_modules\//
+// ~/.cache holds throwaway clones and worktrees (claude-worktrees, hermes-ci-fix), never a tool Joe runs.
+const SCRATCH = /^(?:\/private)?\/(?:tmp|var\/folders)\/|\/scratchpad\/|(?:^|\/)node_modules\/|\/\.cache\//
 const OK = /#\s*delete-ok:\s*\S/
 
 // The script paths a shell line would delete, minus scratch ones. Relative paths resolve against
@@ -55,6 +56,24 @@ async function isUntrackedScratch($: EngineInterface, full: string): Promise<boo
   return ignored.exitCode === 1
 }
 
+// 2026-12-18: ~/.local/bin/hermes was a one-line wrapper exec'ing a ~/.cache clone deleted days
+// before; Joe, sick of cruft piling up: "I'm open to having you remove the safety guard". What can't
+// run any more passes: a dangling symlink, or a one-line exec wrapper whose target is gone.
+export function wrapperTarget(text: string): string | undefined {
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))
+  const [line] = lines
+  if (lines.length !== 1 || !line) return undefined
+  return /^exec\s+"?(\/[^\s"]+)/.exec(line)?.[1]
+}
+
+async function isProvablyDead($: EngineInterface, full: string): Promise<boolean> {
+  const exists = async (p: string) => (await $.process.run(['test', '-e', p])).exitCode === 0
+  if ((await $.process.run(['test', '-L', full])).exitCode === 0) return !(await exists(full))
+  const head = await $.process.run(['head', '-c', '512', full])
+  const target = head.exitCode === 0 ? wrapperTarget(head.stdout) : undefined
+  return target !== undefined && !(await exists(target))
+}
+
 // 2026-12-07: a session ran a plain `op item delete` on two archived NAS logins; Joe: "No, never
 // delete", "We need to be able to undo anything absolutely at any time". Archive is the ceiling for
 // 1Password items and documents, so there is no override comment.
@@ -83,8 +102,10 @@ export function registerDeleteGuard(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     if (deletes1PasswordItem(e.command)) return { deny: OP_REASON }
     const paths: string[] = []
-    for (const t of deletedScriptTargets(e.command, await $.session.cwd()))
-      if (/[$*?]/.test(t.full) || !(await isUntrackedScratch($, t.full))) paths.push(t.arg)
+    for (const t of deletedScriptTargets(e.command, await $.session.cwd())) {
+      if (/[$*?]/.test(t.full)) paths.push(t.arg)
+      else if (!(await isUntrackedScratch($, t.full)) && !(await isProvablyDead($, t.full))) paths.push(t.arg)
+    }
     return paths.length ? { deny: REASON(paths) } : next(e)
   })
 }
