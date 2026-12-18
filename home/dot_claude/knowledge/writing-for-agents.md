@@ -61,6 +61,16 @@ From Lance Martin's [Unhobbling agent harnesses](https://claude.dev/blog/unhobbl
 - **Tools:** general tools with simple interfaces (shell, SQL) over overlapping single-purpose ones. Keep a narrow tool or skill only when it enforces a boundary or testing shows it helps.
 - **Sub-agents:** say when delegation is worth it. Don't mandate it or fix roles in advance; let the model split work by the context each part needs.
 - **Resource signals:** show real time and token limits, and say whether to finish fast or use what's there. Limits too small for the task make the model stop early.
+- **Keep going:** generic "don't be lazy", "be thorough" or "think hard" lines cause over-work. Name the specific early stop you don't want, or end the run on a Stop hook or `/goal` condition.
+- **Reviewers:** ask for every finding with its severity and filter afterwards; "only report high-severity" is followed literally and misses things. Tell a reviewer to skip style, since one asked to find problems always finds something.
+
+From Anthropic's later guidance ([Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/), 2026-12-16; [best practices](https://code.claude.com/docs/en/best-practices) and [memory](https://code.claude.com/docs/en/memory) docs):
+
+- **What to write down:** only what Claude can't learn by reading the repo: commands, gotchas, decisions, anything corrected twice. Test each line: could it find this by reading, and would it look? Folder layouts and step-by-step procedures in CLAUDE.md go.
+- **Rules that must hold** become a hook, deny rule or CI check; preferences stay prose with their reason. A repeated miss becomes a rule after it happens twice, not once.
+- **Injected context** (hook notes, session-start text) states facts ("this repo's main checkout has a peer session"), not commands ("load X now"): imperatives in tool output can trip prompt-injection defenses.
+- **Size limits:** CLAUDE.md under 200 lines; a SKILL.md under 500 lines with references one level deep; a skill description at most 1,024 characters, written as when to trigger; only the first 200 lines or 25 KB of MEMORY.md load; hook context over 10,000 characters is cut. `@imports` don't save context.
+- **Contradictions:** Claude may pick either side of two conflicting rules. Run `/doctor prompt-audit` when a rule set grows.
 
 `scripts/context-audit/harness_slop.py` in claude-skills counts these patterns across every repo; the context audit's weekly unslop pass works through them.
 
