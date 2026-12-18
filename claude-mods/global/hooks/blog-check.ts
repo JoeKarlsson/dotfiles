@@ -77,20 +77,17 @@ async function vale($: EngineInterface, path: string): Promise<string[]> {
 
 type Tells = { total: number; per_100_words: number; hits: Record<string, string[]> }
 
-// The humanizer skill lives in the homelab repo (~/claude-skills/.claude/skills/humanizer
-// on the Mac, reached through the ~/claude symlink; /root/claude-skills-joekarlsson on claude-dev).
+// The humanizer is a global skill (~/.claude/skills/humanizer, the claude-private repo), linked on every machine.
 const AI_TELLS = '.claude/skills/humanizer/scripts/ai_tells.py'
 
 export async function aiTellsScript($: EngineInterface): Promise<string | null> {
-  for (const repo of [`${await $.env.get('HOME')}/claude`, '/root/claude-skills-joekarlsson']) {
-    if (await $.fs.exists(`${repo}/${AI_TELLS}`)) return `${repo}/${AI_TELLS}`
-  }
-  return null
+  const script = `${await $.env.get('HOME')}/${AI_TELLS}`
+  return (await $.fs.exists(script)) ? script : null
 }
 
 async function aiTells($: EngineInterface, path: string): Promise<string[]> {
   const script = await aiTellsScript($)
-  if (!script) throw new Error(`not found at ~/claude/${AI_TELLS} or /root/claude-skills-joekarlsson/${AI_TELLS}`)
+  if (!script) throw new Error(`not found at ~/${AI_TELLS}`)
   const out = await $.process.run(['python3', '-I', script, path, '--json'], { timeoutMs: 30000 })
   if (out.exitCode !== 0) throw ranBadly(out)
   const r = Object.values(JSON.parse(out.stdout) as Record<string, Tells>)[0]
@@ -172,7 +169,7 @@ function reviewSteps(path: string, top: string | null, tellsScript: string | nul
     '2. Run the humanizer skill on the post and apply what it finds.',
     `3. Check the post against the voice guide: ${guides}.`,
     `4. Run the repo's review (${review}) and apply what it finds.`,
-    `5. Re-run the checks (vale --output=line ${path}; python3 ${tellsScript ?? '<homelab repo>/' + AI_TELLS} ${path}; grep -n '—' ${path}) and tell me what's left and why each one stays.`,
+    `5. Re-run the checks (vale --output=line ${path}; python3 ${tellsScript ?? '~/' + AI_TELLS} ${path}; grep -n '—' ${path}) and tell me what's left and why each one stays.`,
   ].join('\n')
 }
 
