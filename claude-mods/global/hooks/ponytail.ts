@@ -3,11 +3,11 @@ import type { EngineInterface, On } from 'claude-code'
 import { toastFailure } from './failure'
 import { git } from './git'
 
-// Ponytail (~/.claude/skills/ponytail) is meant for every coding task, but its
-// "use on any coding task" trigger never fired: 0 loads in 1,550 sessions
-// (2026-09-11 to 2026-11-10). So the first code edit in each agent loop gets a
-// note to load it, and a commit with real code changes gets a note to run
-// ponytail-review on it (not reverts or restored files).
+// Code committed during a task gets one ponytail-review over all of it when the main loop's
+// turn ends, not one per commit (Joe, 2026-12-18: review once, on the finished thing; a
+// review per commit ran 68 times in 3 days). Reverts and restored files don't count. The
+// old "load the ponytail skill now" nudge on the first code edit is gone the same day:
+// global CLAUDE.md "Code design" carries its rules.
 
 const CODE = /\.(py|ts|tsx|js|jsx|mjs|cjs|sh|bash|zsh|go|rs|swift|kt|java|rb|php|c|h|cc|cpp|hpp|cs|sql|tf|hcl|tpl|lua|astro|vue|svelte)$/i
 const SKIP = /\/(node_modules|dist|build|vendor|\.next|\.astro|\.terraform)\//
@@ -44,28 +44,34 @@ export function codeLines(numstat: string, restored: ReadonlySet<string> = new S
   return { lines, files }
 }
 
-type Loop = { loaded: boolean; nudges: number; reviewPending: boolean }
-const loops = new Map<string, Loop>()
-const loop = (agentId?: string) => {
-  const key = agentId ?? 'main'
-  if (!loops.has(key)) loops.set(key, { loaded: false, nudges: 0, reviewPending: false })
-  return loops.get(key)!
-}
+// Unreviewed code per repo since the last review: the commit before the first one, the newest one, and their size.
+type Unreviewed = { base: string; head: string; lines: number; files: number }
+const unreviewed = new Map<string, Unreviewed>()
+export const resetPonytail = () => unreviewed.clear()
 
-const LOAD_NOTE =
-  'Code change (global mod): load the ponytail skill now (Skill tool, skill "ponytail") and follow it for the rest of this coding work. Joe wants it on for all code.'
+export function recordCommit(dir: string, before: string, after: string, lines: number, files: number) {
+  const u = unreviewed.get(dir) ?? { base: before, head: after, lines: 0, files: 0 }
+  unreviewed.set(dir, { ...u, head: after, lines: u.lines + lines, files: u.files + files })
+}
 
 // Under this many lines a full skill run costs more than the diff; an inline pass over
 // the same checklist is enough (2026-12-06, Joe approved after a 40-line hook commit).
 export const INLINE_REVIEW_MAX_LINES = 50
 
-export const reviewNote = (lines: number, files: number, sha: string) =>
+export const reviewNote = (dir: string, u: Unreviewed) =>
   // Tag first, like every other note: at the end it read as the commit's repo (2026-12-07).
-  `Code review (global mod): commit ${sha} changed ${lines} lines of code in ${files} file${files > 1 ? 's' : ''}. ` +
-  (lines < INLINE_REVIEW_MAX_LINES
-    ? 'Before you report this done, review it inline against the ponytail-review checklist (logic and edge cases, safety, ' +
+  `Code review (global mod): this task committed ${u.lines} lines of code in ${dir} (${u.base}..${u.head}). ` +
+  (u.lines < INLINE_REVIEW_MAX_LINES
+    ? 'Review that range once, inline, against the ponytail-review checklist (logic and edge cases, safety, ' +
       'tests for risky code, needless lines), say in one line what you checked, and fix what you find in a follow-up commit.'
-    : 'Before you report this done, run the ponytail-review skill on it, then fix what it finds in a follow-up commit.')
+    : 'Run the ponytail-review skill once on that range, then fix what it finds in a follow-up commit.')
+
+// Called from open-outputs' turn-end follow-up: one note per repo with enough unreviewed code.
+export function takeReviewNotes(): string[] {
+  const notes = [...unreviewed].filter(([, u]) => u.lines >= REVIEW_MIN_LINES).map(([dir, u]) => reviewNote(dir, u))
+  for (const [dir, u] of unreviewed) if (u.lines >= REVIEW_MIN_LINES) unreviewed.delete(dir)
+  return notes
+}
 
 // A `git revert` commit puts back code that was already reviewed.
 export const isRevert = (subject: string) => /^Revert "/.test(subject)
@@ -91,18 +97,8 @@ async function head($: EngineInterface, dir: string): Promise<string | null> {
 export function registerPonytail(on: On) {
   on('tool.call', { tool: 'Skill' }, async ($, e, next) => {
     const name = skillName(e.skill)
-    if (name === 'ponytail') loop(e.agentId).loaded = true
-    if (name === 'ponytail-review' || name === 'code-review') loop(e.agentId).reviewPending = false
+    if (name === 'ponytail-review' || name === 'code-review') unreviewed.clear()
     return next(e)
-  })
-
-  on('tool.call', { tool: ['Edit', 'Write', 'NotebookEdit'] }, async ($, e, next) => {
-    const ran = await next(e)
-    const path = 'file_path' in e ? e.file_path : 'notebook_path' in e ? e.notebook_path : ''
-    const l = loop(e.agentId)
-    if (ran.deny !== undefined || ran.isError || l.loaded || l.nudges >= 2 || !isCodeFile(path)) return ran
-    l.nudges += 1
-    return { ...ran, context: [...(ran.context ?? []), LOAD_NOTE] }
   })
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
@@ -111,15 +107,13 @@ export function registerPonytail(on: On) {
     const before = await head($, dir)
     const ran = await next(e)
     const after = await head($, dir)
-    const l = loop(e.agentId)
-    if (ran.deny !== undefined || ran.isError || !after || after === before || l.reviewPending) return ran
+    if (ran.deny !== undefined || ran.isError || !after || !before || after === before) return ran
     const stat = await git($, dir, 'show', '--numstat', '--format=%s', 'HEAD').catch(toastFailure($, `ponytail: git show HEAD in ${dir}`))
     if (!stat || stat.exitCode !== 0) return ran
     const [subject = '', ...rows] = stat.stdout.split('\n')
     if (isRevert(subject)) return ran
     const { lines, files } = codeLines(rows.join('\n'), await restoredPaths($, dir))
-    if (lines < REVIEW_MIN_LINES) return ran
-    l.reviewPending = true
-    return { ...ran, context: [...(ran.context ?? []), reviewNote(lines, files, after)] }
+    if (lines) recordCommit(dir, before, after, lines, files)
+    return ran
   })
 }

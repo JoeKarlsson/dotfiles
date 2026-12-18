@@ -45,7 +45,7 @@ Before the first push of a new repo (most of Joe's are public), search the files
 
 ## 6. Every check (gate)
 
-Run all of them on the built site (and on the live URL once deployed, for the ones that need it). The reviewer agents are read-only, so start them together in one message:
+Run every check whose area the site has, once, on the finished build (and on the live URL once deployed, for the ones that need it); all of them before a first launch. The reviewer agents are read-only, so start them together in one message:
 
 | Check | What it covers |
 |---|---|
@@ -63,7 +63,7 @@ Run all of them on the built site (and on the live URL once deployed, for the on
 | The site's own tests | e2e, axe, metadata, links, visual, phones, big screens |
 | [site-launch-checklist.md](/site-launch-checklist.md) | everything else, each item reported pass, fail, not tested or doesn't apply |
 
-Fix every High and Medium finding, turn the measurable ones into tests, and rerun the reviewers that found them until they come back clean. Low findings get fixed when cheap, else listed for Joe.
+Fix every High and Medium finding, turn the measurable ones into tests, and rerun each reviewer that found them once, on the changed pages; a third round needs a named reason (Joe, 2026-12-18: review once, on the finished thing). Low findings get fixed when cheap, else listed for Joe.
 
 A subagent can't start other agents, so a build handed to a fork or subagent comes back with none of these reviewers run (2026-12-04: four 404 builds shipped unreviewed, and a later review found a 0.55 layout shift and 15px tap targets). Start the reviewers from the main session on what the subagent built, before calling it done. **Scope:** builds and fixes delegated to a subagent; not work the main session does itself.
 

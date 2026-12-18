@@ -1,6 +1,7 @@
+import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
-import { codeLines, commitDir, isCodeFile, isCommit, isRevert, reviewNote, skillName } from '../hooks/ponytail'
+import { codeLines, commitDir, isCodeFile, isCommit, isRevert, recordCommit, resetPonytail, skillName, takeReviewNotes } from '../hooks/ponytail'
 
 test('code files: source yes, docs, data and vendored code no', async () => {
   expect(isCodeFile('/r/scripts/newsletter.py')).toBe(true)
@@ -43,8 +44,40 @@ test('restored files and reverts do not ask for a review', async () => {
   expect(isRevert('fix: Revert the pin')).toBe(false)
 })
 
-test('small commits get an inline review, large ones the skill', async () => {
-  expect(reviewNote(40, 2, 'abc')).toContain('review it inline')
-  expect(reviewNote(40, 2, 'abc')).not.toContain('run the ponytail-review skill')
-  expect(reviewNote(120, 3, 'abc')).toContain('run the ponytail-review skill')
+// git as the engine runs it: each commit moves HEAD on by one and adds 60 lines of code.
+function fakeRepo(on: On) {
+  let commits = 0
+  on('session.cwd', async () => ({ value: '/r' }) as never)
+  on('session.id', async () => ({ value: 's1' }) as never)
+  on('fs.list', async () => ({ value: [] }) as never)
+  on('env.get', async () => ({ value: '/Users/j' }) as never)
+  on('fs.exists', async () => ({ value: true }) as never)
+  on('fs.stat', async () => ({ value: { kind: 'dir' } }) as never)
+  on('tool.call', { tool: 'Bash' }, async () => { commits += 1; return { result: 'committed' } as never })
+  on('tool.call', { tool: 'Skill' }, async () => ({ result: 'reviewed' }) as never)
+  on('process.run', async (_$, e) => {
+    const args = (e as { argv: string[] }).argv.slice(3)
+    const stdout = args[0] === 'rev-parse' ? `c${commits}\n` : args.includes('--numstat') ? 'feat: X\n15\t0\tsrc/a.py\n' : ''
+    return { value: { exitCode: 0, stdout, stderr: '' } } as never
+  })
+}
+
+test('commits in a task get no note of their own', async ($, on) => {
+  fakeRepo(on)
+  const first = (await $.tool.call({ tool: 'Bash', command: 'git commit -m "feat: A"' })) as { context?: string[] }
+  expect((first.context ?? []).join('\n')).not.toContain('Code review')
+})
+
+test("a task's commits add up to one review note per repo at the turn end", async () => {
+  resetPonytail()
+  recordCommit('/r', 'c0', 'c1', 15, 1)
+  recordCommit('/r', 'c1', 'c2', 15, 1)
+  recordCommit('/s', 'd0', 'd1', 5, 1)
+  const notes = takeReviewNotes()
+  expect(notes.length).toBe(1)
+  expect(notes[0]).toContain('30 lines of code in /r (c0..c2)')
+  expect(notes[0]).toContain('Review that range once, inline')
+  expect(takeReviewNotes()).toEqual([])
+  recordCommit('/s', 'd1', 'd2', 60, 2)
+  expect(takeReviewNotes()[0]).toContain('Run the ponytail-review skill once on that range')
 })

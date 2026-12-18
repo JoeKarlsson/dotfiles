@@ -28,9 +28,9 @@ export const finishNote =
   'low-hanging like skill updates, just go ahead and do them"): every turn that hit friction fixes the skill, hook, ' +
   'memory or knowledge concept behind it. Reach wider each time (Joe, 2026-12-07: "expanding out the scope of what ' +
   'we\'re improving to improve the resiliency of every single project I\'m working on"): the same bug, gap or missing ' +
-  'guard in his other repos and services gets fixed too. Hand that cross-repo part to one background agent ' +
-  '(run_in_background) with a narrow brief naming the bug and where to look, so this session stays on his task (Joe ' +
-  'picked this 2026-12-07). Only what is truly his (taste, new features, sends to real people, money, other people\'s ' +
+  'guard in his other repos and services gets fixed too. When that cross-repo part is a long, independent dig, ' +
+  'hand it to a background agent with a narrow brief so this session stays on his task (Joe, 2026-12-18: delegate ' +
+  'when worthwhile). Only what is truly his (taste, new features, sends to real people, money, other people\'s ' +
   'repos, deleting real data, hard to undo) goes to him; drop FYIs and niche ideas (Joe, 2026-12-07: "super niche ... ' +
   'I don\'t fucking need that"). ' +
   '4) End the task cleanly, like a person (Joe, 2026-12-11: "give me a recap. Like, we deployed, it worked. I did the ' +
