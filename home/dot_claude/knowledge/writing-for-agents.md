@@ -61,8 +61,8 @@ From Lance Martin's [Unhobbling agent harnesses](https://claude.dev/blog/unhobbl
 - **Tools:** general tools with simple interfaces (shell, SQL) over overlapping single-purpose ones. Keep a narrow tool or skill only when it enforces a boundary or testing shows it helps.
 - **Sub-agents:** say when delegation is worth it. Don't mandate it or fix roles in advance; let the model split work by the context each part needs.
 - **Resource signals:** show real time and token limits, and say whether to finish fast or use what's there. Limits too small for the task make the model stop early.
-- **Keep going:** generic "don't be lazy", "be thorough" or "think hard" lines cause over-work. Name the specific early stop you don't want, or end the run on a Stop hook or `/goal` condition.
-- **Reviewers:** ask for every finding with its severity and filter afterwards; "only report high-severity" is followed literally and misses things. Tell a reviewer to skip style, since one asked to find problems always finds something.
+- **Keep going:** generic `don't be lazy`, `be thorough` or `think hard` lines cause over-work. Name the specific early stop you don't want, or end the run on a Stop hook or `/goal` condition.
+- **Reviewers:** ask for every finding with its severity and filter afterwards; `only report high-severity` is followed literally and misses things. Tell a reviewer to skip style, since one asked to find problems always finds something.
 
 From Anthropic's later guidance ([Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/), 2026-12-16; [best practices](https://code.claude.com/docs/en/best-practices) and [memory](https://code.claude.com/docs/en/memory) docs):
 
