@@ -26,18 +26,6 @@
         }
       }
     },
-    "llama-server": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "llama-server (CT 256)",
-      "options": {
-        "baseURL": "http://192.168.0.190:8080/v1"
-      },
-      "models": {
-        "Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL": {
-          "name": "Qwen3 Coder 30B UD-Q3 (llama-server, 24K ctx)"
-        }
-      }
-    },
     "ollama": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Ollama (CT 245)",
