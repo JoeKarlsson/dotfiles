@@ -29,6 +29,9 @@ Host github.com
 # Defaults for everything else (must stay last)
 Host *
     AddKeysToAgent yes
+    # A dead host or route fails in 10 s instead of TCP's ~75 s, so a Claude session's
+    # ssh probe never hangs the shell (sessions kept leaving the option off, 2026-12).
+    ConnectTimeout 10
     IdentityFile ~/.ssh/id_ed25519
 {{- if eq .chezmoi.os "darwin" }}
     UseKeychain yes
