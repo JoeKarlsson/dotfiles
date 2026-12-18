@@ -14,7 +14,7 @@ stale_after: "2027-11-24T00:00:00-06:00"
 
 Joe's backlog of sites he likes, for the research step of [building a site](/building-a-site.md). Take ideas, never a site's look: the direction still comes from the goal and [the web design rules](/web-design-no-ai-slop.md). The notes are from desktop screenshots, so motion is described where it showed up; open the live site before borrowing a motion idea. Add new saves here with the date, his words in quotes where he gave any.
 
-## What the set has in common (2026-11-24)
+## What the set has in common
 
 1. **Type as the picture.** A wordmark or headline fills the screen and is the hero: LAM, MCNK, FÁCIL, Virgil, USELESS, BOOOK.LAND, Safari Riot's outlined titles. Four of the saves are type foundries.
 2. **The list is the page.** Indexes set big carry the design: film titles (Safari Riot), news rows (GASS), courses (Carrière scène), a project table (Natasja Bökkerink), thousands of object names (Virgil Abloh), stacked edition bands (Frontier Imaginaries).
@@ -75,4 +75,4 @@ Footers (from footer.design): [What Matters Agency](https://www.footer.design/si
 
 ## Where this pulls against the rules
 
-Several favorites use things [the web design rules](/web-design-no-ai-slop.md) ban: scroll-driven motion (Fácil, the horizontal scroll on Rhythm Dialogues), mono text everywhere (Bastarda, Virgil Abloh, Oh Ira), gradients (Kaskad) and pill buttons. Scroll-driven motion like Fácil's and Rhythm Dialogues' is now allowed on concept sites (Joe, 2026-11-24; the rules' exception section says how). For the rest, offer the idea and flag the rule it bends.
+Several favorites use things [the web design rules](/web-design-no-ai-slop.md) ban: scroll-driven motion (Fácil, the horizontal scroll on Rhythm Dialogues), mono text everywhere (Bastarda, Virgil Abloh, Oh Ira), gradients (Kaskad) and pill buttons. Scroll-driven motion like Fácil's and Rhythm Dialogues' is now allowed on concept sites (the rules' exception section says how). For the rest, offer the idea and flag the rule it bends.

@@ -15,4 +15,4 @@ A server another session started is not yours to stop: list it for Joe with its 
 
 Checked against Astro 7.4.14's CLI (`astro dev --help`, `dist/cli/dev/index.js`, `dist/cli/preview/index.js`, `dist/cli/server.js`). `--ignore-lock` also starts a foreground server, but `stop` and `status` can't see it.
 
-**Why:** 2026-12-10, nine Astro servers left by finished sessions were still running, up to 64 hours old: two `astro dev` (joekarlsson.com via `npm run dev:url`, followspot-site) and seven `astro preview` for joekarlsson.com design reviews, four of them started in one worktree with the same `--port`.
+**Why:** servers left by finished sessions keep running for days, and several started with the same `--port` pile up in one worktree.

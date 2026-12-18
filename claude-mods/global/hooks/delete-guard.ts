@@ -90,12 +90,12 @@ export function deletes1PasswordItem(command: string): boolean {
 
 export const OP_REASON =
   'Delete guard (global mod): a plain `op item delete` or `op document delete` can\'t be undone from op. ' +
-  'Joe: "never delete", "We need to be able to undo anything absolutely at any time" (2026-12-07). ' +
+  'Joe: "never delete", "We need to be able to undo anything absolutely at any time". ' +
   'Archive instead: add `--archive`.'
 
 export const REASON = (paths: string[]) =>
   `Delete guard (global mod): this deletes ${paths.join(', ')}. Ask Joe before deleting or retiring a script, hook ` +
-  'or tool he runs by hand; "he isn\'t running it" is a guess (2026-12-06: his secrets backup script was deleted that way). ' +
+  'or tool he runs by hand; "he isn\'t running it" is a guess. ' +
   'If your own change made it dead, or Joe said yes, retry with a `# delete-ok: <reason>` comment at the end of the command.'
 
 export function registerDeleteGuard(on: On) {

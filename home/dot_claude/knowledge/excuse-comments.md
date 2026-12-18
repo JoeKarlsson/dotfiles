@@ -4,7 +4,7 @@ description: "Read before writing or auditing code comments in any repo, or runn
 ---
 # Excuse comments
 
-A comment like `# For now, just report what we found` lets a half-built feature pass review, and the next agent copies the pattern. A comment audit on claude-skills (2026-11-30) found a weekly job that updated nothing behind `# For now, just ensure the service is healthy` while its Healthchecks ping stayed green. The worst shortcuts had no comment at all (a readiness loop that never failed), so an audit reads the code too, not just the comments.
+A comment like `# For now, just report what we found` lets a half-built feature pass review, and the next agent copies the pattern. A weekly job can update nothing behind `# For now, just ensure the service is healthy` while its Healthchecks ping stays green. The worst shortcuts had no comment at all (a readiness loop that never failed), so an audit reads the code too, not just the comments.
 
 ## The four categories
 
@@ -53,4 +53,4 @@ Use the linter the repo already runs. Don't add a linter just for this.
 
 `/delete-comment [path]` runs this audit on a repo or folder: categorize, act, then report the counts and any issues filed.
 
-`/health-check` runs the `excuse-audit` skill (claude-skills, `.claude/skills/excuse-audit/`) weekly, on the Mac only. It scans claude-skills, cdata-skills and every non-archived JoeKarlsson repo, private ones included, for excuse comments, swallowed errors (`except: pass`, empty JS catches, shell `|| true`, Swift `try?` on a write, each with no reason on the line) and lint suppressions with no reason (`eslint-disable` without `-- why`, bare `@ts-ignore`, `noqa`, `type: ignore`, `shellcheck disable`). A swallow is broad when it catches more than a missing file or a finished process; those come first, since corrupt data takes the same quiet fallback as no data (2026-12-11: all four real bugs in 41 hits were broad). It writes `excuse-audit-<date>.md/.json` to the health-check reports and numbers only what's NEW since last week. Picked numbers get `/delete-comment`.
+`/health-check` runs the `excuse-audit` skill (claude-skills, `.claude/skills/excuse-audit/`) weekly, on the Mac only. It scans claude-skills, cdata-skills and every non-archived JoeKarlsson repo, private ones included, for excuse comments, swallowed errors (`except: pass`, empty JS catches, shell `|| true`, Swift `try?` on a write, each with no reason on the line) and lint suppressions with no reason (`eslint-disable` without `-- why`, bare `@ts-ignore`, `noqa`, `type: ignore`, `shellcheck disable`). A swallow is broad when it catches more than a missing file or a finished process; those come first, since corrupt data takes the same quiet fallback as no data. It writes `excuse-audit-<date>.md/.json` to the health-check reports and numbers only what's NEW since last week. Picked numbers get `/delete-comment`.

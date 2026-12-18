@@ -21,7 +21,7 @@ Before pitching names, ideas, post angles, a logo, a thumbnail or a site's look,
 
 ## 2. An escape that worked becomes the new default
 
-What got away from the default last time turns into the next default when it's reused. By November 2026 joekarlsson.com, Punc and bechdel.io had all drifted into the same pink-and-black look. Pink and black is now reserved for joekarlsson.com alone (2026-11-17).
+What got away from the default last time turns into the next default when it's reused. joekarlsson.com, Punc and bechdel.io all drifted into the same pink-and-black look, so pink and black is reserved for joekarlsson.com alone.
 
 Before showing a new piece, compare its main move against the registry in [web-design-no-ai-slop.md](/web-design-no-ai-slop.md) and the last few pieces you made for me: the palette, the texture, the concept, the naming stock, the joke shape. If it shares the main move, pick a different kind of move or say why this project needs the same one. Watch for these reflexes:
 

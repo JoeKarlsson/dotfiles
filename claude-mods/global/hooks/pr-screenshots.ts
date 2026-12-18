@@ -23,7 +23,7 @@ async function withScripts($: EngineInterface, command: string): Promise<string>
 
 export const SCREENSHOTS_NOTE =
   'PR opened (global mod): post labeled before and after screenshots of every visible change on it now, desktop and phone where ' +
-  'layout moved, and look at each image first (Joe, 2026-12-10: "all PRs moving forward, I want to include images of what it ' +
+  'layout moved, and look at each image first (Joe: "all PRs moving forward, I want to include images of what it ' +
   'looked like before and after"). Shoot the before from the base branch. app-cdata: `.mac-dev/pr-screenshots.py <pr-id> ' +
   '"Before: <page> (desktop)=<png>" "After: <page> (desktop)=<png>"`; GitHub: images in a PR comment. A PR with no visible ' +
   'change says so in its description. Then open the PR in Firefox for Joe.'

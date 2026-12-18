@@ -89,7 +89,7 @@ export function registerShellTraps(on: On) {
       return {
         deny:
           "`find /` walks every disk and Defender scans each file it opens; if the Bash timeout kills the shell, " +
-          "the find keeps running orphaned (one ran at 300% CPU on 2026-12-09). Search a specific folder " +
+          "the find keeps running orphaned at high CPU. Search a specific folder " +
           "(~/.claude, /opt/homebrew/lib/node_modules, the repo), or use `mdfind -name <name>` for a whole-disk lookup.",
       }
     }

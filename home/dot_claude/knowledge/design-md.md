@@ -17,7 +17,7 @@ A `DESIGN.md` at the repo root is the file coding agents and Google Stitch look 
 - **Describe what's built, never invent.** Every hex, font, size, radius and timing is read from the code and names its file (`src/styles/global.css`). A state the code doesn't style is written "not styled" and listed under Known gaps. Don't "fix" the design while documenting it.
 - **DECISIONS.md outranks DESIGN.md.** Don'ts quote or paraphrase its dated verdicts and cite the date. A brand doc that already exists (joekarlsson.com's `brand/PINK-SCRIBBLE.md`) stays the source; DESIGN.md is then a short pointer plus only what that doc lacks.
 - **Update it in the same commit as any visual change.** A new color, font, component or state lands in DESIGN.md with the CSS.
-- **No YAML token block.** It would repeat the CSS and drift (Joe, 2026-12-08).
+- **No YAML token block.** It would repeat the CSS and drift.
 - **No infrastructure details** (hostnames, IPs, CT IDs, LAN paths): these files get pushed.
 - **The repo's CLAUDE.md points to it**: one line, "Read DESIGN.md before any visual change; update it in the same commit." Create the CLAUDE.md with that line if the repo has none.
 - New site or app: write DESIGN.md at step 5 of [building-a-site.md](/building-a-site.md) from the approved mockup.
@@ -28,7 +28,7 @@ A `DESIGN.md` at the repo root is the file coding agents and Google Stitch look 
 2. **Colors**: table of name, hex, role, source file. One line on how the accent is rationed.
 3. **Typography**: table of role, font, size, weight, line height, where used. Font files or loading source.
 4. **Layout**: max width, spacing scale, grid.
-5. **Responsive behavior**: each breakpoint and what changes there (nav, columns, type, what hides), how the main pages behave at 320 and 390 px and at 2560 px, tap target size and `(hover: hover)` / `(pointer: coarse)` rules. Check it headless at 320, 390 and 1440 px: no sideways scroll. Games: how the canvas scales; native Mac apps: minimum window sizes and what reflows; video: the output aspect ratios and safe areas (Joe, 2026-12-08).
+5. **Responsive behavior**: each breakpoint and what changes there (nav, columns, type, what hides), how the main pages behave at 320 and 390 px and at 2560 px, tap target size and `(hover: hover)` / `(pointer: coarse)` rules. Check it headless at 320, 390 and 1440 px: no sideways scroll. Games: how the canvas scales; native Mac apps: minimum window sizes and what reflows; video: the output aspect ratios and safe areas.
 6. **Shapes and depth**: corner radii, borders, shadows (or "none").
 7. **Components**: a table per component type (button, link, card, input, nav, plus anything distinctive), one row per variant, columns for rest, hover, pressed, keyboard focus, disabled. For a native Mac app, use its controls and Apple's semantic colors instead ([macos-apps.md](/macos-apps.md)).
 8. **Motion**: durations, easing, what animates and what never does, reduced-motion behavior.

@@ -14,7 +14,7 @@ stale_after: "2027-06-03T00:00:00-06:00"
 
 The standard the `dataviz-reviewer` agent (`~/.claude/agents/dataviz-reviewer.md`) applies to every chart, data table, diagram, data graphic and animated figure on any of Joe's sites, posts, newsletters, papers and talks. It was built for joekarlsson.com (hand-drawn cut-paper SVG charts on black with a hot-pink accent, separate phone layouts, build-in motion, hover cards), so the dark-background rules in Part C speak to that look; on a light site, read them the other way round.
 
-Why it exists: on 2026-12-03 readers on Threads picked apart joekarlsson.com's script-vs-screen charts after they shipped. Its "Calibration" section below groups what they actually said.
+Why it exists: readers on Threads picked apart joekarlsson.com's script-vs-screen charts after they shipped. Its "Calibration" section below groups what they actually said.
 
 Researched 2026-12-03 in four tracks, each by a separate agent that opened every source with WebFetch. All are third-party: named experts, books, peer-reviewed research, newsrooms, universities and the W3C. No charting-tool product docs (one Datawrapper announcement is cited only to show a disagreement), no SEO listicles, nothing from Joe's own sites.
 

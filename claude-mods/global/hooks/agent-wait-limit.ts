@@ -12,7 +12,7 @@ export const WAIT_LIMIT_MS = 10 * 60_000
 const handBack =
   'You have used your 10 minutes of waiting in this agent (global mod). Stop waiting: report what you ' +
   'finished and the exact check to run, and from when, so the next session runs it. A wait you ' +
-  'sit through blocks the session that sent you (Joe, 2026-12-07: "You spent an hour trying to solve an agent\'s work").'
+  'sit through blocks the session that sent you (Joe: "You spent an hour trying to solve an agent\'s work").'
 
 const backgroundRefusal =
   'A background command that sleeps can outlast your 10 minutes of waiting with nothing to stop it (global mod). ' +

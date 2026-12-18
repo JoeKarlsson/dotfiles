@@ -63,9 +63,9 @@ Run every check whose area the site has, once, on the finished build (and on the
 | The site's own tests | e2e, axe, metadata, links, visual, phones, big screens |
 | [site-launch-checklist.md](/site-launch-checklist.md) | everything else, each item reported pass, fail, not tested or doesn't apply |
 
-Fix every High and Medium finding, turn the measurable ones into tests, and rerun each reviewer that found them once, on the changed pages; a third round needs a named reason (Joe, 2026-12-18: review once, on the finished thing). Low findings get fixed when cheap, else listed for Joe.
+Fix every High and Medium finding, turn the measurable ones into tests, and rerun each reviewer that found them once, on the changed pages; a third round needs a named reason (Joe: review once, on the finished thing). Low findings get fixed when cheap, else listed for Joe.
 
-A subagent can't start other agents, so a build handed to a fork or subagent comes back with none of these reviewers run (2026-12-04: four 404 builds shipped unreviewed, and a later review found a 0.55 layout shift and 15px tap targets). Start the reviewers from the main session on what the subagent built, before calling it done. **Scope:** builds and fixes delegated to a subagent; not work the main session does itself.
+A subagent can't start other agents, so a build handed to a fork or subagent comes back with none of these reviewers run. Start the reviewers from the main session on what the subagent built, before calling it done. **Scope:** builds and fixes delegated to a subagent; not work the main session does itself.
 
 Then show Joe the built result (`open` it, or the preview URL) before it goes live, with a short report: which checks ran, what they found, what was fixed, and anything not tested and why. After launch, finish the checklist's "Search, analytics and indexing" and "After launch" steps.
 

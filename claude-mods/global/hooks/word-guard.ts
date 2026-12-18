@@ -111,8 +111,8 @@ export function openNames(osascriptOutput: string): string[] {
 
 const denial = (name: string) =>
   `${name} is open in Word. A file written on disk now gets replaced when Word or OneDrive saves its own copy ` +
-  `(the 2026-09-25 loss). Make the change through Word itself (AppleScript or do Visual Basic) so Word is ` +
-  `the writer, or follow the docx skill: read Word's copy, then close it with word_guard.py close (Joe's standing OK, 2026-10-26).`
+  `and your edit is lost. Make the change through Word itself (AppleScript or do Visual Basic) so Word is ` +
+  `the writer, or follow the docx skill: read Word's copy, then close it with word_guard.py close (Joe's standing OK).`
 
 // Word is sandboxed: a file it opens or saves outside its folders waits on a "Grant File Access" dialog, and the
 // AppleScript hangs (2026-12-07, a render into the scratchpad). Only the Word call's own arguments count: a

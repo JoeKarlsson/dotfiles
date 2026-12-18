@@ -159,7 +159,7 @@ const groupOf = (p: Proc, all: Proc[]) => {
 }
 
 export const leftoverNote = (procs: Proc[], all: Proc[] = procs) =>
-  'Before you report this done (global mod, leftover processes: Joe 2026-12-04, "unacceptable to leave something running ' +
+  'Before you report this done (global mod, leftover processes: Joe, "unacceptable to leave something running ' +
   'like that all day long"): this session left these running:\n' +
   procs.slice(0, 10).map(p => `- PID ${p.pid}, running ${Math.round(p.age / 60)} min (${groupOf(p, all)}): ${p.command.slice(0, 160)}`).join('\n') +
   '\nStop each one now (`kill <PID>`; TaskStop for a background task or a finished agent), then check they are gone. ' +

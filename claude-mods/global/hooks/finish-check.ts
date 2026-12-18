@@ -11,30 +11,29 @@ export const isChangeCommand = (command: string) =>
   /\bgit\b(\s+-C\s+\S+)*\s+(commit|push|worktree\s+add)\b|\b(make\s+deploy|tofu\s+apply|ansible-playbook|ha_git\.sh\s+commit|scp|rsync|mkdir|mktemp)\b/.test(command)
 
 export const finishNote =
-  'Before you stop (global mod, finish check: Joe 2026-11-13): this turn changed things. ' +
+  'Before you stop (global mod, finish check): this turn changed things. ' +
   '1) Clean up what you made: scratch and temp files, worktrees and branches whose work is on the remote ' +
   '(git worktree list), browser tabs you opened, background jobs still running, test data. A tab or server Joe still ' +
-  'needs stays open: one where you wait on him to log in or act, or a page you gave him to look at (Joe, 2026-12-11: ' +
+  'needs stays open: one where you wait on him to log in or act, or a page you gave him to look at (Joe: ' +
   '"You keep closing the window before I log you in"). Delete throwaway things; ' +
   'real data needs a backup or Joe\'s OK. ' +
   '2) Make sure the change is deployed, committed and pushed, and anything you restarted is back up. ' +
-  '3) Triage for Joe, never hand him the pile (Joe, 2026-12-07: "if you spot a bug, fucking fix it ... help me triage ' +
+  '3) Triage for Joe, never hand him the pile (Joe: "help me triage ' +
   'these as opposed to just giving me all this information"). Sweep what you touched for what he didn\'t think to ask ' +
-  'about (Joe, 2026-12-07: "things that were caught that I didn\'t think to ask about that would make this more secure ' +
+  'about (Joe: "things that were caught that I didn\'t think to ask about that would make this more secure ' +
   'or more reliable, faster, better ... fill a gap that I didn\'t foresee"). Look as the owner who maintains this repo ' +
   'and its hooks for years: bugs, security holes, reliability gaps, inconsistencies with the rest of the repo, code ' +
   'that will be hard to maintain, slow paths, missing tests or monitoring, mess, outdated things, and the gaps nobody ' +
-  'planned for. A bigger improvement or new feature you\'d recommend, Big or Medium, goes under Needs you with your pick. Keep the loop self-improving (Joe, 2026-12-07: "if you see ' +
+  'planned for. A bigger improvement or new feature you\'d recommend, Big or Medium, goes under Needs you with your pick. Keep the loop self-improving (Joe: "if you see ' +
   'low-hanging like skill updates, just go ahead and do them"): every turn that hit friction fixes the skill, hook, ' +
-  'memory or knowledge concept behind it. Reach wider each time (Joe, 2026-12-07: "expanding out the scope of what ' +
+  'memory or knowledge concept behind it. Reach wider each time (Joe: "expanding out the scope of what ' +
   'we\'re improving to improve the resiliency of every single project I\'m working on"): the same bug, gap or missing ' +
   'guard in his other repos and services gets fixed too. When that cross-repo part is a long, independent dig, ' +
-  'hand it to a background agent with a narrow brief so this session stays on his task (Joe, 2026-12-18: delegate ' +
+  'hand it to a background agent with a narrow brief so this session stays on his task (Joe: delegate ' +
   'when worthwhile). Only what is truly his (taste, new features, sends to real people, money, other people\'s ' +
-  'repos, deleting real data, hard to undo) goes to him; drop FYIs and niche ideas (Joe, 2026-12-07: "super niche ... ' +
+  'repos, deleting real data, hard to undo) goes to him; drop FYIs and niche ideas (Joe: "super niche ... ' +
   'I don\'t fucking need that"). ' +
-  '4) End the task cleanly, like a person (Joe, 2026-12-11: "give me a recap. Like, we deployed, it worked. I did the ' +
-  'thing. I removed it, and then we cleaned everything up, you\'re good to go. Like, end it cleanly for me. I\'m a human ' +
+  '4) End the task cleanly, like a person (Joe: "end it cleanly for me. I\'m a human ' +
   'being. Be simple, be empathetic, be kind to me"): a few short lines in his terms, what shipped and where, that it ' +
   'works and how you know, what was removed, then one closing line that it\'s all cleaned up and he\'s good to go. ' +
   'Do the cleanup, hook and worktree housekeeping without narrating it, and never ask him about another session\'s ' +
@@ -124,7 +123,7 @@ let stepsSent = false
 export const stepsNote =
   'Before you stop (global mod, finish check): your reply hands Joe steps to do. Do every step you can yourself ' +
   '(CLI, API, Chrome, op) and hand him only the part that truly needs him, such as typing a password, saying why ' +
-  '(Joe, 2026-12-15: "No, I want you to restore it").'
+  '(Joe: "No, I want you to restore it").'
 
 // The one turn.complete hook lives in open-outputs.ts; it asks this.
 // running: background agents and shells the main loop started that are still going.

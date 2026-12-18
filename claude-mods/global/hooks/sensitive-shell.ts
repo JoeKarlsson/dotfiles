@@ -62,7 +62,7 @@ export function sensitiveShellAsk(command: string, inHomelab: boolean): string |
 export function keychainDenial(command: string): string | null {
   for (const { cmd, args } of segments(command)) {
     if ((cmd === 'security' && /^(add-(generic|internet)-password|import)$/.test(args[0] ?? '')) || (cmd === 'keyring' && args[0] === 'set')) {
-      return 'Secrets never go in the macOS keychain (Joe, 2026-11-10). Put it in the project\'s gitignored .env.local, or in 1Password (`op --account my.1password.com`).'
+      return 'Secrets never go in the macOS keychain. Put it in the project\'s gitignored .env.local, or in 1Password (`op --account my.1password.com`).'
     }
   }
   return null
