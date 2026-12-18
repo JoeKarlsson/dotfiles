@@ -48,6 +48,8 @@ export function codeLines(numstat: string, restored: ReadonlySet<string> = new S
 type Unreviewed = { base: string; head: string; lines: number; files: number }
 const unreviewed = new Map<string, Unreviewed>()
 export const resetPonytail = () => unreviewed.clear()
+// git's empty tree: the base of a range that starts at a repo's first commit.
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
 export function recordCommit(dir: string, before: string, after: string, lines: number, files: number) {
   const u = unreviewed.get(dir) ?? { base: before, head: after, lines: 0, files: 0 }
@@ -107,13 +109,13 @@ export function registerPonytail(on: On) {
     const before = await head($, dir)
     const ran = await next(e)
     const after = await head($, dir)
-    if (ran.deny !== undefined || ran.isError || !after || !before || after === before) return ran
+    if (ran.deny !== undefined || ran.isError || !after || after === before) return ran
     const stat = await git($, dir, 'show', '--numstat', '--format=%s', 'HEAD').catch(toastFailure($, `ponytail: git show HEAD in ${dir}`))
     if (!stat || stat.exitCode !== 0) return ran
     const [subject = '', ...rows] = stat.stdout.split('\n')
     if (isRevert(subject)) return ran
     const { lines, files } = codeLines(rows.join('\n'), await restoredPaths($, dir))
-    if (lines) recordCommit(dir, before, after, lines, files)
+    if (lines) recordCommit(dir, before ?? EMPTY_TREE, after, lines, files)
     return ran
   })
 }

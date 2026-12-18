@@ -30,7 +30,7 @@ import { clearPendingOnOpen, followUpAtTurnEnd, registerOpenOutputs, resetOpenOu
 import { registerOutboundText, resetOutboundText } from './outbound-text'
 import { forgetTouches, registerParallelSessions, sharedLabel } from './parallel-sessions'
 import { registerPlumbingCommit } from './plumbing-commit'
-import { registerPonytail } from './ponytail'
+import { registerPonytail, resetPonytail } from './ponytail'
 import { registerPytestWorkers } from './pytest-workers'
 import { startPrivateSync, toastLastSyncFailure } from './private-sync'
 import { registerRepeatFailure } from './repeat-failure'
@@ -134,7 +134,7 @@ export const register: Register = on => {
 
   // The one session.end hook: features export what they do at the end.
   on('session.end', async ($, e, next) => {
-    if (e.reason === 'clear') resendDecisions()
+    if (e.reason === 'clear') { resendDecisions(); resetPonytail() }
     await Promise.all([stopLeftoversAtEnd($), notifyUnpushedAtEnd($), startPrivateSync($), e.reason === 'clear' ? null : forgetTouches($).catch(notifyFailure($, 'removing the parallel-session record'))])
     return next(e)
   })
