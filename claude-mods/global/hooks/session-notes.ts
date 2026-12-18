@@ -102,13 +102,6 @@ export const DEBUG =
 export const debugNote =
   'Debug (global mod): load the diagnosing-bugs skill (Skill tool, skill "diagnosing-bugs") and follow it: known-fix search for devices and apps, then one command that fails on this bug before any theory.'
 
-// wizard (2026-12-04, adapted from mattpocock/skills): manual steps only Joe can do, as a guided script.
-export const WIZARD =
-  /\b(a|make|build|write)( me)?( a)? wizard\b|\bwizard (for|to)\b|\b(walk|guide|talk) me through\b[^.?!\n]{0,60}\b(set ?up|setting up|configur\w*|creat\w*|sign\w* up|connect\w*|migrat\w*|cutover|secrets?|tokens?|api keys?|oauth|dashboard)\b/i
-
-export const wizardNote =
-  'Wizard (global mod): load the wizard skill (Skill tool, skill "wizard"). Do every step you can yourself; only the steps that need Joe go in the wizard script.'
-
 // Notes already sent this session, by key.
 const sent = new Set<string>()
 // The notes compaction drops (decisions, the working rules, the handoff note) go out again with
@@ -182,10 +175,6 @@ export function registerSessionNotes(on: On) {
     if (!sent.has('debug') && DEBUG.test(e.text)) {
       notes.push(debugNote)
       sent.add('debug')
-    }
-    if (!sent.has('wizard') && WIZARD.test(e.text)) {
-      notes.push(wizardNote)
-      sent.add('wizard')
     }
     if (!notes.length) return next(e)
     for (const t of [...video, ...fresh]) sent.add(t.key)

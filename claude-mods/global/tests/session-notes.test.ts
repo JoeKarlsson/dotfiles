@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { DEBUG, DELUSIONAL, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
+import { DEBUG, DELUSIONAL, GRILL, HANDOFF, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
 import { commitFormatNote } from '../hooks/commit-format'
 import { worktreeScriptNote } from '../hooks/worktree-refusal'
 
@@ -104,7 +104,3 @@ test('debug: a broken thing loads the diagnosing-bugs skill', async () => {
   for (const t of ['restart the plex container', 'write a post about failing fast', 'why did we pick Loki?', 'add a debounce to the search box', 'The debug trigger can fire on a scheduling reply like "Tuesday doesn\'t work"', 'have context-audit count how often diagnosing-bugs and wizard actually load']) expect(DEBUG.test(t)).toBe(false)
 })
 
-test('wizard: manual setup walkthroughs load the wizard skill', async () => {
-  for (const t of ['make me a wizard for the Cloudflare setup', 'walk me through setting up the Stripe keys', 'guide me through the OAuth app config']) expect(WIZARD.test(t)).toBe(true)
-  for (const t of ['walk me through how the backup works', 'wizarr is down', 'have context-audit count how often diagnosing-bugs and wizard actually load', 'the wizard skill opened a Stripe tab']) expect(WIZARD.test(t)).toBe(false)
-})
