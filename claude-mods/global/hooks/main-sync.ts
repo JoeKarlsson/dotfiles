@@ -53,11 +53,35 @@ export async function syncMainAfterPush($: EngineInterface, dir: string): Promis
     return hook ? `Main checkout sync (global mod): fast-forwarded ${main} by ${commits}.\nIts post-merge hook said:\n${hook}` : null
   }
   if (/would be overwritten/.test(merged.stderr)) {
+    const stale = await staleBlockers($, main, merged.stderr)
+    if (stale.length) return staleNote(main, commits, stale)
     return `Main checkout sync (global mod): ${main} stays ${commits} behind for now: an incoming commit changes a file ` +
       "another session is editing there. The next push retries; nothing for Joe to do."
   }
   return `Main checkout sync (global mod): fast-forwarding ${main} failed (${merged.stderr.trim()}); it is ${commits} behind. Tell Joe.`
 }
+
+// git lists the files that block the merge, one per tab-indented line.
+export const blockingFiles = (stderr: string) => [...stderr.matchAll(/^\t(.+)$/gm)].map(m => (m[1] ?? '').trim())
+
+// An edit nobody touched for STALE_MS isn't a live session's work in progress: on 2026-12-18 two uncommitted
+// rule-reversal rows from 12-15 (file untouched since 12-17 14:21) held the claude-skills checkout 118 commits
+// behind for a day while every push said "nothing for Joe to do" (context audit 2026-12-18).
+const STALE_MS = 3 * 60 * 60 * 1000
+async function staleBlockers($: EngineInterface, main: string, stderr: string): Promise<string[]> {
+  const stale: string[] = []
+  for (const file of blockingFiles(stderr)) {
+    const st = await $.fs.stat(`${main}/${file}`).catch(() => null)
+    if (st && Date.now() - st.mtimeMs > STALE_MS) stale.push(file)
+  }
+  return stale
+}
+
+export const staleNote = (main: string, commits: string, files: string[]) =>
+  `Main checkout sync (global mod): ${main} stays ${commits} behind: ${files.join(', ')} there ${files.length > 1 ? 'have' : 'has'} ` +
+  'an uncommitted edit untouched for over 3 hours, which blocks every fast-forward. Keep the edit: diff it against ' +
+  "the checkout's HEAD (`git show <HEAD sha>:<file>`, read from your worktree), commit what it adds in your worktree and push, " +
+  'then copy the HEAD version back over the file there so the next push fast-forwards.'
 
 export function registerMainSync(on: On) {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {

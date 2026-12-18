@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
-import { pushDir } from '../hooks/main-sync'
+import { blockingFiles, pushDir, staleNote } from '../hooks/main-sync'
 
 test('a push runs where its -C or last cd points, else in the session cwd', async () => {
   expect(pushDir('git status', '/r', '/Users/j')).toBe(null)
@@ -68,4 +68,11 @@ test('a push from the main checkout itself leaves it alone', async ($, on) => {
   fakeGit(on, '', ran)
   await $.tool.call({ tool: 'Bash', command: 'git push' })
   expect(merges(ran)).toEqual([])
+})
+
+test('a fast-forward blocked by a stale edit names the file instead of waiting on the next push', async () => {
+  // 2026-12-18: rule-reversals.md, edited 12-17 14:21 and never committed, held claude-skills 118 commits behind.
+  const stderr = 'error: Your local changes to the following files would be overwritten by merge:\n\tknowledge/homelab/rule-reversals.md\nPlease commit your changes or stash them before you merge.\nAborting'
+  expect(blockingFiles(stderr)).toEqual(['knowledge/homelab/rule-reversals.md'])
+  expect(staleNote('/Users/j/claude-skills', '118 commits', ['knowledge/homelab/rule-reversals.md'])).toContain('rule-reversals.md there has an uncommitted edit')
 })
