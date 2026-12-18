@@ -44,7 +44,7 @@ npx -y impeccable@4.8.2 detect --json <url> > impeccable-<page>.json
 npx -y impeccable@4.8.2 detect --json <source files> > impeccable-src.json
 ```
 
-Exit 2 means findings, 0 clean, 1 couldn't scan. Never run its `install`, `init`, `live` or `login`. Its findings are leads, not findings: Impeccable's taste is stricter than Joe's (it bans every colored side border and every marquee, for example), so open the code behind each one and keep it only if Joe's rules agree. Known misreads on joekarlsson.com: `buried-raster` on `[data-halftone]` images (a canvas draws them on top) and `broken-image` on the lightbox `<img>` (script sets its src). Give a one-line count of what you dropped.
+Exit 2 means findings, 0 clean, 1 couldn't scan. Never run its `install`, `init`, `live` or `login`. Its findings are leads, not findings: Impeccable's taste is stricter than Joe's (it bans every colored side border and every marquee, for example), so open the code behind each one and keep it only if Joe's rules agree. Known misreads on joekarlsson.com: `buried-raster` on `[data-halftone]` images (a pink `mix-blend-mode: multiply` layer sits over them; the picture shows through) and `broken-image` on the lightbox `<img>` (script sets its src). Give a one-line count of what you dropped.
 
 A page with scroll-driven motion (`position: sticky` stages, `animation-timeline`, a scroll loop in its scripts) can look right at the top and be broken three screens down, and the full-page shot only shows it at rest. Also run the checkpoint script on it:
 
