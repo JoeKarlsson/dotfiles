@@ -1,11 +1,12 @@
 import { expect, test } from 'claude-code/testing'
 
 import { DEBUG, DELUSIONAL, GRILL, HANDOFF, WIZARD, isAgentOutput, isCdata, note, registerSessionNotes, REPURPOSE, repurposeNote, topicsFor } from '../hooks/session-notes'
+import { commitFormatNote } from '../hooks/commit-format'
 import { worktreeScriptNote } from '../hooks/worktree-refusal'
 
-test('the worktree script note goes out again when the conversation was compacted, seen from the prompt hook alone', async () => {
-  let hook: any
-  registerSessionNotes(((_event: string, fn: unknown) => { hook = fn }) as any)
+test('the git notes go out on the first git command, not on prompts, and again after a compaction', async () => {
+  const hooks: Record<string, any> = {}
+  registerSessionNotes(((event: string, ...args: unknown[]) => { hooks[event] = args.at(-1) }) as any)
   let first = 'the first prompt'
   const $ = {
     session: {
@@ -16,14 +17,20 @@ test('the worktree script note goes out again when the conversation was compacte
     fs: { exists: async () => false },
   }
   const prompt = async () => {
-    const out = await hook($, { text: 'fix the check' }, async (e: any) => e)
+    const out = await hooks['prompt.submit']($, { text: 'fix the check' }, async (e: any) => e)
     return (out.context ?? []).includes(worktreeScriptNote)
   }
-  expect(await prompt()).toBe(true)
+  const bash = async (command: string) => {
+    const out = await hooks['tool.call']($, { command }, async () => ({ text: '' }))
+    return [commitFormatNote, worktreeScriptNote].filter(n => (out.context ?? []).includes(n)).length
+  }
   expect(await prompt()).toBe(false)
+  expect(await bash('ls -la')).toBe(0)
+  expect(await bash('git status')).toBe(2)
+  expect(await bash('git log -1')).toBe(0)
   first = 'This session is being continued from a previous conversation'
-  expect(await prompt()).toBe(true)
   expect(await prompt()).toBe(false)
+  expect(await bash('git status')).toBe(2)
 })
 
 test('a subagent report is not a prompt from Joe', async () => {

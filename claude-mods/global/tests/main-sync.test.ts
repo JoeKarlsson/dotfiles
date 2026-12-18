@@ -35,12 +35,12 @@ function fakeGit(on: On, mergeStderr: string, ran: string[][], hookOutput = '') 
 
 const merges = (ran: string[][]) => ran.filter(a => a[3] === 'merge').map(a => a[2])
 
-test('a push from a worktree fast-forwards a clean main checkout', async ($, on) => {
+test('a push from a worktree fast-forwards a clean main checkout without a note', async ($, on) => {
   const ran: string[][] = []
   fakeGit(on, '', ran)
   const result = (await $.tool.call({ tool: 'Bash', command: 'git -C /r/wt push origin HEAD:main' })) as { context?: string[] }
   expect(merges(ran)).toEqual(['/r'])
-  expect(result.context?.join('\n')).toContain('fast-forwarded /r by 2 commits')
+  expect((result.context ?? []).join('\n')).not.toContain('Main checkout sync')
 })
 
 test("the main checkout's post-merge hook output reaches the session", async ($, on) => {

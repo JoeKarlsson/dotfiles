@@ -31,8 +31,8 @@ export function pushDir(command: string, cwd: string, home: string): string | nu
   return dir.startsWith('/') ? dir.replace(/\/$/, '') : `${cwd.replace(/\/$/, '')}/${dir}`
 }
 
-// After a push from `dir`: a note saying what happened to the main checkout, or null when
-// `dir` is the main checkout itself or the main checkout is already up to date.
+// After a push from `dir`: a note when the session needs to know what happened to the main
+// checkout (its post-merge hook spoke, or the fast-forward was held or failed), else null.
 export async function syncMainAfterPush($: EngineInterface, dir: string): Promise<string | null> {
   const co = await checkout($, dir)
   if (!co || inMain(dir, co)) return null
@@ -47,9 +47,10 @@ export async function syncMainAfterPush($: EngineInterface, dir: string): Promis
   if (merged.exitCode === 0) {
     // With -q the merge prints nothing of its own, so any output is the checkout's post-merge hook (git sends a hook's
     // stdout to stderr). A failing post-merge hook can't undo the merge; its output is the only report of the failure.
+    // A clean fast-forward needs nothing from the session, so it says nothing (context audit 2026-12-18:
+    // 171 "fast-forwarded" notes in 3 days, 14 of them inside subagent output).
     const hook = `${merged.stdout}${merged.stderr}`.trim().split('\n').slice(-15).join('\n')
-    return `Main checkout sync (global mod): fast-forwarded ${main} by ${commits}.` +
-      (hook ? `\nIts post-merge hook said:\n${hook}` : '')
+    return hook ? `Main checkout sync (global mod): fast-forwarded ${main} by ${commits}.\nIts post-merge hook said:\n${hook}` : null
   }
   if (/would be overwritten/.test(merged.stderr)) {
     return `Main checkout sync (global mod): ${main} stays ${commits} behind for now: an incoming commit changes a file ` +

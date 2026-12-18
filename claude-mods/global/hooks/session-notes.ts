@@ -130,7 +130,24 @@ export async function resendIfCompacted($: EngineInterface) {
   firstMessage = first
 }
 
+// The commit format and worktree notes go out with the session's first git command, not its
+// first prompt: most sessions never commit (context audit 2026-12-18: 354 commit-format and 159
+// worktree sends in 3 days, mostly on prompts with no git work in them).
 export function registerSessionNotes(on: On) {
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const ran = await next(e)
+    if (ran.deny !== undefined || !/\bgit\b/.test(e.command)) return ran
+    const notes: string[] = []
+    if (!sent.has('commit-format')) {
+      notes.push(commitFormatNote)
+      sent.add('commit-format')
+    }
+    if (!sent.has('worktree-scripts') && inWorktree(await $.session.cwd())) {
+      notes.push(worktreeScriptNote)
+      sent.add('worktree-scripts')
+    }
+    return notes.length ? { ...ran, context: [...(ran.context ?? []), ...notes] } : ran
+  })
   on('prompt.submit', async ($, e, next) => {
     const followUp = takeFollowUpContext(e)
     if (followUp.length) return next({ ...e, context: [...(e.context ?? []), ...followUp] })
@@ -140,15 +157,7 @@ export function registerSessionNotes(on: On) {
     const notes: string[] = []
     const decisions = await decisionsForPrompt($)
     if (decisions) notes.push(decisions)
-    if (!sent.has('commit-format')) {
-      notes.push(commitFormatNote)
-      sent.add('commit-format')
-    }
     const cwd = await $.session.cwd()
-    if (!sent.has('worktree-scripts') && inWorktree(cwd)) {
-      notes.push(worktreeScriptNote)
-      sent.add('worktree-scripts')
-    }
     const video = videoTopicsFor(e.text).filter(t => !sent.has(t.key))
     if (video.length) notes.push(videoNote(video))
     const cdata = isCdata(cwd)
