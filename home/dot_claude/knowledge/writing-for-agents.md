@@ -1,6 +1,6 @@
 ---
 type: Concept
-description: "Read before writing or editing anything an agent reads (a skill, a CLAUDE.md, an agent, a slash command, a knowledge concept, a memory, a hook's note): trigger-first pointers wired to a hook, context vs cognitive load, steps vs disclosed reference, checkable done-conditions, leading words, positive targets over bans, a check instead of a prose rule for mechanical mistakes, and pruning no-ops and duplicates"
+description: "Read before writing or editing anything an agent reads (a skill, a CLAUDE.md, an agent, a slash command, a knowledge concept, a memory, a hook's note): trigger-first pointers wired to a hook, context vs cognitive load, steps vs disclosed reference, checkable done-conditions, leading words, positive targets over bans, a check instead of a prose rule for mechanical mistakes, not hobbling the model (no verification rituals, boosters, scripted reasoning or mandated sub-agents), and pruning no-ops and duplicates"
 ---
 # Writing for agents
 
@@ -50,6 +50,19 @@ Naming the forbidden thing puts it in context and makes it more likely. State th
 ## Mechanical mistakes get a check, not a rule
 
 Before writing a prose rule against a mistake, classify it. A **mechanical** one (a fixed pattern, a banned API or phrase, a file location, a command shape) gets a deterministic check: a mod hook that denies or notes it, a lint rule, a pre-commit hook or a CI job, whichever the repo already has. Prose rules are for judgment calls no check could make. A repo with no pre-commit or CI running its lint and tests is itself a finding.
+
+## Don't hobble the model
+
+From Lance Martin's [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/) (2026-12-08): structure written to patch an older model's gaps now over-constrains current ones and costs tokens. Its toy benchmark priced a per-step reviewer at +89% cost, a must-delegate line at +55% and a double-check ritual at +23%, each with no accuracy gain. Give the goal, the why and the completion criteria, then get out of the way:
+
+- **Verification:** one check of *finished* work against a clear criterion, with failures fed back and retries capped. No "double-check", no review after every step or edit.
+- **Effort:** no boosters (IMPORTANT, MUST, CRITICAL, "be extra careful") and no scripted reasoning ("think step by step", thinking tags). If work comes out shallow, raise the effort level before adding words.
+- **Process:** prescribe steps only where their order or completeness matters (a gate before a send, a deploy sequence). Every rule you keep says when it applies and why; delete rules for gaps the model no longer has.
+- **Tools:** general tools with simple interfaces (shell, SQL) over overlapping single-purpose ones. Keep a narrow tool or skill only when it enforces a boundary or testing shows it helps.
+- **Sub-agents:** say when delegation is worth it. Don't mandate it or fix roles in advance; let the model split work by the context each part needs.
+- **Resource signals:** show real time and token limits, and say whether to finish fast or use what's there. Limits too small for the task make the model stop early.
+
+`scripts/context-audit/harness_slop.py` in claude-skills counts these patterns across every repo; the context audit's weekly unslop pass works through them.
 
 ## Pruning
 
