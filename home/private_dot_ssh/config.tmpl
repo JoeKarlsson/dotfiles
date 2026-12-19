@@ -22,7 +22,13 @@ Host ssh.dev.azure.com
 
 # GitHub: keep the connection alive while the claude-skills pre-push hook runs
 # (shared-module pushes take 10-15 min and GitHub drops idle SSH).
+# SSH goes over port 443 (GitHub's ssh.github.com), since outbound port 22 from the
+# work Mac timed out for an hour on 2026-12-19 while 443 worked. HostKeyAlias checks
+# it against the github.com key every machine already trusts.
 Host github.com
+    Hostname ssh.github.com
+    Port 443
+    HostKeyAlias github.com
     ServerAliveInterval 20
     ServerAliveCountMax 90
 
