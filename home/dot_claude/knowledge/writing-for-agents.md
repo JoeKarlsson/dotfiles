@@ -70,7 +70,15 @@ From Anthropic's later guidance ([Rethinking Claude Code best practices](https:/
 - **Rules that must hold** become a hook, deny rule or CI check; preferences stay prose with their reason. A repeated miss becomes a rule after it happens twice, not once.
 - **Injected context** (hook notes, session-start text) states facts ("this repo's main checkout has a peer session"), not commands ("load X now"): imperatives in tool output can trip prompt-injection defenses.
 - **Size limits:** CLAUDE.md under 200 lines; a SKILL.md under 500 lines with references one level deep; a skill description at most 1,024 characters, written as when to trigger; only the first 200 lines or 25 KB of MEMORY.md load; hook context over 10,000 characters is cut. `@imports` don't save context.
-- **Contradictions:** Claude may pick either side of two conflicting rules. Run `/doctor prompt-audit` when a rule set grows.
+- **Path-scoped rules** (`.claude/rules/` with `paths:`) load when Claude reads or edits a matching file, not when a shell command such as `sed -i` changes it. A rule that must hold either way loads at session start or is a hook.
+- **Contradictions:** Claude may pick either side of two conflicting rules. Run `/doctor prompt-audit` when a rule set grows; since Claude Code 2.1.354 it also reads saved memories.
+
+For Opus 5.6 ([Getting the most out of Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/), 2026-12-21; [prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6)):
+
+- **Prompts that worked on 5.5 stay.** Change one only where you see the behavior it's meant to fix. Effort levels don't carry over between models, so re-pick them.
+- **Reply style:** say who reads it and what they need. Compression rules ("sacrifice grammar") make its replies hard to read.
+- **Work people will see:** one fresh reviewer that critiques like a picky expert, then one more pass, with the rounds capped (two at most).
+- **Reports between agents** are claims to check, not rules. Put a key rule in CLAUDE.md or the agent's own file instead of trusting another agent to relay it.
 
 `scripts/context-audit/harness_slop.py` in claude-skills counts these patterns across every repo; the context audit's weekly unslop pass works through them.
 
