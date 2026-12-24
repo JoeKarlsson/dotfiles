@@ -54,7 +54,7 @@ When unsure between two levels, take the lower one. A finding needs evidence you
 
 ## Report
 
-Return, in under about 1,200 words (sections the caller adds don't count):
+Return these sections, with no preamble. Report every finding you verified, each in a few lines:
 
 1. **Verdict per layer**, one line each, Ready / Gaps / Blocked: Reach (1-4), Read (5, 6, 8, 9, 10, 12), Act (6, 7, 11). Then the crawler stance table from check 2, compressed to one line per vendor.
 2. **Recommendations**, ranked by severity: title; severity; the standard's practice number and status; evidence (command output, header, `path:line`); why it matters for this site in one sentence, citing the primary source; the smallest fix, as a file and change when the repo is given.

@@ -51,7 +51,7 @@ When unsure between two levels, take the lower one.
 
 ## Report
 
-Return, in under about 1,500 words:
+Return these sections, with no preamble. Report every finding you verified, each in a few lines:
 
 1. **Verdict table**: one row per page type, phone and desktop columns, with LCP, INP (field, or "lab TBT" labelled as such), CLS, TTFB, and Pass / Needs work / Poor. Field and lab never share a cell without a label. Then one line on the WebKit run.
 2. **Findings**, ranked by severity: title; severity; practice number and status; evidence (numbers with run count and spread, header, `path:line`); why it matters for this site in one sentence, citing the standard's source; the smallest fix as a file and change; the test that keeps it fixed.

@@ -27,7 +27,8 @@ For each, note: what triggers it, duration, easing, transform-origin, what the e
 
 ## Checks
 
-- **Timing:** dropdowns/menus/popovers 150-250ms (#2); exits ~20% shorter than entrances (#15); staggers ~30ms per row, total capped (#3).
+- **Timing:** dropdowns/menus/popovers open in 150-250ms (#2); tooltips, hover cards and dropdown menus close at once, so a missing exit there is correct and an animated one is the finding (#22); exits that do animate run ~20% shorter than entrances (#15) and accelerate away (#21); staggers ~30ms per row, total capped (#3).
+- **Page load and hover:** nothing animates on first paint (#23); hover reveals also work on `:focus-within` and apply only under `@media (hover: hover)` (#24).
 - **Easing:** ease-out for entrances (#1), ease-in-out for moves (#9), ease-in or fast for exits; never `linear` on UI (decorative loops and `steps()` are fine).
 - **Origin:** popovers and dialogs scale from ~0.95, not 0 (#10), out of their trigger (#11) and back into it (#12). Check `transform-origin`.
 - **Bounce:** overshoot curves (a `cubic-bezier` y value above 1, springs) on menus, dialogs, forms or other everyday UI (#13).
@@ -64,7 +65,7 @@ These were real bugs or wasted fixes on joekarlsson.com. Check each one:
 Static reading misses cascade surprises. If the site builds (`npm run build`) or a URL was given, use Playwright from the repo's `node_modules` (import it by absolute path from a script in the scratchpad) to:
 
 - open each menu/dialog and sample `getComputedStyle` opacity/scale/transform-origin at 0ms, ~60ms and settled, then close and sample again; that gives real enter/exit durations and origins
-- repeat with `reducedMotion: 'reduce'` in the context options and confirm nothing animates
+- repeat with `reducedMotion: 'reduce'` in the context options and confirm nothing moves or scales: instant changes with a mouse, at most an opacity-only fade of 200ms or less on touch
 - run in both Chromium and WebKit; report a WebKit fallback (e.g. instant dialog close without `overlay`) as a note, not a bug
 
 Serve `dist/` with `python3 -m http.server <free port> -d dist` on `127.0.0.1`, and kill the server when done. Say which checks you measured and which you only read.

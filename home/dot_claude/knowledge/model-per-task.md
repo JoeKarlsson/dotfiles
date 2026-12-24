@@ -1,6 +1,6 @@
 ---
 type: Concept
-description: "Read before handing work to a subagent or picking a model for a task: Opus 5.5 is the default for everything, Fable 5.2 only for motion (animation templates, motion graphics, video), never for SVGs, page layout or UI prototypes; where each pick is wired in and the evidence behind it"
+description: "Read before handing work to a subagent or picking a model for a task: Opus is the default for everything, Fable 5.2 only for motion (animation templates, motion graphics, video), never for SVGs, page layout or UI prototypes; where each pick is wired in and the evidence behind it"
 ---
 # Model per task
 
@@ -8,9 +8,9 @@ The session model does the work unless a task below says otherwise. To use anoth
 
 | Task | Model | Why |
 |------|-------|-----|
-| Everyday work: code, writing, reviews, homelab, page builds | Opus 5.5 (session default) | Fast, and the fewest frustrated messages in daily use |
+| Everyday work: code, writing, reviews, homelab, page builds | Opus (session default) | Fast, and the fewest frustrated messages in daily use |
 | Motion: animation templates, motion graphics, video animation | Fable 5.2 | Best motion and rendering quality of the models tested |
-| SVGs, logos, icons, page layout, UI prototypes | Opus 5.5, never Fable | Fable's SVG and interface work was too inconsistent to trust |
+| SVGs, logos, icons, page layout, UI prototypes | Opus, never Fable | Fable's SVG and interface work was too inconsistent to trust |
 
 Fable is slow and expensive, so give it only the part where motion quality is the point and keep the data, layout and wiring on the session model.
 

@@ -42,7 +42,7 @@ The guides assume **Baseline Widely available** features need no fallback. Joe's
 
 ## Report
 
-Return, under about 1500 words:
+Return these sections, with no preamble. Report every finding you verified, each in a few lines:
 
 1. **Findings**, numbered and ranked High, Medium, Low. Each one: what's wrong; the guide id and a short verbatim quote of the specific rule (never the guide's intro); evidence (`path:line`, the built page, a header value or a measured number); the smallest fix and its Baseline status. Only findings you verified. Something you suspect but couldn't confirm goes in a separate "unverified" line, or nowhere.
    - High: a real user is hurt now (keyboard or screen reader blocked, content unreachable, an XSS sink fed by untrusted data, a missing security header that matters, LCP or CLS clearly failing).
