@@ -40,7 +40,9 @@ export function schedulingAction(command: string): string | null {
 // A prompt about automating or scheduling repo work gets the rule before anything is proposed (2026-12-03:
 // a session suggested a homelab job after Joe said no). Kept out of CLAUDE.md, which every session loads.
 // Verbs only: "triggered automatically", HA "automations" and scheduling posts misfired (2026-12-04).
-export const SCHEDULING = /\b(automat(e|es|ed|ing)|schedul\w*\b[^.?!\n]{0,25}\b(jobs?|tasks?|runs?|backups?|scripts?|syncs?|checks?)|cron\w*|launchd|background (jobs?|process\w*|tasks?)|recurring|nightly|(every|each) (day|night|week|hour|morning))\b/i
+// "every day" needs a verb asking for a run, and cron ends as a word: "Cronenberg", "are my mixes still
+// updating every day?" and "fix everything it finds every week" misfired (2026-12-24).
+export const SCHEDULING = /\b(automat(e|es|ed|ing)|schedul\w*\b[^.?!\n]{0,25}\b(jobs?|tasks?|runs?|backups?|scripts?|syncs?|checks?)|cron(tab|jobs?)?|launchd|background (jobs?|process\w*|tasks?)|recurring|nightly|(run|sync|back ?up|check|refresh|update|rebuild|scan|pull) [^.?!\n]{0,25}\b(every|each) (day|night|week|hour|morning))\b/i
 
 export const schedulingNote =
   "Automation (global mod): a repo's automation runs in its CI or deploy pipeline, or stays a command Joe runs. " +

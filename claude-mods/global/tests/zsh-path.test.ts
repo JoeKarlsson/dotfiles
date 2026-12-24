@@ -18,6 +18,9 @@ test('other names, the PATH array itself and other shells pass', async () => {
   expect(clobbersPath(`ssh host 'while read path; do ls "$path"; done < f'`)).toBe(false)
   expect(clobbersPath('git diff --name-only -- path/to/x; echo path')).toBe(false)
   expect(clobbersPath('curl -d path=/x https://example.com')).toBe(false)
+  expect(clobbersPath("python3 - <<'E'\npath=None\nE")).toBe(false)
+  expect(clobbersPath("cat > a.py <<'E'\npath = 'x'\nE\npython3 a.py")).toBe(false)
+  expect(clobbersPath("python3 - <<'E'\nx=1\nE\npath=/tmp/x")).toBe(true)
 })
 
 test('the hook refuses it under zsh only', async ($, on) => {

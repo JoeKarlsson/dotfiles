@@ -1,15 +1,17 @@
 import type { On } from 'claude-code'
 
+import { blankNonShellHeredocs } from './parallel-sessions'
 import { segments, words } from './shell'
 
 // In zsh, `path` is the array form of PATH: `for path in …`, `read -r path` or `path=…`
 // replaces PATH, so every command after it is "command not found" (a tar check once
 // reported 13 checksum mismatches that were tar missing, 2026-08-01). Quoted code run by
-// bash -c or ssh is another shell and stays allowed; so does editing the array itself.
+// bash -c or ssh is another shell and stays allowed; so does editing the array itself, and a
+// python or node heredoc is that program's code (`path = …` in one was refused about 14 times by 2026-12-24).
 const ASSIGNS = /^path(\[[^\]]*\])?\+?=(?!\()/
 
 export function clobbersPath(command: string): boolean {
-  return segments(command).some(seg => {
+  return segments(blankNonShellHeredocs(command)).some(seg => {
     let w = words(seg)
     if (w[0] === 'while' || w[0] === 'until' || w[0] === 'do' || w[0] === 'then') w = w.slice(1)
     // Leading NAME=value words are assignments; the first other word is the command.
