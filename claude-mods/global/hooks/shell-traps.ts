@@ -46,6 +46,24 @@ export function unboundedRemoteWait(command: string): boolean {
   return SSH.test(command) && WAIT_LOOP.test(command) && !TIMEOUT.test(command)
 }
 
+// A followed log never ends by itself. On 2026-12-23 a Monitor's `ssh host '… tail -F …'` hit its
+// 30-minute limit, which ended only the local ssh; the remote tail ran 9 h. Only a timeout on the
+// remote side stops it, so one in front of ssh doesn't count.
+const FOLLOW = /\btail\s(?:[^|;&\n]*\s)?(?:-[a-zA-Z]*[fF]\b|--follow)|\b(?:journalctl|logs)\s(?:[^|;&\n]*\s)?(?:-[a-zA-Z]*f\b|--follow)/
+
+export function unboundedRemoteFollow(command: string): boolean {
+  return segments(command).some(seg => {
+    const at = seg.search(SSH)
+    return at !== -1 && FOLLOW.test(seg.slice(at)) && !TIMEOUT.test(seg.slice(at))
+  })
+}
+
+const FOLLOW_DENY =
+  `This follows a log over ssh with no time limit on the remote side. When the local ssh ends (a Monitor or Bash ` +
+  `timeout, the session closing), the remote tail keeps running: one ran 9 h. Put the timeout inside ` +
+  `the ssh command, e.g. ssh host 'timeout 1800 tail -F /var/log/x.log'; for a loop or pipeline, ` +
+  `ssh host 'timeout 1800 bash -c "…"'.`
+
 // no-1password: this hook only recognizes secret-generating commands; it makes none.
 // `tr … </dev/urandom | head -c 20` under `set -o pipefail`: head exits once it
 // has its bytes, tr dies of SIGPIPE (exit 141), and pipefail plus `set -e` ends
@@ -111,6 +129,7 @@ export function registerShellTraps(on: On) {
           `or wait for a tofu apply with scripts/wait-tofu-apply.sh.`,
       }
     }
+    if (unboundedRemoteFollow(e.command)) return { deny: FOLLOW_DENY }
     const pattern = selfMatchingPgrep(e.command)
     if (pattern === undefined) return next(e)
     return {
@@ -120,6 +139,8 @@ export function registerShellTraps(on: On) {
         `Bracket the first character: '[${pattern.slice(0, 1)}]${pattern.slice(1)}'.`,
     }
   })
+  on('tool.call', { tool: 'Monitor' }, async (_$, e, next) =>
+    unboundedRemoteFollow(e.command ?? '') ? { deny: FOLLOW_DENY } : next(e))
   on('tool.call', { tool: ['Write', 'Edit'] }, async ($, e, next) => {
     const added = e.tool === 'Write' ? e.content : e.new_string
     if (!URANDOM_HEAD.test(added)) return next(e)
