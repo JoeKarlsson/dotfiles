@@ -100,7 +100,7 @@ When the kind, the goal or the direction isn't obvious, ask me.
 | 11 | **Code breadcrumbs**: `~/path/like/this`, `// comments`, `$ prompts`, `<tags>` used as decoration | Ordinary navigation and headings. Code formatting only for actual code. |
 | 12 | **Section numbering**: "01 / Features", "§2", "[03]" | Unnumbered headings. |
 | 13 | **Eyebrows**: the small kicker label above a heading. Test: delete it; if all you lost was a name for what comes next, it was an eyebrow | Just the heading, or another way in (see "Opening a section" below). |
-| 14 | **Dithering**: dithered/halftone images and textures | Real photos or plain images, or none. |
+| 14 | **Dithering**: dithered/halftone images and textures | Real photos or plain images, or none. Halftone as a hot pink duotone on my own photos and video is fine. |
 | 15 | **ASCII images**: ASCII art, box-drawing art, text-mode illustrations | Real images or none. |
 | 16 | *Retired 2026-11-06: rounded corners are fine, any radius.* | |
 | 17 | **Excessive mono fonts**: monospace for labels, nav, metadata, body | Monospace only for code. |

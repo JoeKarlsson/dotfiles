@@ -145,7 +145,7 @@ The page should look like one system: every page shares the same building blocks
 - No sideways scroll (`scrollWidth === innerWidth`). Anything wider scrolls in its own frame and says so. Set `overflow-x: clip` (not `hidden`, which breaks `position: sticky`) on both `html` and `body`, and never size anything in `100vw` (it includes the scrollbar); use `width: 100%`.
 - Display headings carry `overflow-wrap: break-word; min-width: 0` so one long word can't push the page sideways at 320px.
 - When text doesn't fit on a small phone, change the layout before the text: fewer grid columns (`repeat(auto-fill, minmax(<min>, 1fr))`, capped with `max(<min>, (100% - gaps) / 3)`), a deliberate wrap (four nav links as a 2-by-2 grid), or stacking. Smaller text is the last resort. Bechdel shrank its tape titles to 13px and its nav to 15px at 320px to pass a layout test; the fix that stuck lets the shelf drop to two columns below about 385px and keeps every title at 17px.
-- Tap targets of at least 24px (WCAG 2.2), 44px for primary actions, with space between them
+- Tap targets of at least 44px on phones (24px is the WCAG 2.2 floor on desktop), with space between them; links inside prose are exempt
 - Copy works for touch: "tap", not "click" or "drop" on its own; nothing that only works on hover
 - Text at least 16px; form inputs at least 16px so iOS Safari doesn't zoom on focus
 - Use `svh`/`dvh`, not `vh`, for screen-height layouts (iOS toolbars). Respect `env(safe-area-inset-*)` for anything fixed to an edge.

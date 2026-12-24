@@ -88,7 +88,7 @@ When you're unsure between two levels, take the lower one.
 
 ## Report
 
-Return, in under about 1,000 words:
+Return:
 
 1. **Findings**, numbered and ranked by severity. Each: a one-line title; severity and confidence (0.8 to 1.0); the evidence (`path:line`, a header value, the URL that returned the file); the attack in one or two sentences (who, what they send, what they get); and the smallest fix. Only verified findings.
 2. **Needs verification**: one line each, with the check that would settle it.

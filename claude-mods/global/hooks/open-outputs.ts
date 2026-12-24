@@ -50,6 +50,10 @@ let pending: string[] = []
 let pendingVisuals: string[] = []
 export const resetOpenOutputs = () => { pending = []; pendingVisuals = [] }
 
+// The note is only for a reply that hands Joe the images. Fired on every image read, it cost an extra
+// turn 137 times in 3 days, 119 of them for Claude's own checks (2026-12-24).
+export const mentionsImages = (answer: string) => /screen ?shots?\b|\.(png|jpe?g|gif|webp)\b/i.test(answer)
+
 export const openNote = (paths: string[]) =>
   `Before you stop (global mod, memory feedback-open-outputs-for-joe): you made ${paths.length > 1 ? 'these' : 'this'} for Joe ` +
   `and didn't open ${paths.length > 1 ? 'them' : 'it'}: ${paths.slice(0, 5).join(', ')}. ` +
@@ -103,7 +107,7 @@ export async function followUpAtTurnEnd($: EngineInterface, reason: string, answ
   followingUp = false
   // The follow-up's own turn ends without another one, as stop_hook_active did.
   if (wasFollowUp || reason !== 'answer') return
-  const notes = [pending.length ? openNote(pending) : undefined, pendingVisuals.length ? visualNote(pendingVisuals) : undefined, takeSubagentNote(), ...takeReviewNotes(), await takeLeftoverNote($), takeFinishNote(answer, await runningBackgroundWork($))].filter(
+  const notes = [pending.length ? openNote(pending) : undefined, pendingVisuals.length && mentionsImages(answer) ? visualNote(pendingVisuals) : undefined, takeSubagentNote(), ...takeReviewNotes(), await takeLeftoverNote($), takeFinishNote(answer, await runningBackgroundWork($))].filter(
     (n): n is string => !!n,
   )
   pending = []

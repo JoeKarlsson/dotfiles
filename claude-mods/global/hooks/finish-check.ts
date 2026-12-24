@@ -40,8 +40,8 @@ export const finishNote =
   'work; mention it only if it failed or needs him. A fix beyond his ask gets one plain "Also fixed:" line, only when ' +
   'there was one. If something truly needs him, end instead on "Needs you:" with at most 3 numbered items, biggest ' +
   'first, each tagged **Big** (breaks or risks something he uses, his data, security or money) or **Medium** (he\'d ' +
-  'notice it in a normal week), what it is in plain words, why it matters to him, and your pick; an item carried from ' +
-  'an earlier reply is restated or answered, never dropped without a word. Never just apologise: fix it. ' +
+  'notice it in a normal week), what it is in plain words, why it matters to him, and your pick. Items Joe ' +
+  'didn\'t pick stay dropped. Never just apologise: fix it. ' +
   'If this reply already did all of this, just stop.'
 
 let changed = false

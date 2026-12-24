@@ -94,9 +94,17 @@ test('a screenshot Claude looked at needs a page opened in Firefox, not PNG path
   const shot = '/private/tmp/claude-502/s/1/scratchpad/footer-desk.png'
   await $.tool.call({ tool: 'Read', file_path: shot })
   await $.tool.call({ tool: 'Bash', command: `open ${shot}` })
-  const note = (await endTurn($)) ?? ''
+  const note = (await endTurn($, 'Here are the before and after screenshots.')) ?? ''
   expect(note).toContain('mockups.md')
   expect(note).toContain(shot)
+})
+
+test('a screenshot Claude only checked its own work with gets no note', async ($, on) => {
+  // 2026-12-24: 119 of 137 notes in 3 days followed replies that never mentioned an image
+  sessionBase(on)
+  on('tool.call', { tool: 'Read' }, async () => ({ result: 'image' }) as never)
+  await $.tool.call({ tool: 'Read', file_path: '/private/tmp/claude-502/s/1/scratchpad/footer-desk.png' })
+  expect((await endTurn($, 'The footer is fixed on phones and pushed.')) ?? '').not.toContain('mockups.md')
 })
 
 test('opening the mockup page in Firefox clears the screenshot note', async ($, on) => {
