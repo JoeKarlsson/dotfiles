@@ -71,7 +71,7 @@ const STALE_MS = 3 * 60 * 60 * 1000
 async function staleBlockers($: EngineInterface, main: string, stderr: string): Promise<string[]> {
   const stale: string[] = []
   for (const file of blockingFiles(stderr)) {
-    const st = await $.fs.stat(`${main}/${file}`).catch(() => null)
+    const st = await $.fs.stat(`${main}/${file}`).catch(toastFailure($, `checking how old the edit to ${main}/${file} is`))
     if (st && Date.now() - st.mtimeMs > STALE_MS) stale.push(file)
   }
   return stale

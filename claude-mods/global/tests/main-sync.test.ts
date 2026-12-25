@@ -13,14 +13,17 @@ test('a push runs where its -C or last cd points, else in the session cwd', asyn
 })
 
 // git as the engine runs it: a worktree at /r/wt of the main checkout /r, which is 2 behind.
-function fakeGit(on: On, mergeStderr: string, ran: string[][], hookOutput = '') {
+function fakeGit(on: On, mergeStderr: string, ran: string[][], hookOutput = '', unreadable = '') {
   on('session.cwd', async () => ({ value: '/r' }) as never)
   on('session.id', async () => ({ value: 's1' }) as never)
   // register.ts redraws the status bar after any git command; no other sessions are live.
   on('fs.list', async () => ({ value: [] }) as never)
   on('env.get', async () => ({ value: '/Users/j' }) as never)
   on('fs.exists', async () => ({ value: true }) as never)
-  on('fs.stat', async () => ({ value: { kind: 'dir' } }) as never)
+  on('fs.stat', async (_$, e) => {
+    if ((e as { path: string }).path === unreadable) throw new Error('EACCES')
+    return { value: { kind: 'dir' } } as never
+  })
   on('tool.call', { tool: 'Bash' }, async () => ({ result: 'pushed' }) as never)
   on('process.run', async (_$, e) => {
     const argv = (e as { argv: string[] }).argv
@@ -75,4 +78,15 @@ test('a fast-forward blocked by a stale edit names the file instead of waiting o
   const stderr = 'error: Your local changes to the following files would be overwritten by merge:\n\tknowledge/homelab/rule-reversals.md\nPlease commit your changes or stash them before you merge.\nAborting'
   expect(blockingFiles(stderr)).toEqual(['knowledge/homelab/rule-reversals.md'])
   expect(staleNote('/Users/j/claude-skills', '118 commits', ['knowledge/homelab/rule-reversals.md'])).toContain('rule-reversals.md there has an uncommitted edit')
+})
+
+test('an edit whose age cannot be read says so instead of passing as another session at work', async ($, on) => {
+  fakeGit(on, 'error: Your local changes to the following files would be overwritten by merge:\n\thooks/x.ts\n', [], '', '/r/hooks/x.ts')
+  const toasts: string[] = []
+  on('ui.toast', async (_$, e) => {
+    toasts.push((e as { text: string }).text)
+    return { value: undefined } as never
+  })
+  await $.tool.call({ tool: 'Bash', command: 'git -C /r/wt push origin HEAD:main' })
+  expect(toasts.join('\n')).toContain('checking how old the edit to /r/hooks/x.ts is failed')
 })
