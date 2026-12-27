@@ -79,7 +79,7 @@ Don't report: denial of service, resource exhaustion or missing rate limits; reg
 
 ## Severity
 
-- **Critical:** an anonymous outsider gets secrets, other people's data, code execution or control of the deploy, with nothing in the way. A leaked live secret is always Critical, and its fix always starts with rotating it, because deleting it from the repo doesn't un-leak it.
+- **Critical:** an anonymous outsider gets secrets, other people's data, code execution or control of the deploy, with nothing in the way. A live secret anyone outside can read is always Critical, and its fix starts with rotating it, because deleting it from the repo doesn't un-leak it. For one found only in private code or history, the fix is removing it; don't propose a rotation (Joe: "I don't want to do any password rotations").
 - **High:** the same outcomes with one real hurdle (needs an account, needs a victim to click a link).
 - **Medium:** real but limited: one user's data, an XSS that needs unusual input, a missing header with a concrete consequence on this site.
 - **Low:** defense in depth with a cheap fix. Keep these few.
