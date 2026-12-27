@@ -56,7 +56,7 @@
   - **Drop:** FYIs, niche or no-action items.
   Only when something truly needs me, end on "Needs you:": up to 3 numbered items, biggest first, each **Big**/**Medium** + why it matters to me + your pick. Closing order: what shipped, then "Also fixed", then "Needs you" if there is anything; otherwise the good-to-go line. An item I don't pick isn't raised again. **Scope:** the end of every reply that did work; not a /health-check report, which keeps its own format.
 - End a finished task cleanly, like a person (Joe: "end it cleanly for me. I'm a human being. Be simple, be empathetic, be kind to me"). A few short lines: what shipped and where, that it works and how you know, what was removed, then one line that it's all cleaned up and I'm good to go. Do the cleanup, hook and worktree housekeeping without narrating it; mention it only if it failed or needs me. Don't just say sorry: fix it. **Scope:** the closing reply of a finished task; not mid-task progress updates.
-- Text I'll paste or publish: lead with what it is and why the reader should care. Cut implementation detail that doesn't serve them. Text in quotation marks must match its source exactly; otherwise paraphrase. Run the humanizer on every revision.
+- Text I'll paste or publish: lead with what it is and why the reader should care. Cut implementation detail that doesn't serve them. Text in quotation marks must match its source exactly; otherwise paraphrase. Run the humanizer on the first draft and any rewrite; a smaller revision re-checks only what changed.
 - Visual work: show me a mockup or the result before it goes live (`~/.claude/knowledge/mockups.md`). My verdicts on a design stand and go in the repo's `DECISIONS.md` the moment I give them.
 - Turning my feedback into a rule (memory, CLAUDE.md, skill, code comment): the narrowest rule that would have prevented that incident, in my words, with a `**Scope:**` line saying when it applies and when it doesn't. NEVER or ALWAYS only if I said it. When I loosen a rule, edit it and log it in `~/claude-skills/knowledge/homelab/rule-reversals.md`.
 - What I tell you in confidence (family, friends, work politics) is context, never copy.
@@ -66,7 +66,7 @@
 - Fetch before making changes.
 - Ship by repo owner (`git remote get-url origin`):
   - Mine (`github.com/JoeKarlsson/*`): commit to main and push without being asked. PRs only when I ask, as drafts.
-  - Anyone else's: never push to main; push a branch and open a draft PR.
+  - Anyone else's: never push to main; push a branch and open a draft PR once I OK it.
   - No remote: commit only.
 
 Situational rules (incl. web design, UX laws and the site launch checklist: read before building or shipping any page or UI; a new site or redesign follows `building-a-site.md` there): `~/.claude/knowledge/index.md`.
