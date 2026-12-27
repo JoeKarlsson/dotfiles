@@ -1,5 +1,5 @@
 #!/bin/bash
-# printmd: print Markdown files nicely formatted on the default printer.
+# printmd: print Markdown files nicely formatted, double-sided, on the default printer.
 #   printmd notes.md [more.md ...]          print each file
 #   printmd -o out.pdf notes.md             write the PDF instead of printing
 #   printmd -P Some_Printer notes.md        pick a printer (see lpstat -p)
@@ -58,6 +58,7 @@ for markdown_file in "$@"; do
   if [ -n "$output_pdf" ]; then
     echo "wrote $pdf"
   else
-    lp ${printer_args[@]+"${printer_args[@]}"} -t "$name" "$pdf"
+    # Without media, or with a Duplex that disagrees with sides, the Brother drops the job and CUPS still says completed.
+    lp ${printer_args[@]+"${printer_args[@]}"} -o sides=two-sided-long-edge -o Duplex=DuplexNoTumble -o media=Letter -t "$name" "$pdf"
   fi
 done
