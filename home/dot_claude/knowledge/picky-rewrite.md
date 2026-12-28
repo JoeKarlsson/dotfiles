@@ -1,7 +1,7 @@
 ---
 type: Procedure
 title: "Picky critique, then a full rewrite"
-description: "Read when a writing pipeline reaches its picky-editor step (blog posts, newsletter issues, social and community posts, film reviews, work posts): a fresh subagent critiques the first full draft as a picky expert, then you rewrite the whole piece from its notes, once, before the specialist reviewers and the humanizer"
+description: "Read when a writing pipeline reaches its picky-editor step (blog posts, newsletter issues, social and community posts, talk abstracts and outlines, video scripts, film reviews, work posts): a fresh subagent critiques the first full draft as a picky expert, then you rewrite the whole piece from its notes, once, before the specialist reviewers and the humanizer"
 tags: [writing, editing, agents]
 ---
 
@@ -16,7 +16,7 @@ A first draft gets one hard read from someone who didn't write it, then one comp
 ## Steps
 
 1. **Keep a copy** of the draft in the scratchpad (`<slug>-before.md`), to compare against in step 5.
-2. **Spawn a new `picky-editor` agent.** Never a fork, and never one that has already read this piece: both know what you meant, so they miss what the page doesn't say. If the agent type isn't found, give a general-purpose agent `~/.claude/agents/picky-editor.md` to follow. Film reviews use `film-critic`. Put in the brief:
+2. **Spawn a new `picky-editor` agent.** Never a fork, and never one that has already read this piece: both know what you meant, so they miss what the page doesn't say. If the agent type isn't found, give a general-purpose agent `~/.claude/agents/picky-editor.md` to follow. Film reviews use `film-critic` and video scripts use `video-retention-reviewer`. Put in the brief:
    - the draft path, the format and platform, and who reads it
    - paths to the source: Joe's notes or brief, the post, repo or script it's based on
    - Joe's directions for this piece, word for word, and what's locked (the approved outline, the hook he picked, lines that are his own words)

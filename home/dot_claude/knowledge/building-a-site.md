@@ -31,7 +31,7 @@ The result is a short list of ideas, each with its source and one line on why it
 
 ## 3. Mockups
 
-Turn the research into 2 or 3 directions that are different in kind, built as one local HTML page and opened in Joe's browser: [mockups.md](/mockups.md). Show the brief and the ideas list at the top, real copy (run through the `humanizer` skill), a recommendation, and the live version first when it's a redesign. Include the logo or wordmark, the favicon at 16 and 32px, and the social card (1200x630) for each direction, since these get their own verdict: a mark has to mean something obvious and appear on the site itself (the bechdel.io logo round, in the web design rule's punk section). Before showing it, screenshot it at desktop and phone width and scan it against the banned list.
+Turn the research into 2 or 3 directions that are different in kind, built as one local HTML page and opened in Joe's browser: [mockups.md](/mockups.md). Show the brief and the ideas list at the top, real copy (run through the `humanizer` skill), a recommendation, and the live version first when it's a redesign. Include the logo or wordmark, the favicon at 16 and 32px, and the social card (1200x630) for each direction, since these get their own verdict: a mark has to mean something obvious and appear on the site itself (the bechdel.io logo round, in the web design rule's punk section). Before showing it, screenshot it at desktop and phone width, run the `picky-designer` critique and redesign pass that mockups.md describes, and scan the result against the banned list.
 
 ## 4. Approval (gate)
 
