@@ -16,8 +16,16 @@ export function chromeStopNote(errorText: string): string {
   return `Chrome (global mod): ${CHROME_STREAK} failed browser calls in a row. ${why} If the next attempt fails, stop and tell Joe what you tried and what went wrong.`
 }
 
+// Chrome being closed reads as "extension is not connected", and agents told Joe to connect it. Joe, 2026-12-28:
+// "Just start Chrome. It's open. It's connected... I have to remind you literally every time."
+// So the first such failure says how to fix it.
+export const CHROME_CLOSED_NOTE =
+  'Chrome (global mod): this error means Chrome is not running, not that the extension is missing. Run `open -a "Google Chrome"`, wait about 6 seconds, then call tabs_context_mcp and retry. Do not tell Joe the extension is disconnected or ask him to connect it unless it still fails after 3 tries with Chrome open.'
+
+export const chromeIsClosed = (errorText: string) => /extension is not connected|no (connected )?browsers? (is |are )?(connected|available)/i.test(errorText)
+
 // Every Chrome tool that acts on a page (a matcher is required: one matcher-less tool.call hook per mod).
-const CHROME_PAGE_TOOLS = /^mcp__claude-in-chrome__(browser_batch|computer|find|form_input|get_page_text|javascript_tool|navigate|read_page|file_upload|upload_image)$/
+const CHROME_PAGE_TOOLS = /^mcp__claude-in-chrome__(browser_batch|computer|find|form_input|get_page_text|javascript_tool|navigate|read_page|file_upload|upload_image|tabs_context_mcp|tabs_create_mcp)$/
 
 const streaks = new Map<string, number>()
 
@@ -28,6 +36,7 @@ export function registerChromeErrors(on: On) {
     const who = e.agentId ?? 'main'
     const streak = ran.isError ? (streaks.get(who) ?? 0) + 1 : 0
     streaks.set(who, streak)
+    if (streak && streak < CHROME_STREAK && chromeIsClosed(ran.text ?? '')) return { ...ran, context: [...(ran.context ?? []), CHROME_CLOSED_NOTE] }
     if (streak !== CHROME_STREAK) return ran
     return { ...ran, context: [...(ran.context ?? []), chromeStopNote(ran.text ?? '')] }
   })

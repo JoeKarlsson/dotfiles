@@ -28,3 +28,11 @@ test('the 3rd failed Chrome call in a row tells the agent to stop, a success res
   fail = true
   expect(await call()).toEqual([])
 })
+
+// 2026-12-28: a session told Joe the extension wasn't connected; Chrome was only closed.
+test('a closed Chrome says to open it on the first failure', async ($, on) => {
+  on('tool.call', { tool: 'mcp__claude-in-chrome__navigate' }, async () =>
+    ({ result: { content: [], isError: true }, isError: true, text: 'Browser extension is not connected. Please ensure the Claude browser extension is installed and running' }) as never)
+  const result = (await $.tool.call({ tool: 'mcp__claude-in-chrome__navigate', url: 'https://example.com' } as never)) as { context?: string[] }
+  expect((result.context ?? []).join()).toContain('open -a "Google Chrome"')
+})
