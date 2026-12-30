@@ -119,8 +119,9 @@ test('topic notes go by what Joe typed, not plugin prompts, other sessions, summ
 
   const hooks: Record<string, any> = {}
   registerSessionNotes(((event: string, ...args: unknown[]) => { hooks[event] = args.at(-1) }) as any)
+  let cwd = '/Users/j/claude-skills'
   const $ = {
-    session: { cwd: async () => '/Users/j/claude-skills', messages: async () => [{ role: 'user', content: 'first' }] },
+    session: { cwd: async () => cwd, messages: async () => [{ role: 'user', content: 'first' }] },
     process: { run: async () => ({ exitCode: 1, stdout: '', stderr: '' }) },
     fs: { exists: async () => false },
   }
@@ -128,5 +129,8 @@ test('topic notes go by what Joe typed, not plugin prompts, other sessions, summ
     ((await hooks['prompt.submit']($, { text }, async (e: any) => e)).context ?? []).includes(debugNote)
   expect(await debugFor('The global plugin sent a message:\nFinish check (global mod)\n\nThe deploy is failing')).toBe(false)
   expect(await debugFor(meeting)).toBe(false)
+  cwd = '/Users/j/Sync/Documents/Notes'
+  expect(await debugFor('why is the build failing?')).toBe(false)
+  cwd = '/Users/j/claude-skills'
   expect(await debugFor('why is the build failing?')).toBe(true)
 })

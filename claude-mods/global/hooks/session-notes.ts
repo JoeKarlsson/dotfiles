@@ -6,6 +6,7 @@ import { decisionsForPrompt, resendDecisions } from './decisions'
 import { noteTaskNotification } from './finish-check'
 import { resetHandoffNote } from './handoff-compact'
 import { SCHEDULING, schedulingNote } from './no-scheduled-jobs'
+import { numberedAnswerNote } from './numbered-answers'
 import { takeFollowUpContext } from './open-outputs'
 import { videoNote, videoTopicsFor } from './video'
 import { inWorktree, worktreeScriptNote } from './worktree-refusal'
@@ -50,6 +51,8 @@ export const TOPICS: Topic[] = [
 ]
 
 export const isCdata = (cwd: string) => /\/dev\/cdata(\/|$)/.test(cwd)
+// Synced documents aren't code or marketing: everyday wording there set off the debug note (context audit 2026-12-30).
+export const isDocuments = (cwd: string) => /\/Sync\/Documents(\/|$)/.test(cwd)
 
 // A finished subagent arrives as a prompt; its report is not Joe asking (10 of 44 pointer injections, week of 2026-11-12).
 // A SubagentHandback report arrives as an <agent-message> from "another Claude session".
@@ -165,6 +168,9 @@ export function registerSessionNotes(on: On) {
     if (notFromJoe(e.text)) return notes.length ? next({ ...e, context: [...(e.context ?? []), ...notes] }) : next(e)
     const text = joesWords(e.text)
     const cwd = await $.session.cwd()
+    if (isDocuments(cwd)) return notes.length ? next({ ...e, context: [...(e.context ?? []), ...notes] }) : next(e)
+    const answers = numberedAnswerNote(text)
+    if (answers) notes.push(answers)
     const video = videoTopicsFor(text).filter(t => !sent.has(t.key))
     if (video.length) notes.push(videoNote(video))
     const cdata = isCdata(cwd)
