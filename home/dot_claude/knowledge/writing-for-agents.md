@@ -49,7 +49,7 @@ Naming the forbidden thing puts it in context and makes it more likely. State th
 
 ## Mechanical mistakes get a check, not a rule
 
-Before writing a prose rule against a mistake, classify it. A **mechanical** one (a fixed pattern, a banned API or phrase, a file location, a command shape) gets a deterministic check: a mod hook that denies or notes it, a lint rule, a pre-commit hook or a CI job, whichever the repo already has. Prose rules are for judgment calls no check could make. A repo with no pre-commit or CI running its lint and tests is itself a finding.
+Before writing a prose rule against a mistake, classify it. A **mechanical** one (a fixed pattern, a banned API or phrase, a file location, a command shape) gets a deterministic check: a mod hook that denies or notes it, a lint rule, a pre-commit hook or a CI job, whichever the repo already has. Prose rules are for judgment calls no check could make. A guard on shell commands matches both `Bash` and `Monitor`, since Monitor runs shell too ([mods events](https://code.claude.com/docs/en/plugins/mods/events)). A repo with no pre-commit or CI running its lint and tests is itself a finding.
 
 ## Don't hobble the model
 
