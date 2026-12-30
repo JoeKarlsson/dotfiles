@@ -99,11 +99,13 @@ export const REASON = (paths: string[]) =>
   'If your own change made it dead, or Joe said yes, retry with a `# delete-ok: <reason>` comment at the end of the command.'
 
 export function registerDeleteGuard(on: On) {
-  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    if (deletes1PasswordItem(e.command)) return { deny: OP_REASON }
+  // Monitor runs shell commands too (Claude Code mods docs, 2026-12-28).
+  on('tool.call', { tool: ['Bash', 'Monitor'] }, async ($, e, next) => {
+    const command = e.command ?? ''
+    if (deletes1PasswordItem(command)) return { deny: OP_REASON }
     const paths: string[] = []
-    const home = /~|\$\{?HOME/.test(e.command) ? ((await $.env.get('HOME')) ?? '') : ''
-    for (const t of deletedScriptTargets(e.command, await $.session.cwd(), home)) {
+    const home = /~|\$\{?HOME/.test(command) ? ((await $.env.get('HOME')) ?? '') : ''
+    for (const t of deletedScriptTargets(command, await $.session.cwd(), home)) {
       if (/[$*?]/.test(t.full)) paths.push(t.arg)
       else if (!(await isUntrackedScratch($, t.full)) && !(await isProvablyDead($, t.full))) paths.push(t.arg)
     }

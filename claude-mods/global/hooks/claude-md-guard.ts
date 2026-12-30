@@ -41,5 +41,6 @@ export function registerClaudeMdGuard(on: On) {
     return e.content.length > current.length ? { deny: REASON } : next(e)
   })
 
-  on('tool.call', { tool: 'Bash' }, async (_$, e, next) => (shellWritesClaudeMd(e.command) ? { deny: REASON } : next(e)))
+  // Monitor runs shell commands too (Claude Code mods docs, 2026-12-28).
+  on('tool.call', { tool: ['Bash', 'Monitor'] }, async (_$, e, next) => (shellWritesClaudeMd(e.command ?? '') ? { deny: REASON } : next(e)))
 }

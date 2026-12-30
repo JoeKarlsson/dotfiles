@@ -20,8 +20,9 @@ export function unsafeStash(command: string): string | null {
 }
 
 export function registerStashGuard(on: On) {
-  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    const what = unsafeStash(e.command)
+  // Monitor runs shell commands too (Claude Code mods docs, 2026-12-28).
+  on('tool.call', { tool: ['Bash', 'Monitor'] }, async ($, e, next) => {
+    const what = unsafeStash(e.command ?? '')
     if (!what) return next(e)
     return {
       deny:

@@ -65,8 +65,9 @@ export function registerNoScheduledJobs(on: On) {
     writesLaunchdJob(e.file_path) && (await isWorkMac($)) ? { deny: REASON('install a launchd job') } : next(e),
   )
 
-  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    const action = schedulingAction(e.command)
+  // Monitor runs shell commands too (Claude Code mods docs, 2026-12-28).
+  on('tool.call', { tool: ['Bash', 'Monitor'] }, async ($, e, next) => {
+    const action = schedulingAction(e.command ?? '')
     return action && (await isWorkMac($)) ? { deny: REASON(action) } : next(e)
   })
 }

@@ -18,8 +18,9 @@ export function rawPrint(command: string): string | null {
 }
 
 export function registerPrintGuard(on: On) {
-  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    const name = rawPrint(e.command)
+  // Monitor runs shell commands too (Claude Code mods docs, 2026-12-28).
+  on('tool.call', { tool: ['Bash', 'Monitor'] }, async ($, e, next) => {
+    const name = rawPrint(e.command ?? '')
     if (!name) return next(e)
     return {
       deny:
