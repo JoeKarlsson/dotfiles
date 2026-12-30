@@ -255,9 +255,12 @@
   "enabledPlugins": {
 {{- if eq .machine "work" }}
     "swift-lsp@claude-plugins-official": true,
-    "cowork-plugin-management@synced": false
+    "cowork-plugin-management@synced": false,
+    "humanizer@synced": false
 {{- else if eq .machine "claude-dev" }}
+    "humanizer@synced": false
 {{- else }}
+    "humanizer@synced": false,
     "ai-commit-gen@claude-code-plugins-plus": true,
     "ansible-playbook-creator@claude-code-plugins-plus": true,
     "ast-grep@ast-grep-marketplace": true,
