@@ -9,6 +9,9 @@ import { toastFailure } from './failure'
 // main-loop compaction, and the main loop is told once, as the context fills, to write a
 // handoff at its next phase boundary while it still holds the details.
 
+// Share of the auto-compaction point, not of the model's window: auto-compaction ran at about 370k tokens
+// of a 1M window, so 70% of the window was never reached and the note never went out (context audit
+// 2026-12-30: 77 compactions in 3 days, no notes).
 export const HANDOFF_THRESHOLD_PERCENT = 70
 
 export const compactInstructions =
@@ -18,7 +21,7 @@ export const compactInstructions =
   'with the fact that killed it; open questions in full; and the exact next step.'
 
 export const handoffNote = (percent: number) =>
-  `Context is ${percent}% full, so a compaction is coming. At the next phase boundary (not halfway through one ` +
+  `Context is ${percent}% of the way to auto-compaction, so a compaction is coming. At the next phase boundary (not halfway through one ` +
   'change), run the handoff skill to write the resume file while you still hold the details.'
 
 // Called from register.ts's one session.compact hook, for the main loop only.
@@ -28,8 +31,9 @@ export const withHandoffInstructions = (e: SessionCompactInput): SessionCompactI
 })
 
 let sent = false
+let compactsAt: number | undefined
 // Called from register.ts when the mod registers, and from session-notes.ts at the first prompt after a compaction, so each fill gets its one note.
-export const resetHandoffNote = () => { sent = false }
+export const resetHandoffNote = () => { sent = false; compactsAt = undefined }
 
 // Called from register.ts's one unmatched tool.call hook, for the main loop only.
 export async function withHandoffNote($: EngineInterface, ran: ToolCallResult): Promise<ToolCallResult> {
@@ -40,7 +44,13 @@ export async function withHandoffNote($: EngineInterface, ran: ToolCallResult): 
     sent = true
     return ran
   }
-  const percent = usage.context.percent ?? 0
+  const { tokens, window } = usage.context
+  if (tokens === undefined) return ran
+  if (compactsAt === undefined) {
+    const detailed = await $.session.usage({ breakdown: 'summary' }).catch(toastFailure($, 'Reading the auto-compaction point for the handoff note'))
+    compactsAt = detailed?.context.breakdown?.autoCompactThreshold ?? window
+  }
+  const percent = Math.round((100 * tokens) / compactsAt)
   if (percent < HANDOFF_THRESHOLD_PERCENT) return ran
   sent = true
   return { ...ran, context: [...(ran.context ?? []), handoffNote(percent)] }
