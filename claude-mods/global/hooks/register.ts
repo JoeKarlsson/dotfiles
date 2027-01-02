@@ -16,7 +16,7 @@ import { registerExcuseComments } from './excuse-comments'
 import { registerExitWorktree } from './exit-worktree'
 import { notifyFailure, toastFailure } from './failure'
 import { registerFinishCheck, resetFinishCheck } from './finish-check'
-import { resetHandoffNote, withHandoffInstructions, withHandoffNote } from './handoff-compact'
+import { resetHandoffNote, withHandoffNote } from './handoff-compact'
 import { registerHomeClutter } from './home-clutter'
 import { registerHooksPath, relativizeHooksPathAtStart } from './hooks-path'
 import { registerLeftovers, stopAbandonedServersAtStart, stopLeftoversAtEnd } from './leftover-processes'
@@ -140,10 +140,6 @@ export const register: Register = on => {
     await Promise.all([stopLeftoversAtEnd($), notifyUnpushedAtEnd($), startPrivateSync($), e.reason === 'clear' ? null : forgetTouches($).catch(notifyFailure($, 'removing the parallel-session record'))])
     return next(e)
   })
-
-  // The one session.compact hook: what the main loop's compaction keeps. What is re-sent after
-  // it is detected by the prompt hook (session-notes.ts), since this hook can be skipped.
-  on('session.compact', async ($, e, next) => (e.agentId !== undefined ? next(e) : next(withHandoffInstructions(e))))
 
   // The one unmatched tool.call hook: features that react to every main-loop call that ran.
   resetHandoffNote()

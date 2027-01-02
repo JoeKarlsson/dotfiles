@@ -1,31 +1,9 @@
 import { expect, test } from 'claude-code/testing'
 
-import { compactInstructions } from '../hooks/handoff-compact'
-
 const context = (r: unknown) => ((r as { context?: string[] }).context ?? []).join()
-
-test("a compaction is told to keep the handoff's sections, after Joe's own instructions", async ($, on) => {
-  const messages = [{ role: 'user' as const, text: 'the summary', toolUses: [] }]
-  let told: string | undefined
-  on('session.compact', async (_$, e) => {
-    told = e.instructions
-    return { messages }
-  })
-
-  await $.session.compact({ trigger: 'auto', messages } as never)
-  expect(told).toBe(compactInstructions)
-
-  await $.session.compact({ trigger: 'manual', messages, instructions: 'the plan' } as never)
-  expect(told).toBe(`the plan\n\n${compactInstructions}`)
-
-  await $.session.compact({ trigger: 'auto', messages, agentId: 'a1' } as never)
-  expect(told).toBeUndefined()
-})
 
 test('a filling context points the main loop at the handoff skill once per fill, never a subagent', async ($, on) => {
   let tokens = 200_000 // of a 1M window that compacts at 370k
-  const messages = [{ role: 'user' as const, text: 'the summary', toolUses: [] }]
-  on('session.compact', async () => ({ messages }))
   on('session.cwd', async () => ({ value: '/Users/j/repo' }) as never)
   let first = 'the first prompt'
   on('session.messages', async () => ({ value: [{ role: 'user', content: first }] }) as never)
